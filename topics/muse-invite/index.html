@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Muse 邀請推廣頁</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --ink: #1d1440;
+        --ink-soft: #4c4470;
+        --paper: #fffaf2;
+        --card: #ffffff;
+        --violet: #6c3ce9;
+        --violet-deep: #3b1d8f;
+        --coral: #ff5d47;
+        --amber: #ffb020;
+        --mint: #17b890;
+        --pink: #ff7ab8;
+        --line: #e9e2d5;
+        --hero-bg: #241259;
+        --hero-ink: #ffffff;
+        --code-bg: #fff3d6;
+        --code-ink: #7a4b00;
+        --shadow: 0 10px 30px rgba(29, 20, 64, .12);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #f2eefc;
+          --ink-soft: #bdb3e0;
+          --paper: #17102e;
+          --card: #221845;
+          --line: #3a2d66;
+          --code-bg: #3a2a05;
+          --code-ink: #ffd97a;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .4);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+      }
+      .latin { font-family: "Baloo 2", "Noto Sans TC", sans-serif; }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        background: var(--hero-bg);
+        color: var(--hero-ink);
+        padding: 3.2rem 1.25rem 3.6rem;
+        text-align: center;
+      }
+      .hero::before, .hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        opacity: .55;
+      }
+      .hero::before {
+        width: 340px; height: 340px;
+        background: var(--violet);
+        top: -160px; left: -110px;
+      }
+      .hero::after {
+        width: 300px; height: 300px;
+        background: var(--coral);
+        bottom: -170px; right: -90px;
+        opacity: .4;
+      }
+      .deco {
+        position: absolute;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        user-select: none;
+        pointer-events: none;
+      }
+      .deco.star1 { color: var(--amber); font-size: 2rem; top: 12%; right: 10%; transform: rotate(14deg); }
+      .deco.star2 { color: var(--pink); font-size: 1.4rem; bottom: 18%; left: 8%; transform: rotate(-12deg); }
+      .deco.ring {
+        width: 54px; height: 54px;
+        border: 6px solid var(--mint);
+        border-radius: 50%;
+        top: 58%; right: 6%;
+        opacity: .7;
+      }
+      .deco.dot {
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--amber);
+        top: 20%; left: 14%;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .deco.star1, .deco.star2 { animation: bob 3.4s ease-in-out infinite alternate; }
+        .deco.ring { animation: bob 4.2s ease-in-out infinite alternate-reverse; }
+        @keyframes bob { from { translate: 0 0; } to { translate: 0 -10px; } }
+      }
+      .hero-inner { position: relative; z-index: 1; max-width: 44rem; margin: 0 auto; }
+      .pill {
+        display: inline-block;
+        background: var(--amber);
+        color: #4a2c00;
+        font-weight: 900;
+        font-size: .92rem;
+        letter-spacing: .04em;
+        padding: .3rem 1rem;
+        border-radius: 999px;
+        transform: rotate(-1.5deg);
+        box-shadow: 0 4px 0 rgba(0,0,0,.25);
+      }
+      .hero h1 {
+        font-size: clamp(2.1rem, 7.5vw, 3.4rem);
+        font-weight: 900;
+        line-height: 1.25;
+        margin: 1.1rem 0 .6rem;
+        letter-spacing: .01em;
+      }
+      .hero h1 .hl {
+        color: var(--amber);
+        white-space: nowrap;
+      }
+      .hero .sub {
+        font-size: clamp(1.02rem, 3.6vw, 1.2rem);
+        color: #d9d2f7;
+        margin: 0 auto 1.6rem;
+        max-width: 34rem;
+      }
+      .big-number {
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: clamp(3rem, 12vw, 4.6rem);
+        line-height: 1;
+        color: #fff;
+      }
+      .big-number small {
+        font-family: "Noto Sans TC", sans-serif;
+        font-size: clamp(1rem, 4vw, 1.3rem);
+        font-weight: 700;
+        color: var(--amber);
+        margin-left: .4rem;
+      }
+      .hero .both {
+        margin: .35rem 0 1.9rem;
+        font-weight: 700;
+        color: #efeaff;
+      }
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .8rem;
+        justify-content: center;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        font-family: inherit;
+        font-size: 1.05rem;
+        font-weight: 900;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        border-radius: 999px;
+        padding: .8rem 1.7rem;
+        min-height: 3rem;
+        transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      }
+      .btn-primary {
+        background: var(--coral);
+        color: #fff;
+        box-shadow: 0 6px 0 #c23a28;
+      }
+      .btn-primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #c23a28; }
+      .btn-ghost {
+        background: rgba(255,255,255,.12);
+        color: #fff;
+        box-shadow: inset 0 0 0 2px rgba(255,255,255,.45);
+      }
+      .btn-ghost:active { transform: translateY(2px); }
+      @media (hover: hover) {
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #c23a28; }
+        .btn-ghost:hover { background: rgba(255,255,255,.22); }
+      }
+      .hero .fineprint {
+        margin-top: 1.3rem;
+        font-size: .92rem;
+        color: #b9aee6;
+      }
+      .hero .fineprint strong { color: var(--amber); }
+
+      /* ---------- Marquee ---------- */
+      .marquee {
+        background: var(--amber);
+        color: #4a2c00;
+        overflow: hidden;
+        white-space: nowrap;
+        padding: .45rem 0;
+        font-weight: 900;
+        font-size: .95rem;
+        border-block: 3px solid var(--ink);
+      }
+      .marquee-track { display: inline-block; padding-left: 0; }
+      .marquee span { margin: 0 1.2rem; }
+      @media (prefers-reduced-motion: no-preference) {
+        .marquee-track { animation: slide 22s linear infinite; }
+        @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+      }
+
+      /* ---------- Sections ---------- */
+      main { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+      section { padding: 2.8rem 0 .6rem; }
+      h2 {
+        font-size: clamp(1.55rem, 5.5vw, 2.1rem);
+        font-weight: 900;
+        line-height: 1.35;
+        margin: 0 0 .4rem;
+      }
+      h2 .mark {
+        background: linear-gradient(transparent 62%, var(--amber) 62%);
+        padding: 0 .15em;
+      }
+      .lead { color: var(--ink-soft); margin: 0 0 1.6rem; max-width: 38rem; }
+
+      /* Benefits */
+      .benefits {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        list-style: none;
+        margin: 0; padding: 0;
+      }
+      @media (min-width: 620px) { .benefits { grid-template-columns: 1fr 1fr; } }
+      @media (min-width: 960px) { .benefits { grid-template-columns: 1fr 1fr 1fr; } }
+      .benefit {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 1.1rem;
+        padding: 1.3rem 1.25rem 1.15rem;
+        box-shadow: var(--shadow);
+      }
+      .benefit .icon {
+        width: 3rem; height: 3rem;
+        display: grid; place-items: center;
+        border-radius: .9rem;
+        margin-bottom: .8rem;
+      }
+      .benefit .icon svg { width: 1.6rem; height: 1.6rem; }
+      .i-violet { background: #ece4ff; color: var(--violet); }
+      .i-coral  { background: #ffe3de; color: var(--coral); }
+      .i-amber  { background: #ffefd0; color: #b97a00; }
+      .i-mint   { background: #d7f5ec; color: #0d8563; }
+      .i-pink   { background: #ffe0f0; color: #d14e96; }
+      .i-blue   { background: #dceeff; color: #1d6fd1; }
+      @media (prefers-color-scheme: dark) {
+        .i-violet { background: #37256e; color: #c4aefc; }
+        .i-coral  { background: #5c231b; color: #ffab9d; }
+        .i-amber  { background: #54400c; color: #ffd97a; }
+        .i-mint   { background: #0f4234; color: #5fe3bd; }
+        .i-pink   { background: #57203e; color: #ffa9d2; }
+        .i-blue   { background: #173d63; color: #8ec6ff; }
+      }
+      .benefit h3 { margin: 0 0 .35rem; font-size: 1.12rem; font-weight: 900; }
+      .benefit p { margin: 0; color: var(--ink-soft); font-size: .97rem; }
+
+      /* Steps */
+      .steps {
+        list-style: none;
+        margin: 0; padding: 0;
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 760px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+      .step {
+        position: relative;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 1.1rem;
+        padding: 1.5rem 1.15rem 1.15rem;
+        box-shadow: var(--shadow);
+      }
+      .step .num {
+        position: absolute;
+        top: -1rem; left: 1rem;
+        width: 2.1rem; height: 2.1rem;
+        display: grid; place-items: center;
+        border-radius: 50%;
+        background: var(--violet);
+        color: #fff;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: 1.15rem;
+        border: 3px solid var(--paper);
+      }
+      .step:nth-child(2) .num { background: var(--coral); }
+      .step:nth-child(3) .num { background: var(--amber); color: #4a2c00; }
+      .step:nth-child(4) .num { background: var(--mint); }
+      .step h3 { margin: .2rem 0 .35rem; font-size: 1.08rem; font-weight: 900; }
+      .step p { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+      .step a { color: var(--violet); font-weight: 700; word-break: break-all; }
+      @media (prefers-color-scheme: dark) { .step a { color: #c4aefc; } }
+      .warn {
+        margin-top: 1.2rem;
+        background: #fff1f0;
+        border: 2px dashed var(--coral);
+        color: #8f2313;
+        border-radius: 1rem;
+        padding: .9rem 1.15rem;
+        font-weight: 700;
+      }
+      @media (prefers-color-scheme: dark) {
+        .warn { background: #3d1712; color: #ffb3a7; }
+      }
+      .warn .latin { color: inherit; }
+
+      /* Code card */
+      .code-card {
+        margin-top: 1rem;
+        background: var(--hero-bg);
+        color: #fff;
+        border-radius: 1.4rem;
+        padding: 2.2rem 1.4rem 2rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .code-card::before {
+        content: "";
+        position: absolute;
+        width: 220px; height: 220px;
+        border-radius: 50%;
+        background: var(--violet);
+        opacity: .5;
+        top: -110px; right: -60px;
+      }
+      .code-card > * { position: relative; z-index: 1; }
+      .code-card .label {
+        font-weight: 900;
+        letter-spacing: .35em;
+        font-size: .85rem;
+        color: var(--amber);
+        margin: 0 0 .5rem;
+      }
+      .code-display {
+        display: inline-block;
+        background: var(--code-bg);
+        color: var(--code-ink);
+        font-family: "Baloo 2", monospace;
+        font-weight: 800;
+        font-size: clamp(2.4rem, 11vw, 3.6rem);
+        letter-spacing: .18em;
+        padding: .35rem 1.4rem .35rem calc(1.4rem + .18em);
+        border-radius: 1rem;
+        border: 3px dashed rgba(122, 75, 0, .35);
+        margin-bottom: 1.4rem;
+        user-select: all;
+      }
+      .code-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .8rem;
+        justify-content: center;
+      }
+      .btn-copy {
+        background: var(--amber);
+        color: #4a2c00;
+        box-shadow: 0 6px 0 #b97a00;
+        min-width: 13rem;
+      }
+      .btn-copy:active { transform: translateY(4px); box-shadow: 0 2px 0 #b97a00; }
+      .btn-copy.done { background: var(--mint); color: #fff; box-shadow: 0 6px 0 #0d8563; }
+      .btn-join {
+        background: var(--coral);
+        color: #fff;
+        box-shadow: 0 6px 0 #c23a28;
+      }
+      .btn-join:active { transform: translateY(4px); box-shadow: 0 2px 0 #c23a28; }
+      .code-card .hint { margin: 1.2rem 0 0; color: #cfc6f5; font-size: .95rem; }
+      .code-card .hint strong { color: #fff; }
+
+      footer {
+        text-align: center;
+        color: var(--ink-soft);
+        font-size: .9rem;
+        padding: 2.6rem 1.25rem 2rem;
+      }
+      footer .latin { font-weight: 700; }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(1.2rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 1rem);
+        background: var(--ink);
+        color: var(--paper);
+        font-weight: 700;
+        padding: .7rem 1.4rem;
+        border-radius: 999px;
+        box-shadow: var(--shadow);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s ease, transform .25s ease;
+        z-index: 10;
+        max-width: calc(100vw - 2rem);
+        text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    </style>
+  </head>
+  <body>
+    <script>
+      /* ============================================================
+         ★★★  邀請設定區（要換邀請碼，只改這裡就好！）  ★★★
+         ------------------------------------------------------------
+         code    ：你的邀請碼。頁面上所有顯示的邀請碼、
+                   以及「一鍵複製」複製的內容，都讀這一格，
+                   不用再去其他地方找。
+         joinUrl ：加入 Muse 的連結網址。
+         改完存檔即可，記得邀請碼要和你在 Muse 裡看到的一致。
+         ============================================================ */
+      var INVITE_CONFIG = {
+        code: 'B9GLYJ',
+        joinUrl: 'https://muse.ai/join'
+      };
+    </script>
+    <header class="hero">
+      <span class="deco star1" aria-hidden="true">✦</span>
+      <span class="deco star2" aria-hidden="true">✦</span>
+      <span class="deco ring" aria-hidden="true"></span>
+      <span class="deco dot" aria-hidden="true"></span>
+      <div class="hero-inner">
+        <span class="pill">朋友邀請・限時好康</span>
+        <h1>你的專屬個人 AI 助理<br /><span class="hl">Muse</span> 來了！</h1>
+        <p class="sub">查資料、寫程式、整理文件、安排行程、定時提醒……大小事交給 Muse，用聊天的方式就能把事情一件件做完。</p>
+        <div class="big-number">10 億<small>枚 Muse 代幣</small></div>
+        <p class="both">用我的邀請碼加入，我們兩個各拿一份！</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" data-join-link href="https://muse.ai/join" target="_blank" rel="noopener">立即加入 Muse →</a>
+          <a class="btn btn-ghost" href="#invite-code">先拿邀請碼</a>
+        </div>
+        <p class="fineprint">記得：加入後 <strong>48 小時內</strong> 到「設定」兌換邀請碼，獎勵才會入帳喔！</p>
+      </div>
+    </header>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track" id="marqueeTrack">
+        <span>加入 Muse</span><span>✦</span><span>雙方各得 10 億枚代幣</span><span>✦</span><span>48 小時內兌換</span><span>✦</span><span>邀請碼 <span data-code></span></span><span>✦</span>
+      </div>
+    </div>
+
+    <main>
+      <section aria-labelledby="benefits-title">
+        <h2 id="benefits-title">為什麼大家都在用 <span class="mark">Muse</span>？</h2>
+        <p class="lead">Muse 不只是聊天機器人，而是一位能真正動手幫你把事情做完的個人助理。</p>
+        <ul class="benefits">
+          <li class="benefit">
+            <div class="icon i-violet" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </div>
+            <h3>用講的，就能交辦事情</h3>
+            <p>用平常說話的方式下指令，不用學指令、不用記語法。想到什麼就交代什麼，Muse 會一步步幫你執行到完成。</p>
+          </li>
+          <li class="benefit">
+            <div class="icon i-coral" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <h3>查資料、做研究超省時</h3>
+            <p>比價、找資料、整理重點、比較方案——原本要開十幾個分頁慢慢看的事，交給 Muse 幫你搜尋彙整，直接給你結論。</p>
+          </li>
+          <li class="benefit">
+            <div class="icon i-amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </div>
+            <h3>寫程式、做工具的好幫手</h3>
+            <p>開發系統、除錯、整理程式碼，甚至直接做出能用的小工具和網頁。卡住的問題，一起拆解一件件解決。</p>
+          </li>
+          <li class="benefit">
+            <div class="icon i-mint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>文件、報告、表格一把罩</h3>
+            <p>合約重點摘要、會議紀錄整理、數據彙整成清楚的報告和網頁——繁瑣的文書工作，交給它快速完成。</p>
+          </li>
+          <li class="benefit">
+            <div class="icon i-pink" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <h3>定時任務，不怕忘記</h3>
+            <p>每天的新聞摘要、盤前市場重點、重要日子的提醒——設定一次，Muse 會按時幫你留意並彙報。</p>
+          </li>
+          <li class="benefit">
+            <div class="icon i-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 3.9-2.4 5.2-.9 1-1.6 1.8-1.6 3.3h-6c0-1.5-.7-2.3-1.6-3.3C6.2 12.9 5 11.4 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+            </div>
+            <h3>越用越懂你</h3>
+            <p>Muse 會記住你的偏好和交辦過的事，下次不用從頭解釋。就像一位長期配合、越來越有默契的專屬助理。</p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="steps-title">
+        <h2 id="steps-title">申請超簡單，<span class="mark">四步驟</span>搞定</h2>
+        <p class="lead">不用五分鐘，10 億枚代幣的門票就到手。</p>
+        <ol class="steps">
+          <li class="step">
+            <span class="num" aria-hidden="true">1</span>
+            <h3>前往加入頁面</h3>
+            <p>打開 <a data-join-link href="https://muse.ai/join" target="_blank" rel="noopener">muse.ai/join</a>，點選開始使用。</p>
+          </li>
+          <li class="step">
+            <span class="num" aria-hidden="true">2</span>
+            <h3>註冊你的帳號</h3>
+            <p>依照頁面指示完成註冊，建立屬於你的 Muse 帳號。</p>
+          </li>
+          <li class="step">
+            <span class="num" aria-hidden="true">3</span>
+            <h3>到「設定」兌換邀請碼</h3>
+            <p>加入後進入「設定」，輸入邀請碼 <strong class="latin" data-code></strong> 完成兌換。</p>
+          </li>
+          <li class="step">
+            <span class="num" aria-hidden="true">4</span>
+            <h3>雙方各得 10 億枚代幣</h3>
+            <p>兌換成功後，你和我都會各獲得 10 億枚 Muse 代幣，馬上開用！</p>
+          </li>
+        </ol>
+        <p class="warn">⏰ 小提醒：邀請碼要在加入後的 <strong>48 小時內</strong> 兌換，逾期就拿不到這波好康了，註冊完記得馬上兌換！</p>
+      </section>
+
+      <section id="invite-code" aria-labelledby="code-title">
+        <h2 id="code-title">這是我的<span class="mark">邀請碼</span></h2>
+        <p class="lead">按一下按鈕就能複製，不用手打、不怕打錯。</p>
+        <div class="code-card">
+          <p class="label">INVITE CODE</p>
+          <div>
+            <span class="code-display" id="codeText" data-code></span>
+          </div>
+          <div class="code-actions">
+            <button class="btn btn-copy" id="copyBtn" type="button">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="copyBtnText">一鍵複製邀請碼</span>
+            </button>
+            <a class="btn btn-join" data-join-link href="https://muse.ai/join" target="_blank" rel="noopener">前往 muse.ai/join →</a>
+          </div>
+          <p class="hint">複製後，打開 Muse 到 <strong>「設定」</strong> 貼上兌換即可。記得要在 <strong>加入後 48 小時內</strong> 完成喔！</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>邀請連結：<a class="latin" data-join-link href="https://muse.ai/join" target="_blank" rel="noopener" style="color:inherit;">muse.ai/join</a> ・ 邀請碼：<span class="latin" data-code></span></p>
+      <p>快邀朋友一起，把生活和工作裡的瑣事，交給 Muse 一件件解決。</p>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">邀請碼已複製！</div>
+
+    <script>
+      (function () {
+        // 邀請碼與加入連結只讀最上方「邀請設定區」的 INVITE_CONFIG，
+        // 頁面顯示和一鍵複製都用同一份值。
+        var CODE = INVITE_CONFIG.code;
+
+        // 把邀請碼填進所有標記了 data-code 的位置。
+        var codeEls = document.querySelectorAll('[data-code]');
+        for (var i = 0; i < codeEls.length; i++) {
+          codeEls[i].textContent = CODE;
+        }
+        // 把加入連結填進所有標記了 data-join-link 的連結。
+        var linkEls = document.querySelectorAll('[data-join-link]');
+        for (var j = 0; j < linkEls.length; j++) {
+          linkEls[j].setAttribute('href', INVITE_CONFIG.joinUrl);
+        }
+
+        // Duplicate marquee content so the loop is seamless.
+        var track = document.getElementById('marqueeTrack');
+        track.innerHTML += track.innerHTML;
+
+        var btn = document.getElementById('copyBtn');
+        var btnText = document.getElementById('copyBtnText');
+        var toast = document.getElementById('toast');
+        var toastTimer = null;
+        var btnTimer = null;
+
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2600);
+        }
+
+        function markDone() {
+          btn.classList.add('done');
+          btnText.textContent = '已複製！快去兌換';
+          clearTimeout(btnTimer);
+          btnTimer = setTimeout(function () {
+            btn.classList.remove('done');
+            btnText.textContent = '一鍵複製邀請碼';
+          }, 3000);
+          showToast('邀請碼 ' + CODE + ' 已複製，去「設定」貼上兌換吧！');
+        }
+
+        function fallbackCopy() {
+          var ta = document.createElement('textarea');
+          ta.value = CODE;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, CODE.length);
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          if (ok) {
+            markDone();
+          } else {
+            showToast('複製失敗，請長按邀請碼手動複製：' + CODE);
+          }
+        }
+
+        btn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(CODE).then(markDone, fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
