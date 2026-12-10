@@ -52,6 +52,12 @@
     border-bottom:1px solid var(--border);
   }
   li:last-child{border-bottom:0}
+  .choice-options{margin-top:8px;display:grid;gap:8px}
+  .choice{
+    background:var(--code-bg);border:1px solid var(--border);
+    border-radius:12px;padding:10px 14px;
+  }
+  .choice strong{color:var(--accent-text)}
   li::before{
     content:counter(step);position:absolute;left:0;top:9px;
     width:30px;height:30px;border-radius:50%;background:var(--accent-soft);
@@ -99,8 +105,13 @@
   <h2>申請流程</h2>
   <ol>
     <li>複製邀請碼，點下方「前往加入 Muse」完成加入。</li>
-    <li>手機 App：打開 Muse，前往「設定 &gt; Redeem token」，貼上邀請碼並確認兌換。</li>
-    <li>網頁版 muse.ai：前往「設定 &gt; General &gt; Usage &gt; Redeem invite code」，輸入邀請碼並確認。</li>
+    <li>
+      擇一兌換：
+      <div class="choice-options">
+        <div class="choice"><strong>手機 App</strong>：打開 Muse，前往「設定 &gt; Redeem token」，貼上邀請碼並確認兌換。</div>
+        <div class="choice"><strong>網頁版 muse.ai</strong>：前往「設定 &gt; General &gt; Usage &gt; 兌換推薦代碼(Redeem invite code)」，輸入邀請碼並確認。</div>
+      </div>
+    </li>
     <li>加入後立即兌換（超過 48 小時就沒用了）；這是 Muse 的設定，不是手機系統設定。</li>
   </ol>
 
