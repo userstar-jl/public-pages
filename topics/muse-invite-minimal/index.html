@@ -116,23 +116,53 @@
 </main>
 
 <script>
-  /* ===== 只需修改這裡 ===== */
+  /* ===== 只需修改這裡 =====
+     專屬連結可用 ?from=帳號名 指定邀請碼，例如 ?from=lcoco3438。
+     沒有指定時三組等權隨機，並記住同一位訪客的選擇；
+     頁面只顯示其中一組，一鍵複製也複製目前顯示的那一組。 */
   const INVITE_CONFIG = {
-    inviteCode: "B9GLYJ",
+    invites: {
+      lcoco3438: "B9GLYJ",
+      j20521007: "I4E018",
+      shengchang899: "RSITO0"
+    },
+    storageKey: "muse-invite-account",
     joinUrl: "https://muse.ai/join"
   };
   /* ======================== */
+
+  function resolveInviteCode() {
+    const invites = INVITE_CONFIG.invites;
+    const accounts = Object.keys(invites);
+    let requested = null;
+    try {
+      requested = new URLSearchParams(window.location.search).get("from");
+    } catch (error) { requested = null; }
+    if (requested && Object.prototype.hasOwnProperty.call(invites, requested)) {
+      try { window.localStorage.setItem(INVITE_CONFIG.storageKey, requested); } catch (error) {}
+      return invites[requested];
+    }
+    let saved = null;
+    try { saved = window.localStorage.getItem(INVITE_CONFIG.storageKey); } catch (error) {}
+    if (saved && Object.prototype.hasOwnProperty.call(invites, saved)) {
+      return invites[saved];
+    }
+    const chosen = accounts[Math.floor(Math.random() * accounts.length)];
+    try { window.localStorage.setItem(INVITE_CONFIG.storageKey, chosen); } catch (error) {}
+    return invites[chosen];
+  }
+  const INVITE_CODE = resolveInviteCode();
 
   const codeElement = document.getElementById("invite-code");
   const copyButton = document.getElementById("copy-button");
   const copyStatus = document.getElementById("copy-status");
   const joinLink = document.getElementById("join-link");
 
-  codeElement.textContent = INVITE_CONFIG.inviteCode;
+  codeElement.textContent = INVITE_CODE;
   joinLink.href = INVITE_CONFIG.joinUrl;
 
   async function copyInviteCode() {
-    const text = INVITE_CONFIG.inviteCode;
+    const text = INVITE_CODE;
 
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
@@ -155,7 +185,7 @@
   copyButton.addEventListener("click", async () => {
     try {
       await copyInviteCode();
-      copyStatus.textContent = "已複製邀請碼：" + INVITE_CONFIG.inviteCode;
+      copyStatus.textContent = "已複製邀請碼：" + INVITE_CODE;
       copyButton.textContent = "已複製 ✓";
       window.setTimeout(() => { copyButton.textContent = "一鍵複製邀請碼"; }, 2000);
     } catch (error) {

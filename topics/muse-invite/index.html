@@ -426,14 +426,20 @@
       /* ============================================================
          ★★★  邀請設定區（要換邀請碼，只改這裡就好！）  ★★★
          ------------------------------------------------------------
-         code    ：你的邀請碼。頁面上所有顯示的邀請碼、
-                   以及「一鍵複製」複製的內容，都讀這一格，
-                   不用再去其他地方找。
+         invites ：三組邀請碼。專屬連結可用 ?from=帳號名 指定，
+                   例如 ?from=lcoco3438；沒有指定時三組等權隨機，
+                   並記住同一位訪客的選擇。頁面只顯示其中一組，
+                   「一鍵複製」也會複製目前顯示的那一組。
          joinUrl ：加入 Muse 的連結網址。
          改完存檔即可，記得邀請碼要和你在 Muse 裡看到的一致。
          ============================================================ */
       var INVITE_CONFIG = {
-        code: 'B9GLYJ',
+        invites: {
+          lcoco3438: 'B9GLYJ',
+          j20521007: 'I4E018',
+          shengchang899: 'RSITO0'
+        },
+        storageKey: 'muse-invite-account',
         joinUrl: 'https://muse.ai/join'
       };
     </script>
@@ -571,7 +577,27 @@
       (function () {
         // 邀請碼與加入連結只讀最上方「邀請設定區」的 INVITE_CONFIG，
         // 頁面顯示和一鍵複製都用同一份值。
-        var CODE = INVITE_CONFIG.code;
+        function resolveInviteCode() {
+          var invites = INVITE_CONFIG.invites;
+          var accounts = Object.keys(invites);
+          var requested = null;
+          try {
+            requested = new URLSearchParams(window.location.search).get('from');
+          } catch (e) { requested = null; }
+          if (requested && Object.prototype.hasOwnProperty.call(invites, requested)) {
+            try { window.localStorage.setItem(INVITE_CONFIG.storageKey, requested); } catch (e) {}
+            return invites[requested];
+          }
+          var saved = null;
+          try { saved = window.localStorage.getItem(INVITE_CONFIG.storageKey); } catch (e) {}
+          if (saved && Object.prototype.hasOwnProperty.call(invites, saved)) {
+            return invites[saved];
+          }
+          var chosen = accounts[Math.floor(Math.random() * accounts.length)];
+          try { window.localStorage.setItem(INVITE_CONFIG.storageKey, chosen); } catch (e) {}
+          return invites[chosen];
+        }
+        var CODE = resolveInviteCode();
 
         // 把邀請碼填進所有標記了 data-code 的位置。
         var codeEls = document.querySelectorAll('[data-code]');
