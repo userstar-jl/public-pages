@@ -70,43 +70,35 @@
   <header class="hero">
     <span class="badge">YouTube Subtitles</span>
     <h1>YouTube 字幕擷取工具</h1>
-    <p class="sub">貼上影片連結，選擇偏好語言，就能閱讀、搜尋、複製字幕，並下載 TXT、SRT、VTT 或 JSON。</p>
+    <p class="sub">不用第三方 API。透過書籤按鈕在 YouTube 頁面擷取字幕，再閱讀、搜尋、複製，並下載 TXT、SRT、VTT 或 JSON。</p>
   </header>
 
   <section class="card" aria-labelledby="fetch-title">
-    <h2 id="fetch-title">1. 貼上 YouTube 連結</h2>
-    <div class="row">
-      <div>
-        <label for="url">影片網址或影片 ID</label>
-        <input id="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
-      </div>
-      <div>
-        <label for="lang">偏好字幕語言</label>
-        <select id="lang">
-          <option value="auto">自動（中文優先）</option>
-          <option value="zh-Hant">繁體中文</option>
-          <option value="zh">中文（不限繁簡）</option>
-          <option value="en">English</option>
-          <option value="ja">日本語</option>
-          <option value="ko">한국어</option>
-          <option value="es">Español</option>
-          <option value="fr">Français</option>
-          <option value="de">Deutsch</option>
-        </select>
-      </div>
+    <h2 id="fetch-title">1. 用書籤按鈕從 YouTube 頁面擷取</h2>
+    <p class="hint"><strong>不使用 Invidious、Piped 或其他第三方 API。</strong>擷取程式直接在你開啟的 YouTube 影片頁面裡，讀取 YouTube 播放器已載入的字幕，再把結果送回這個工具頁。</p>
+    <ol>
+      <li>把下方紅色按鈕拖到瀏覽器書籤列（手機版瀏覽器若不能拖曳，請改用下方手動匯入）。</li>
+      <li>開啟 YouTube 影片，開啟 CC 字幕，並在播放器設定裡選好字幕語言，播放幾秒。</li>
+      <li>點書籤列的「擷取 YouTube 字幕」，再按「送到字幕工具」。</li>
+    </ol>
+    <div class="actions">
+      <a class="button primary" id="bookmarklet" href="#">擷取 YouTube 字幕</a>
+    </div>
+    <div style="margin-top:18px">
+      <label for="url">影片網址或影片 ID（用來開啟影片）</label>
+      <input id="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
     </div>
     <div class="actions">
-      <button class="primary" id="fetchBtn" type="button">擷取字幕</button>
+      <button class="primary" id="openBtn" type="button">開啟 YouTube 影片</button>
       <button class="secondary" id="exampleBtn" type="button">填入範例影片</button>
       <button class="secondary" id="clearBtn" type="button">清除</button>
     </div>
-    <p class="hint">支援 watch、youtu.be、Shorts、Live、Embed 與 YouTube Music 連結。私人、年齡限制或沒有字幕的影片可能無法擷取。</p>
+    <p class="hint">支援 watch、youtu.be、Shorts、Live、Embed 與 YouTube Music 連結。字幕語言以你在 YouTube 播放器實際選到的 CC 軌為準。</p>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </section>
 
   <section class="card" id="resultCard" hidden aria-labelledby="result-title">
     <div class="video" id="videoBox">
-      <img id="thumb" alt="影片縮圖">
       <div>
         <h2 id="result-title"></h2>
         <div class="small" id="videoMeta"></div>
@@ -135,7 +127,7 @@
   </section>
 
   <section class="card">
-    <h2>2. 自動擷取失敗時，手動匯入</h2>
+    <h2>2. 或手動匯入字幕檔</h2>
     <p class="hint">可以貼上或上傳既有的 VTT、SRT、YouTube JSON3、timedtext XML，或帶時間戳的純文字，工具會在你的瀏覽器內解析與轉換格式。</p>
     <label for="manualText">貼上字幕內容</label>
     <textarea id="manualText" placeholder="WEBVTT&#10;&#10;00:00:01.000 --> 00:00:04.000&#10;字幕內容"></textarea>
@@ -146,8 +138,8 @@
     </div>
     <details>
       <summary>為什麼有些影片擷取不到？</summary>
-      <p>公開網頁沒有後端伺服器，本工具會依序嘗試 Invidious 公開實例、Piped 與 YouTube timedtext。公開實例可能忙碌、限流或暫時關閉 API；YouTube 也可能要求播放器權杖。遇到私人、年齡限制、地區限制或完全沒有字幕軌的影片，通常需要改用手動匯入。</p>
-      <p>擷取時，影片 ID 會送到你瀏覽器連線的 YouTube、Invidious 或 Piped 服務；本頁本身不保存你輸入的連結或字幕。</p>
+      <p>GitHub Pages 是純靜態頁面，瀏覽器不能跨網站直接讀取 YouTube 字幕，所以本工具不用第三方 API 轉接，而是用書籤按鈕在 YouTube 影片頁面內讀取播放器已載入的字幕。請先開啟 CC、選好語言並播放幾秒，再點書籤按鈕。</p>
+      <p>字幕資料只在你的兩個瀏覽器分頁之間傳遞，本頁不保存你輸入的連結或字幕，也不把影片 ID 送給第三方字幕服務。</p>
     </details>
   </section>
 
@@ -159,18 +151,6 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const state = {videoId:"", title:"", author:"", trackLabel:"", source:"", segments:[]};
-  const STATIC_INVIDIOUS = [
-    "https://yt.chocolatemoo53.com",
-    "https://inv.nadeko.net",
-    "https://invidious.nerdvpn.de",
-    "https://invidious.tiekoetter.com"
-  ];
-  const PIPED_APIS = [
-    "https://pipedapi.kavin.rocks",
-    "https://pipedapi-libre.kavin.rocks",
-    "https://pipedapi.adminforge.de"
-  ];
-
   function setStatus(message, isError){
     const el = $("status");
     el.textContent = message || "";
@@ -199,24 +179,6 @@
     return m ? m[1] : "";
   }
   function validId(id){ return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? id : ""; }
-  async function fetchWithTimeout(url, options, ms){
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms || 15000);
-    try{
-      return await fetch(url, Object.assign({}, options || {}, {signal:controller.signal}));
-    }finally{ clearTimeout(timer); }
-  }
-  async function fetchText(url, ms){
-    const res = await fetchWithTimeout(url, {headers:{"Accept":"text/plain, application/json, text/vtt, */*"}}, ms);
-    const text = await res.text();
-    if(!res.ok) throw new Error("HTTP " + res.status);
-    if(!text.trim()) throw new Error("回傳內容為空");
-    return text;
-  }
-  async function fetchJson(url, ms){
-    const text = await fetchText(url, ms);
-    return JSON.parse(text);
-  }
   function decodeEntities(text){
     const ta = document.createElement("textarea");
     ta.innerHTML = String(text || "");
@@ -313,124 +275,6 @@
     if(raw.includes("-->")) return parseVttOrSrt(raw);
     if(raw.startsWith("<") && raw.includes("<text")) return parseXml(raw);
     return parsePlain(raw);
-  }
-  function languageScore(code, label, preferred){
-    const lang = String(code || "").toLowerCase();
-    const name = String(label || "").toLowerCase();
-    const auto = /auto|自動|asr/.test(name) || /-asr$/.test(lang);
-    let score = auto ? 0 : 12;
-    const prefs = preferred === "auto"
-      ? ["zh-hant","zh-tw","zh-hk","zh","en","ja","ko"]
-      : [preferred.toLowerCase()];
-    prefs.forEach((pref,i)=>{
-      const weight = 120 - i*12;
-      if(lang === pref) score += weight;
-      else if(lang.startsWith(pref + "-") || pref.startsWith(lang + "-")) score += weight - 18;
-      else if(pref.startsWith("zh") && lang.startsWith("zh")) score += weight - 30;
-    });
-    if(preferred !== "auto" && lang.startsWith(preferred.split("-")[0])) score += 25;
-    return score;
-  }
-  function chooseTrack(tracks, preferred){
-    return tracks.slice().sort((a,b)=>
-      languageScore(b.languageCode || b.code, b.label || b.name, preferred) -
-      languageScore(a.languageCode || a.code, a.label || a.name, preferred)
-    )[0];
-  }
-  async function getMetadata(videoId){
-    try{
-      const url = "https://www.youtube.com/oembed?url=" +
-        encodeURIComponent("https://www.youtube.com/watch?v=" + videoId) + "&format=json";
-      const data = await fetchJson(url, 8000);
-      state.title = data.title || "";
-      state.author = data.author_name || "";
-      if(data.thumbnail_url) $("thumb").src = data.thumbnail_url;
-    }catch(e){
-      state.title = "YouTube 影片 " + videoId;
-      state.author = "";
-      $("thumb").src = "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg";
-    }
-  }
-  async function discoverInvidious(){
-    const found = [];
-    try{
-      const raw = await fetchJson("https://api.invidious.io/instances.json?sort_by=health", 7000);
-      for(const entry of raw || []){
-        const info = entry && entry[1];
-        if(!info || info.type !== "https" || !info.api || !info.cors) continue;
-        if(info.monitor && info.monitor.down) continue;
-        if(info.uri) found.push(String(info.uri).replace(/\/$/,""));
-      }
-    }catch(e){}
-    return Array.from(new Set(found.concat(STATIC_INVIDIOUS)));
-  }
-  async function tryInvidious(videoId, preferred){
-    const instances = await discoverInvidious();
-    const errors = [];
-    for(const instance of instances.slice(0,8)){
-      try{
-        appendStatus("嘗試 Invidious：" + new URL(instance).hostname);
-        const list = await fetchJson(instance + "/api/v1/captions/" + encodeURIComponent(videoId), 12000);
-        const tracks = list.captions || [];
-        if(!tracks.length) throw new Error("沒有字幕軌");
-        const track = chooseTrack(tracks, preferred);
-        let trackUrl = new URL(track.url, instance + "/");
-        const chosenLang = String(track.languageCode || "").toLowerCase();
-        if(preferred !== "auto" && !chosenLang.startsWith(preferred.split("-")[0])){
-          trackUrl.searchParams.set("tlang", preferred);
-        }
-        const text = await fetchText(trackUrl.toString(), 18000);
-        const segments = parseAnySubtitle(text);
-        if(!segments.length) throw new Error("字幕內容無法解析");
-        return {segments, label:(track.label || track.languageCode || "字幕") +
-          (trackUrl.searchParams.has("tlang") ? "（自動翻譯）" : ""),
-          source:"Invidious · " + new URL(instance).hostname};
-      }catch(e){ errors.push(new URL(instance).hostname + "：" + e.message); }
-    }
-    throw new Error(errors.join("；") || "Invidious 無可用實例");
-  }
-  async function tryPiped(videoId, preferred){
-    const errors = [];
-    for(const api of PIPED_APIS){
-      try{
-        appendStatus("嘗試 Piped：" + new URL(api).hostname);
-        const data = await fetchJson(api + "/streams/" + encodeURIComponent(videoId), 15000);
-        if(data.title && !state.title) state.title = data.title;
-        if(data.uploader && !state.author) state.author = data.uploader;
-        const tracks = (data.subtitles || []).map(t=>({
-          languageCode:t.code, label:t.name, url:t.url, autoGenerated:t.autoGenerated
-        }));
-        if(!tracks.length) throw new Error("沒有字幕軌");
-        const track = chooseTrack(tracks, preferred);
-        const text = await fetchText(track.url, 18000);
-        const segments = parseAnySubtitle(text);
-        if(!segments.length) throw new Error("字幕內容無法解析");
-        return {segments, label:track.label || track.languageCode || "字幕",
-          source:"Piped · " + new URL(api).hostname};
-      }catch(e){ errors.push(new URL(api).hostname + "：" + e.message); }
-    }
-    throw new Error(errors.join("；"));
-  }
-  async function tryDirect(videoId, preferred){
-    appendStatus("嘗試 YouTube timedtext…");
-    const listUrl = "https://www.youtube.com/api/timedtext?v=" + encodeURIComponent(videoId) + "&type=list";
-    const xml = await fetchText(listUrl, 12000);
-    const doc = new DOMParser().parseFromString(xml,"text/xml");
-    const tracks = Array.from(doc.querySelectorAll("track")).map(node=>({
-      languageCode:node.getAttribute("lang_code") || "",
-      label:node.getAttribute("lang_translated") || node.getAttribute("lang_original") || node.getAttribute("name") || "",
-      name:node.getAttribute("name") || "",
-      kind:node.getAttribute("kind") || ""
-    }));
-    if(!tracks.length) throw new Error("timedtext 沒有字幕軌");
-    const track = chooseTrack(tracks, preferred);
-    const params = new URLSearchParams({v:videoId,type:"track",lang:track.languageCode,fmt:"json3"});
-    if(track.name) params.set("name",track.name);
-    if(track.kind) params.set("kind",track.kind);
-    const text = await fetchText("https://www.youtube.com/api/timedtext?" + params.toString(), 15000);
-    const segments = parseAnySubtitle(text);
-    if(!segments.length) throw new Error("timedtext 回傳空字幕");
-    return {segments, label:track.label || track.languageCode, source:"YouTube timedtext"};
   }
   function formatTime(seconds, forSrt){
     seconds = Math.max(0, Number(seconds) || 0);
@@ -536,37 +380,195 @@
     $("stats").textContent = shown + " / " + state.segments.length + " 段 · " + chars.toLocaleString() + " 字";
     $("result-title").textContent = state.title || "字幕結果";
     $("videoMeta").textContent = [state.author, state.trackLabel, state.source].filter(Boolean).join(" · ");
-    $("videoBox").classList.toggle("show", Boolean(state.videoId));
+    $("videoBox").classList.toggle("show", Boolean(state.title || state.videoId));
     $("resultCard").hidden = !state.segments.length;
   }
-  async function fetchSubtitles(){
+  function openVideo(){
     const videoId = parseVideoId($("url").value);
     if(!videoId){ setStatus("無法辨識這個 YouTube 連結，請貼上完整網址或 11 碼影片 ID。", true); return; }
-    state.videoId = videoId; state.title = ""; state.author = ""; state.segments = [];
-    $("resultCard").hidden = true;
-    $("fetchBtn").disabled = true;
-    setStatus("正在讀取影片資訊…");
-    const preferred = $("lang").value;
-    const attempts = [tryInvidious, tryPiped, tryDirect];
-    const errors = [];
-    try{
-      await getMetadata(videoId);
-      for(const attempt of attempts){
-        try{
-          const result = await attempt(videoId, preferred);
-          state.segments = result.segments;
-          state.trackLabel = result.label;
-          state.source = result.source;
-          render();
-          appendStatus("完成：共擷取 " + result.segments.length + " 段字幕（" + result.source + "）。");
-          $("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
-          return;
-        }catch(e){ errors.push(e.message); }
-      }
-      setStatus("自動擷取失敗。\n" + errors.join("\n") +
-        "\n\n可能是影片沒有字幕、需要登入、地區限制，或公開字幕服務暫時忙碌。你可以改用下方手動匯入。", true);
-    }finally{ $("fetchBtn").disabled = false; }
+    state.videoId = videoId;
+    window.open("https://www.youtube.com/watch?v=" + videoId, "_blank", "noopener");
+    setStatus("已開啟 YouTube 影片。請開啟 CC、選好字幕語言並播放幾秒，再點書籤列的「擷取 YouTube 字幕」。");
   }
+
+  // This function is serialized into a bookmarklet. It must not reference
+  // anything from this page; it runs inside the YouTube video page.
+  function bookmarkletMain(toolUrl){
+    (async function(){
+      function clean(s){ return String(s || "").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim(); }
+      function parseJson3(text){
+        var data = JSON.parse(text), out = [];
+        (data.events || []).forEach(function(ev){
+          var txt = clean((ev.segs || []).map(function(s){ return s.utf8 || ""; }).join(""));
+          if(txt) out.push({start:(ev.tStartMs || 0)/1000,
+            end:((ev.tStartMs || 0) + (ev.dDurationMs || 3000))/1000, text:txt});
+        });
+        return out;
+      }
+      function parseXml(text){
+        var doc = new DOMParser().parseFromString(text,"text/xml"), out = [];
+        Array.prototype.forEach.call(doc.querySelectorAll("text"), function(node){
+          var start = Number(node.getAttribute("start") || 0);
+          var txt = clean(node.textContent || "");
+          if(txt) out.push({start:start, end:start + Number(node.getAttribute("dur") || 3), text:txt});
+        });
+        return out;
+      }
+      function playerResponse(){
+        try{
+          var player = document.getElementById("movie_player");
+          if(player && player.getPlayerResponse) return player.getPlayerResponse();
+        }catch(e){}
+        return window.ytInitialPlayerResponse || {};
+      }
+      function timedtextResources(){
+        try{
+          return performance.getEntriesByType("resource")
+            .map(function(e){ return e.name; })
+            .filter(function(u){ return u.indexOf("/api/timedtext") >= 0; })
+            .reverse();
+        }catch(e){ return []; }
+      }
+      function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+      if(!/(^|\.)youtube\.com$/.test(location.hostname)){
+        alert("請先開啟 YouTube 影片頁面，再點這個書籤。"); return;
+      }
+      var response = playerResponse();
+      var details = response.videoDetails || {};
+      var videoId = details.videoId || new URLSearchParams(location.search).get("v") || "";
+      var title = details.title || document.title.replace(/ - YouTube$/,"");
+      var author = details.author || "";
+      var candidates = timedtextResources();
+      if(!candidates.length){
+        var cc = document.querySelector(".ytp-subtitles-button");
+        if(cc && cc.getAttribute("aria-pressed") !== "true") cc.click();
+        for(var i=0;i<24 && !candidates.length;i++){
+          await sleep(500); candidates = timedtextResources();
+        }
+      }
+      if(!candidates.length){
+        var tracks = (((response.captions || {}).playerCaptionsTracklistRenderer || {}).captionTracks || []);
+        candidates = tracks.map(function(track){ return track.baseUrl; }).filter(Boolean);
+      }
+      candidates = Array.from(new Set(candidates));
+      var segments = [], usedUrl = "";
+      for(var c=0;c<candidates.length && !segments.length;c++){
+        try{
+          var u = new URL(candidates[c], location.origin);
+          u.searchParams.set("fmt","json3");
+          var res = await fetch(u.toString(), {credentials:"include"});
+          var body = await res.text();
+          if(!body.trim()) continue;
+          try{ segments = parseJson3(body); }catch(e){ segments = parseXml(body); }
+          if(segments.length) usedUrl = u.toString();
+        }catch(e){}
+      }
+      if(!segments.length){
+        alert("還讀不到字幕。請確認影片有字幕、已開啟 CC 並選好語言，播放幾秒後再點一次書籤。");
+        return;
+      }
+      var lang = "";
+      try{
+        var used = new URL(usedUrl);
+        lang = used.searchParams.get("tlang") || used.searchParams.get("lang") || "";
+      }catch(e){}
+      var old = document.getElementById("muse-yt-subtitle-panel");
+      if(old) old.remove();
+      var panel = document.createElement("div");
+      panel.id = "muse-yt-subtitle-panel";
+      panel.style.cssText = "position:fixed;z-index:2147483647;right:18px;bottom:18px;width:min(360px,calc(100vw - 36px));background:#fff;color:#241b2f;border:1px solid #eadfd2;border-radius:18px;box-shadow:0 18px 48px rgba(0,0,0,.28);padding:18px;font-family:system-ui,sans-serif;line-height:1.55";
+      panel.innerHTML = "<div style='font-weight:900;font-size:18px;margin-bottom:6px'>已擷取 " + segments.length + " 段字幕</div>" +
+        "<div style='color:#6f647d;font-size:14px;margin-bottom:14px'></div>" +
+        "<div style='display:flex;flex-wrap:wrap;gap:8px'>" +
+        "<button data-act='send' style='border:0;border-radius:999px;background:#e62117;color:#fff;font-weight:800;padding:10px 16px;cursor:pointer'>送到字幕工具</button>" +
+        "<button data-act='srt' style='border:1px solid #eadfd2;border-radius:999px;background:#fff0e8;font-weight:800;padding:10px 16px;cursor:pointer'>下載 SRT</button>" +
+        "<button data-act='copy' style='border:1px solid #eadfd2;border-radius:999px;background:#fff0e8;font-weight:800;padding:10px 16px;cursor:pointer'>複製 TXT</button>" +
+        "<button data-act='close' style='border:0;border-radius:999px;background:transparent;font-weight:800;padding:10px 12px;cursor:pointer'>關閉</button></div>" +
+        "<div data-role='msg' style='color:#087f5b;font-size:14px;margin-top:10px'></div>";
+      panel.children[1].textContent = title + (lang ? " · " + lang : "");
+      document.body.appendChild(panel);
+      function fmt(sec,srt){
+        sec = Math.max(0,sec || 0);
+        var h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = Math.floor(sec%60);
+        var base = [h,m,s].map(function(n){ return String(n).padStart(2,"0"); }).join(":");
+        return srt ? base + "," + String(Math.round((sec-Math.floor(sec))*1000)).padStart(3,"0") : base;
+      }
+      function txt(){
+        return segments.map(function(seg){ return "[" + fmt(seg.start,false) + "] " + seg.text; }).join("\n");
+      }
+      panel.addEventListener("click", async function(event){
+        var act = event.target && event.target.dataset && event.target.dataset.act;
+        var msg = panel.querySelector("[data-role='msg']");
+        if(act === "close") panel.remove();
+        if(act === "copy"){
+          try{ await navigator.clipboard.writeText(txt()); msg.textContent = "已複製字幕。"; }
+          catch(e){ msg.textContent = "複製失敗，請改用下載 SRT。"; }
+        }
+        if(act === "srt"){
+          var srt = segments.map(function(seg,i){
+            return (i+1) + "\n" + fmt(seg.start,true) + " --> " + fmt(seg.end,true) + "\n" + seg.text;
+          }).join("\n\n") + "\n";
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob(["\ufeff" + srt],{type:"text/plain;charset=utf-8"}));
+          a.download = (title || videoId || "youtube-subtitles").replace(/[\\/:*?"<>|]/g," ").slice(0,90) + ".srt";
+          document.body.appendChild(a); a.click(); a.remove();
+          msg.textContent = "SRT 已下載。";
+        }
+        if(act === "send"){
+          var win = window.open(toolUrl, "_blank");
+          if(!win){ msg.textContent = "瀏覽器擋住了新分頁，請允許彈出視窗後再試。"; return; }
+          var payload = {type:"muse-yt-subtitles", videoId:videoId, title:title, author:author,
+            trackLabel:lang, segments:segments};
+          var tries = 0, done = false;
+          function onAck(ev){
+            if(ev.origin === new URL(toolUrl).origin && ev.data && ev.data.type === "muse-yt-subtitles-ack"){
+              done = true; msg.textContent = "已送到字幕工具。";
+              window.removeEventListener("message", onAck);
+            }
+          }
+          window.addEventListener("message", onAck);
+          var timer = setInterval(function(){
+            tries++;
+            try{ win.postMessage(payload, new URL(toolUrl).origin); }catch(e){}
+            if(done || tries >= 24){
+              clearInterval(timer);
+              if(!done) msg.textContent = "已開啟工具頁；若沒收到字幕，請在工具頁保持開啟後再按一次。";
+            }
+          }, 500);
+        }
+      });
+    })();
+  }
+  function setupBookmarklet(){
+    const toolUrl = location.origin + location.pathname;
+    $("bookmarklet").href = "javascript:" + encodeURIComponent(
+      "(" + bookmarkletMain.toString() + ")(" + JSON.stringify(toolUrl) + ")");
+    $("bookmarklet").addEventListener("click", function(event){
+      event.preventDefault();
+      setStatus("請把這個紅色按鈕拖到瀏覽器書籤列，然後在 YouTube 影片頁面點它。");
+    });
+  }
+  window.addEventListener("message", function(event){
+    if(!/^https:\/\/(www\.|m\.)?youtube\.com$/.test(event.origin)) return;
+    const data = event.data || {};
+    if(data.type !== "muse-yt-subtitles" || !Array.isArray(data.segments)) return;
+    const segments = normalizeSegments(data.segments.slice(0,20000).map(seg=>({
+      start:Number(seg.start), end:Number(seg.end), text:String(seg.text || "").slice(0,2000)
+    })));
+    if(!segments.length) return;
+    state.videoId = validId(data.videoId) || parseVideoId($("url").value);
+    state.title = String(data.title || "YouTube 字幕").slice(0,300);
+    state.author = String(data.author || "").slice(0,200);
+    state.trackLabel = String(data.trackLabel || "YouTube CC").slice(0,100);
+    state.source = "YouTube 頁面書籤擷取";
+    state.segments = segments;
+    if(state.videoId) $("url").value = "https://www.youtube.com/watch?v=" + state.videoId;
+    render();
+    setStatus("完成：已收到 " + segments.length + " 段字幕，沒有使用第三方 API。");
+    $("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
+    if(event.source) event.source.postMessage({type:"muse-yt-subtitles-ack"}, event.origin);
+  });
+
   function useManual(text, sourceName){
     const segments = parseAnySubtitle(text);
     if(!segments.length){ setStatus("無法解析這份字幕，請確認格式是 VTT、SRT、JSON3、XML 或帶時間戳文字。", true); return; }
@@ -580,12 +582,12 @@
     $("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
   }
 
-  $("fetchBtn").addEventListener("click", fetchSubtitles);
-  $("url").addEventListener("keydown", e=>{ if(e.key === "Enter") fetchSubtitles(); });
+  setupBookmarklet();
+  $("openBtn").addEventListener("click", openVideo);
+  $("url").addEventListener("keydown", e=>{ if(e.key === "Enter") openVideo(); });
   $("exampleBtn").addEventListener("click", ()=>{
     $("url").value = "https://www.youtube.com/watch?v=WUvTyaaNkzM";
-    $("lang").value = "en";
-    setStatus("已填入範例影片，按「擷取字幕」即可測試。");
+    setStatus("已填入範例影片。開啟後請開啟 English CC，播放幾秒，再點書籤按鈕。");
   });
   $("clearBtn").addEventListener("click", ()=>{
     $("url").value = ""; $("search").value = ""; $("manualText").value = "";
