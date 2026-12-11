@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeGraph vs Graphify — 互動比較</title>
+<style>
+  :root{--ink:#1c2333;--mut:#5b6474;--line:#e3e6ec;--bg:#f7f8fa;--card:#fff;--cg:#2563eb;--gf:#0d9488;--hl:#f59e0b}
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  header{padding:28px 20px 18px;max-width:980px;margin:auto}
+  h1{font-size:26px;margin:0 0 6px} .sub{color:var(--mut);margin:0;max-width:760px}
+  main{max-width:980px;margin:auto;padding:0 20px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+  h2{font-size:18px;margin:0 0 10px} h3{font-size:15px;margin:14px 0 6px}
+  table{width:100%;border-collapse:collapse;font-size:14px} th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:#f1f3f7} td b.cg{color:var(--cg)} td b.gf{color:var(--gf)}
+  code{background:#eef1f6;border-radius:5px;padding:1px 6px;font-size:13px}
+  pre{background:#111827;color:#e5e7eb;border-radius:10px;padding:14px;overflow:auto;font-size:13px;line-height:1.5;margin:8px 0}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  button:hover{border-color:var(--cg)} button.active{background:var(--cg);color:#fff;border-color:var(--cg)}
+  button.gf.active{background:var(--gf);border-color:var(--gf)}
+  #graph{width:100%;height:340px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe}
+  .node{cursor:pointer} .node circle{fill:#fff;stroke:var(--cg);stroke-width:2}
+  .node text{font-size:13px;font-weight:600;fill:var(--ink)}
+  .node .file{font-size:10px;font-weight:400;fill:var(--mut)}
+  .edge{stroke:#c3cad6;stroke-width:2} .edge.hl{stroke:var(--hl);stroke-width:3.5}
+  .node.hl circle{stroke:var(--hl);fill:#fff7e0} .node.dim{opacity:.35}
+  .edge.dim{opacity:.25}
+  #answer{font-size:14px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:56px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:640px){.cols{grid-template-columns:1fr}}
+  .cols>div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+  .cols h3{margin-top:0} .cg-h{color:var(--cg)} .gf-h{color:var(--gf)}
+  .note{font-size:13px;color:var(--mut)} .pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 9px;background:#eef2ff;color:var(--cg);margin-right:6px}
+  .pill.g{background:#e6f7f4;color:var(--gf)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CodeGraph vs Graphify — 互動比較</h1>
+  <p class="sub">一句話：兩個都是本地、deterministic、用 tree-sitter 解析程式碼做知識圖譜、給 AI coding agent 省 token 的工具，但定位剛好相反。<b style="color:#2563eb">CodeGraph</b> 是給 agent 用的隱形基礎設施，<b style="color:#0d9488">Graphify</b> 是給人看、可以分享的專案知識圖譜。</p>
+  <p class="note">示範圖的規模沿用 2026-12-05 在雲端 VM 的實測規模：2 個檔案、5 個節點、7 條邊；當時 CodeGraph 1.6.7 建索引 724ms，查 <code>add</code>、找 <code>total</code> 的呼叫者都正確，Graphify 0.9.126 產出了 <code>graphify-out/graph.json</code>、<code>graph.html</code>、<code>GRAPH_REPORT.md</code>。下方程式碼是示意用的小型範例，圖完全由它推導出來。最新狀態（2026-12-11）：CodeGraph 1.6.7 已重裝回 VM，Graphify 已升到 0.9.129。</p>
+</header>
+<main>
+
+<section class="card">
+  <h2>比較表</h2>
+  <table>
+    <tr><th style="width:18%">面向</th><th style="width:41%">CodeGraph</th><th>Graphify</th></tr>
+    <tr><td>主要用法</td><td>MCP server，工具一開始就在 agent 的工具箱裡，agent 需要時會自動查</td><td><code>/graphify</code> skill / slash command，要人或 agent 主動叫它才會建圖或查圖</td></tr>
+    <tr><td>索引範圍</td><td>只有程式碼，30+ 語言，含 Express、Next.js、Rails、FastAPI、Django、Spring、Gin 等框架路由</td><td>程式碼 + 文件 + SQL schema + 設定檔 + PDF + 圖片、影片，程式碼約 40 種語言</td></tr>
+    <tr><td>產出物</td><td><code>.codegraph/</code> SQLite + FTS5 索引，本地、gitignored，基本上不用看、不用 commit</td><td><code>graphify-out/</code>，有 <code>graph.json</code>、<code>graph.html</code>、<code>GRAPH_REPORT.md</code>，可以打開、檢查、commit、分享給團隊</td></tr>
+    <tr><td>更新方式</td><td>原生檔案監看，改檔後自動同步</td><td>手動跑 <code>graphify update .</code> 或掛 git hook，圖舊了會誤導</td></tr>
+    <tr><td>強項查詢</td><td>callers / callees / impact / affected tests，改一個函式會影響誰、要跑哪些測試</td><td>query / path / explain / triage，邊有 confidence 分數，區分 inferred 和 certain</td></tr>
+    <tr><td>安裝</td><td>Node，<code>npm install -g @colbymchenry/codegraph</code></td><td>Python，<code>uv tool install graphifyy</code>（PyPI 套件名是兩個 y，指令仍是 <code>graphify</code>）</td></tr>
+  </table>
+  <h3>怎麼選</h3>
+  <p style="font-size:14px;margin:4px 0">每天用 Claude Code、Cursor 改 code，痛點是 agent 一直讀檔燒 token → <b class="cg">CodeGraph</b>（官方數據：跨 7 個 repo 平均省 35% 成本、少 71% 工具呼叫）。要新人 onboarding、跨專案理解，或知識不只在程式碼裡，還在文件、PDF、DB schema 裡 → <b class="gf">Graphify</b>。其實可以共存：CodeGraph 當主要的 agent code search，Graphify 當選用的非程式碼知識圖譜。</p>
+</section>
+
+<section class="card">
+  <h2>動手玩：小型知識圖譜 demo</h2>
+  <p class="note">點一個節點，或按下面的查詢。橘色是查詢結果；淡掉的是無關節點。</p>
+  <pre># calc.py
+def add(a, b): return a + b
+def mul(a, b): return a * b
+
+# report.py
+def total(items): return add(sum(items), mul(len(items), 0))
+def summary(items): return add(total(items), mul(1, 1))
+def main():
+    print(total([1, 2]))
+    return summary([3])</pre>
+  <p class="note">圖的邊就是上面程式碼的呼叫關係：main→total、main→summary、total→add、total→mul、summary→total、summary→add、summary→mul，共 7 條。</p>
+  <div class="btns">
+    <button data-q="callers-total">誰呼叫 total？</button>
+    <button data-q="impact-add">改 add 會影響誰？</button>
+    <button data-q="path">total 到 add 的路徑？</button>
+    <button data-q="reset">重設</button>
+  </div>
+  <svg id="graph" viewBox="0 0 900 340" role="img" aria-label="示範知識圖譜"></svg>
+  <div id="answer">點一個函式，或按一個查詢，看看兩邊工具會怎麼回答同一個問題。</div>
+  <div class="cols" style="margin-top:12px">
+    <div><h3 class="cg-h">CodeGraph 會這樣答</h3><div id="cgAns">—</div></div>
+    <div><h3 class="gf-h">Graphify 會這樣答</h3><div id="gfAns">—</div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>CodeGraph MCP server 是如何運作的？</h2>
+  <p style="font-size:14px;margin:4px 0">一句話：先把程式碼預先解析成一張本地知識圖譜，存在 SQLite 裡，MCP server 只是讓 AI agent 用工具去查那張圖，而不是每次都用 grep 加讀檔慢慢找。</p>
+  <h3>四個階段：先建索引，再回答問題</h3>
+  <p style="font-size:14px;margin:4px 0"><b>Extract → Store → Resolve → Auto-Sync</b></p>
+  <ol style="font-size:14px;margin:4px 0 4px 18px">
+    <li><b>抽取（Extract）</b>：用 tree-sitter 把原始碼解析成 AST，抽出函式、類別、方法、介面、變數等符號，還有呼叫、import、繼承這些關係。tree-sitter 是容錯解析器，就算程式碼正在編輯、有語法錯誤，也能抽出部分結構。</li>
+    <li><b>儲存（Store）</b>：全部放進本地 SQLite，用 FTS5 全文搜尋，零外部依賴、完全本地。資料就放在專案根目錄的 <code>.codegraph/</code>，通常會 gitignore。</li>
+    <li><b>解析（Resolve）</b>：把跨檔案的參照接起來，變成真正的呼叫、import、extends 邊。上面還加了兩層強化：14 個 Web 框架的路由辨識，例如 Django 的 <code>path()</code>、FastAPI 的 <code>@router.get(...)</code>、Express 的 <code>router.post</code>，以及跨語言橋接。有些靜態解析看不到的動態呼叫，例如 callback、React re-render、JSX 子節點，會用 heuristic 規則補上邊。</li>
+    <li><b>自動同步（Auto-Sync）</b>：用作業系統原生的檔案監看，macOS 用 FSEvents、Linux 用 inotify、Windows 用 ReadDirectoryChangesW，改檔後只重建有變動的部分，不用整個重索引。</li>
+  </ol>
+  <p style="font-size:14px;margin:4px 0">整個設計是確定性的 tree-sitter 解析，<b>不是用 LLM 摘要</b>，圖就是節點加邊的 SQLite 資料庫。</p>
+  <h3>MCP 那層在做什麼</h3>
+  <p style="font-size:14px;margin:4px 0">CodeGraph 是以 Model Context Protocol server 的形式運作，裝好之後 agent 會自動啟動它，你不用手動跑，指令是 <code>codegraph serve --mcp</code>。</p>
+  <p style="font-size:14px;margin:4px 0">預設只露出一個工具 <code>codegraph_explore</code>。它跟 Read 工具等價：給它自然語言問題或一袋符號、檔名，它會回傳相關符號的<b>原文、帶行號的原始碼</b>，按檔案分組，再加上符號之間的呼叫路徑，包括 grep 追不到的動態分派，以及改動的影響範圍摘要。</p>
+  <table>
+    <tr><th style="width:28%">工具</th><th>用途</th></tr>
+    <tr><td><code>codegraph_explore</code></td><td>預設唯一工具：一次回答大多數程式碼問題，回原文原始碼、呼叫路徑、影響範圍</td></tr>
+    <tr><td><code>codegraph_node</code></td><td>一個符號的原始碼加呼叫者、被呼叫者，或整檔帶行號的讀取</td></tr>
+    <tr><td><code>codegraph_search</code></td><td>按名字找符號，只回位置</td></tr>
+    <tr><td><code>codegraph_callers</code></td><td>誰呼叫這個函式，在哪一行呼叫</td></tr>
+    <tr><td><code>codegraph_callees</code></td><td>這個函式呼叫了誰</td></tr>
+    <tr><td><code>codegraph_impact</code></td><td>改這個符號會影響哪些程式碼</td></tr>
+    <tr><td><code>codegraph_files</code></td><td>已索引的檔案結構，比掃檔案系統快</td></tr>
+    <tr><td><code>codegraph_status</code></td><td>索引健康度和統計，包括建索引的版本和正在跑的版本</td></tr>
+  </table>
+  <p style="font-size:14px;margin:8px 0 4px">另外七個工具預設是隱藏的，因為它們的結果本來就已經包在 <code>codegraph_explore</code> 的回應裡。想打開它們，可以用環境變數，例如 <code>CODEGRAPH_MCP_TOOLS=explore,node,search,callers</code>。每個工具也都有 CLI 對應指令，給腳本或不用 MCP 的環境用。</p>
+  <h3>為什麼這樣比較省 token</h3>
+  <p style="font-size:14px;margin:4px 0">沒有 CodeGraph 時，agent 要回答「這個功能怎麼運作」或「改這裡會壞什麼」，得自己 spawn 探索子 agent，用 grep、glob、Read 一檔一檔找。有 CodeGraph 時，索引已經先建好了，agent 一次 <code>codegraph_explore</code> 就能拿到入口點、相關符號和程式碼片段，不用讀檔。關鍵不是它比較聰明，而是它把探索的工作<b>前置</b>了。</p>
+  <p class="note">限制：如果 agent 把探索交給另一個只會讀檔的子 agent，圖就不會被用到，反而變成額外負擔。它的價值完全取決於 agent 是不是真的直接查它。</p>
+</section>
+
+<section class="card">
+  <h2><code>codegraph init</code> 建索引有用到 AI 嗎？</h2>
+  <p style="font-size:14px;margin:4px 0"><b>沒有。單純用程式跑的，建索引那一步是零 LLM 呼叫。</b></p>
+  <p style="font-size:14px;margin:4px 0"><code>codegraph init</code> 只是建立 <code>.codegraph/</code> 索引目錄，加 <code>-i</code> 會同時建第一次索引。過程是：用 <code>git ls-files</code> 找出要索引的原始碼檔案，每個檔案用 tree-sitter 解析成 AST，再從 AST 抽出節點和邊，存進本地 SQLite，用 FTS5 全文搜尋，掛上檔案監看做增量更新。</p>
+  <ul style="font-size:14px;margin:4px 0 4px 18px">
+    <li><b>沒有 embeddings、沒有向量資料庫、沒有 API key</b>：純粹是結構圖加 FTS5 全文搜尋。</li>
+    <li><b>沒有 token 成本</b>：tree-sitter 是照語法規則解析，FTS5 是用 BM25 這種文字相似度演算法排序，都不是模型。</li>
+    <li><b>結果可重現</b>：同樣的程式碼，跑出來的圖是一樣的。專案自己的說法是「抽取是確定性的，來自 AST，不是 LLM 摘要」。</li>
+    <li><b>heuristic 邊也不是 AI</b>：動態分派補上的邊是規則合成的，標為 <code>provenance: 'heuristic'</code>，不是模型理解意圖。</li>
+  </ul>
+  <p style="font-size:14px;margin:4px 0">所以它知道 <code>saveOrder</code> 呼叫 <code>normalizeOrder</code>，是因為解析器在 AST 裡真的看到那個呼叫、存下了那條邊，不是因為它理解這兩個函式在做什麼。它只知道結構，不知道意圖。</p>
+  <h3>那 AI 是在哪個環節進來的？</h3>
+  <p style="font-size:14px;margin:4px 0">在<b>查詢之後</b>。agent 呼叫 <code>codegraph_explore</code> 拿到已經定位好的小範圍原始碼和呼叫路徑，再由 LLM 去推理、解釋、改程式碼。分工是：CodeGraph 負責確定性的結構事實，LLM 負責在已經找到的小範圍上下文裡推理。</p>
+  <p class="note">對照 Graphify：程式碼那層同樣是本地 tree-sitter 解析、不用 LLM；但文件、PDF、圖片、影片那層就需要模型來讀，才會產生 token 成本。</p>
+</section>
+
+<section class="card">
+  <h2>下一步（只差你的專案）</h2>
+  <p style="font-size:14px">上傳專案資料夾或給一個 repo URL，再說想查什麼，例如：誰呼叫某個函式、改了會影響哪裡、或要一份新人 onboarding 總覽，就能在雲端 VM 上直接索引來查。想在自己的 MacBook 本機跑，用上面比較表裡的兩個安裝指令即可。</p>
+  <p class="note">狀態更新（2026-12-11）：CodeGraph 1.6.7 已重裝回 VM，Graphify 已升到 0.9.129。提醒：CVE-2026-144587 的紀錄仍未列出已修復版本，索引來路不明的 repo、特別是有 Fortran 檔案時，還是要小心。</p>
+</section>
+
+</main>
+<script>
+const nodes=[
+ {id:"add",label:"add()",file:"calc.py",x:150,y:170},
+ {id:"mul",label:"mul()",file:"calc.py",x:150,y:280},
+ {id:"total",label:"total()",file:"report.py",x:450,y:110},
+ {id:"summary",label:"summary()",file:"report.py",x:450,y:240},
+ {id:"main",label:"main()",file:"report.py",x:750,y:170},
+];
+const edges=[["main","total"],["main","summary"],["total","add"],["total","mul"],["summary","total"],["summary","add"],["summary","mul"]];
+const byId={}; nodes.forEach(n=>byId[n.id]=n);
+const svg=document.getElementById("graph");
+const NS="http://www.w3.org/2000/svg";
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e}
+edges.forEach(([a,b])=>{const l=el("line",{class:"edge",x1:byId[a].x,y1:byId[a].y,x2:byId[b].x,y2:byId[b].y,"data-a":a,"data-b":b});svg.appendChild(l);
+  const mx=(byId[a].x+byId[b].x)/2,my=(byId[a].y+byId[b].y)/2;
+  const t=el("text",{x:mx,y:my-6,"text-anchor":"middle",style:"font-size:11px;fill:#5b6474"});t.textContent="calls";svg.appendChild(t);});
+nodes.forEach(n=>{const g=el("g",{class:"node","data-id":n.id});
+  g.appendChild(el("circle",{cx:n.x,cy:n.y,r:34}));
+  const t1=el("text",{x:n.x,y:n.y-2,"text-anchor":"middle"});t1.textContent=n.label;g.appendChild(t1);
+  const t2=el("text",{class:"file",x:n.x,y:n.y+16,"text-anchor":"middle"});t2.textContent=n.file;g.appendChild(t2);
+  g.addEventListener("click",()=>showNode(n.id));svg.appendChild(g);});
+const callers=id=>edges.filter(e=>e[1]===id).map(e=>e[0]);
+const callees=id=>edges.filter(e=>e[0]===id).map(e=>e[1]);
+function highlight(keep,hlEdges){document.querySelectorAll(".node").forEach(g=>{const id=g.dataset.id;g.classList.toggle("hl",keep.includes(id));g.classList.toggle("dim",!keep.includes(id));});
+  document.querySelectorAll(".edge").forEach(l=>{const on=hlEdges.some(([a,b])=>l.dataset.a===a&&l.dataset.b===b);l.classList.toggle("hl",on);l.classList.toggle("dim",!on);});}
+function setAns(a,cg,gf){document.getElementById("answer").innerHTML=a;document.getElementById("cgAns").innerHTML=cg;document.getElementById("gfAns").innerHTML=gf;}
+function showNode(id){const cs=callers(id),ce=callees(id);
+  highlight([id,...cs,...ce],edges.filter(e=>e[0]===id||e[1]===id));
+  setAns(`<b>${id}()</b> 在 <code>${byId[id].file}</code>。呼叫者：${cs.join(", ")||"無"}；它呼叫：${ce.join(", ")||"無"}。`,
+   `callers(${id}) → ${cs.join(", ")||"無"}；callees(${id}) → ${ce.join(", ")||"無"}。`,
+   `explain ${id}：${cs.length?`被 ${cs.join("、")} 呼叫，`:""}${ce.length?`內部呼叫 ${ce.join("、")}。`:""}邊都是直接呼叫，confidence 高、標為 certain。`);}
+const queries={
+ "callers-total":{keep:["total","main","summary"],e:[["main","total"],["summary","total"]],
+   a:"<b>誰呼叫 total？</b> → <b>main()</b>、<b>summary()</b>。",
+   cg:"callers(total) → main, summary。直接回呼叫者清單，agent 不用讀檔就能繼續追。",
+   gf:"query “who calls total” → main、summary，附每條邊的出處（report.py）和 confidence。"},
+ "impact-add":{keep:["add","total","summary","main"],e:[["total","add"],["summary","add"],["main","total"],["summary","total"]],
+   a:"<b>改 add 會影響誰？</b> → 直接：total、summary；間接經 total/summary：main。",
+   cg:"impact(add) → total, summary, main；再接 affected tests，就知道改完要跑哪些測試。",
+   gf:"path / triage：從 add 反向走到 total、summary、main，邊標 certain；若涉及文件或推論邊，會另外標 inferred。"},
+ "path":{keep:["total","add"],e:[["total","add"]],
+   a:"<b>total 到 add 的路徑：</b> total → add（直接呼叫，一步）。",
+   cg:"path(total → add)：一步直達。",
+   gf:"path(total → add)：total → add，confidence 高；也可以再問 explain total 看完整說明。"},
+ "reset":{keep:nodes.map(n=>n.id),e:edges,a:"已重設。點一個函式，或按一個查詢。",cg:"—",gf:"—"}};
+document.querySelectorAll("button[data-q]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");
+  const q=queries[b.dataset.q];highlight(q.keep,q.e);setAns(q.a,q.cg,q.gf);}));
+highlight(nodes.map(n=>n.id),edges);
+</script>
+</body>
+</html>
