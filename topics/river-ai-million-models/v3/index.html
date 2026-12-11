@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>百萬個模型，不是單一巨頭</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#1f1b16;background:#f7f4ee;line-height:1.6}
+  a{color:#9a3412;text-decoration:none}
+  a:hover{text-decoration:underline}
+  main{max-width:960px;margin:auto;padding:32px 24px 64px}
+  .versions{font-size:13px;color:#7b7266;border-bottom:1px solid rgba(31,27,22,.08);padding-bottom:12px;margin-bottom:24px}
+  .versions a{color:#9a3412;text-decoration:none}
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;padding:32px 0 48px;border-bottom:1px solid rgba(31,27,22,.08)}
+  .meta{font-size:13px;color:#7b7266;margin:0 0 16px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+  h1{font-size:40px;line-height:1.25;font-weight:700;margin:0 0 16px;text-wrap:balance}
+  .lead{font-size:18px;line-height:1.6;color:#5e554a;margin:0 0 24px}
+  .actions{display:flex;gap:16px;align-items:center}
+  .primary{display:inline-block;background:#1f1b16;color:#fdfbf7;height:48px;line-height:48px;padding:0 20px;border-radius:8px;font-weight:500}
+  .primary:hover{text-decoration:none;background:#3a332b}
+  .secondary{color:#5e554a}
+  figure{margin:0}
+  .hero-visual{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:16px;padding:8px}
+  .hero-visual img{width:100%;display:block;border-radius:8px}
+  .hero-visual figcaption{font-size:13px;color:#7b7266;padding:12px 8px 4px}
+  .figures{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;margin:32px 0 0}
+  .figure{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:12px;padding:20px}
+  .figure .label{font-size:13px;color:#7b7266;display:block;margin-bottom:8px}
+  .figure .num{font-size:28px;line-height:1.2;font-weight:500;font-variant-numeric:tabular-nums;display:block}
+  .figure.main .num{font-size:40px;color:#9a3412}
+  .figure .note{font-size:13px;color:#5e554a;margin:8px 0 0}
+  section{margin-top:48px}
+  h2{font-size:22px;line-height:1.4;font-weight:600;margin:0 0 8px;text-wrap:balance}
+  .rule{width:24px;height:3px;background:#9a3412;margin:0 0 16px}
+  p{margin:12px 0}
+  .timeline{list-style:none;margin:16px 0;padding:0 0 0 20px;border-left:2px solid #e5ddd0}
+  .timeline li{margin:16px 0}
+  .timeline .date{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;color:#7b7266;display:block;margin-bottom:4px}
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+  .vs>div{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:12px;padding:20px}
+  .vs .label{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;color:#7b7266;display:block;margin-bottom:8px}
+  .vs h3{font-size:16px;font-weight:600;margin:0 0 8px}
+  .vs p{margin:0;font-size:15px}
+  .quote{background:#efe9df;border:1px solid rgba(31,27,22,.08);border-left:3px solid #9a3412;border-radius:12px;padding:24px;margin:48px 0}
+  .quote p{font-size:20px;line-height:1.6;margin:0}
+  .quote figcaption{font-size:13px;color:#7b7266;margin-top:12px}
+  .opinion{margin-top:48px}
+  .note{color:#7b7266;font-size:13px;border-top:1px solid rgba(31,27,22,.08);margin-top:48px;padding-top:16px}
+  @media(max-width:720px){
+    .hero{grid-template-columns:1fr;padding:16px 0 32px}
+    h1{font-size:32px}
+    .figures{grid-template-columns:1fr 1fr}
+    .figure.main{grid-column:1 / -1}
+    .vs{grid-template-columns:1fr}
+    .quote p{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav class="versions">版本比較：<a href="../v1/">版本 1 素面</a> · <a href="../">版本 2 紫漸層</a> · <b>版本 3 暖紙色</b></nav>
+  <div class="hero">
+    <div>
+      <p class="meta">Y Combinator Lightcone 精華 · 2026 年 12 月 7 日 · 13 分 53 秒</p>
+      <h1>百萬個模型，不是單一巨頭</h1>
+      <p class="lead">AI 的未來屬於百萬個專精小模型，各自歸不同人所有。企業和個人應該擁有自己的模型，而不是永遠向大廠租用通用模型。</p>
+      <div class="actions">
+        <a class="primary" href="https://youtu.be/Tpcrd9dW41U">看原始影片</a>
+        <a class="secondary" href="https://youtu.be/Tpcrd9dW41U">ZERO-LAG AI</a>
+      </div>
+    </div>
+    <figure class="hero-visual">
+      <a href="https://youtu.be/Tpcrd9dW41U"><img src="https://i.ytimg.com/vi/Tpcrd9dW41U/hqdefault.jpg" alt="Lightcone 訪談影片縮圖，Igor Babuschkin 接受訪問"></a>
+      <figcaption>受訪者 Igor Babuschkin，River AI 創辦人。原訪談 48 分多鐘，這是精華版。</figcaption>
+    </figure>
+  </div>
+
+  <div class="figures">
+    <div class="figure main">
+      <span class="label">微調一次的成本</span>
+      <span class="num">46 美元</span>
+      <p class="note">機器約 30 分鐘，人只花 2 分鐘</p>
+    </div>
+    <div class="figure">
+      <span class="label">對旗艦模型的成本</span>
+      <span class="num">千分之一</span>
+      <p class="note">效果好一點點</p>
+    </div>
+    <div class="figure">
+      <span class="label">River AI 募資</span>
+      <span class="num">11 億美元</span>
+      <p class="note">2026 年 8 月</p>
+    </div>
+    <div class="figure">
+      <span class="label">年經常性收入</span>
+      <span class="num">1 億美元</span>
+      <p class="note">2026 年 11 月底</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>他是誰</h2>
+    <div class="rule"></div>
+    <ol class="timeline">
+      <li><span class="date">DeepMind</span>參與 AlphaStar 和 AlphaCode。</li>
+      <li><span class="date">OpenAI</span>做模型預訓練。</li>
+      <li><span class="date">2023 年</span>和馬斯克共同創辦 xAI，主導 Grok 1 到 Grok 4 的工程，也參與搭建 Colossus 超算。</li>
+      <li><span class="date">2025 年 8 月</span>離開 xAI，創辦 River AI。</li>
+      <li><span class="date">2026 年 4 月</span>River AI 成立，8 月募到 11 億美元，11 月底年經常性收入突破 1 億美元。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>46 美元那場實測</h2>
+    <div class="rule"></div>
+    <p>主持人 Gary Tan 在節目裡做了一個對照。先用旗艦模型生成假公司資料，再用 River AI 微調開源 Qwen 35B，做同一件事。微調版的效果好一點點，成本卻只有旗艦的千分之一。</p>
+    <p>整個過程花了 46 美元，機器跑了約 30 分鐘，人只花了 2 分鐘，寫了一個 prompt，連說明文件都沒看。</p>
+  </section>
+
+  <section>
+    <h2>2026 年為什麼翻過來了</h2>
+    <div class="rule"></div>
+    <p>2023 到 2024 年，很多公司自己訓模型都失敗了。Harvey 花了幾百萬美元訓法律模型，最後沒得到想要的結果。到了 2025 年，業界的建議還是別自己訓，直接用 frontier 模型就好。2026 年情況變了，原因有兩個。</p>
+    <div class="vs">
+      <div><span class="label">以前</span><h3>養 50 人團隊</h3><p>花大錢，失敗了就認賠。</p></div>
+      <div><span class="label">現在</span><h3>一個下午就能試</h3><p>寫程式的 agent 會訓模型，調參數、準備資料集都能自己做。</p></div>
+    </div>
+    <p>第二個原因是開源權重模型本身夠好了。微調一下，就能在特定領域變得很強。目前最好的開源權重多半來自中國，Babuschkin 認為美國接下來會追上。</p>
+  </section>
+
+  <section>
+    <h2>窄領域的好處</h2>
+    <div class="rule"></div>
+    <p>大廠模型什麼都要會，反而很難每件事都做好。如果每天都在做同一類事，又有高品質的訓練資料，微調模型常常能打敗最好的閉源模型，成本還便宜 100 倍。Babuschkin 把這叫作第二個免費午餐。效果更好，花的錢更少。</p>
+    <p>大廠不太會主推這條路，因為他們要的是通用模型，要的是 AGI，目標和給每個人便宜又有效的智慧不一樣。</p>
+  </section>
+
+  <section>
+    <h2>美中開源競賽</h2>
+    <div class="rule"></div>
+    <p>美國開源落後，Babuschkin 的解釋很直接。大廠太成功了，小實驗室沒什麼空間。要追上，需要算力、資料、人才和執行力，缺一不可。中國那邊不一樣，各隊互相競賽，越出越快，彼此推著對方進步。美國也需要同樣的競爭，River AI 就是其中一個明確要做開源權重的實驗室。</p>
+  </section>
+
+  <section>
+    <h2>黃仁勳那段要小心看</h2>
+    <div class="rule"></div>
+    <p>黃仁勳原本是開源權重的重要支持者。他不在位之後，誰來接棒，現在還沒有答案。這段訪談錄在他復職之前，時間點要記住。Babuschkin 還是看好開源，因為訓練方法公開，下一隊可以直接站在上一隊的成果上做，速度會越來越快。這個判斷有道理，但也不能只看樂觀那面。美國的政治氣氛和對 AI 的恐懼，確實可能拖慢開源。</p>
+  </section>
+
+  <section>
+    <h2>馬斯克教他的速度</h2>
+    <div class="rule"></div>
+    <p>Colossus 在兩個月內建起來。Babuschkin 把速度排在人才之後的第二位。燃氣渦輪或移動式冷卻機都不是關鍵。馬斯克的做法很具體。目標日期要精確到幾點幾分，比方說 3 月 21 日下午 1 點。再排出以小時甚至分鐘為單位的時程，讓團隊和供應商都清楚這件事有多急。然後不斷找瓶頸，想辦法繞過。核心是從第一性原理出發，一個問題一個問題拆開想，而不是照表操課。</p>
+  </section>
+
+  <figure class="quote">
+    <p>如果全世界的智慧都由一家公司提供，每個人都依賴它，那不是健康的社會。一旦那個 API 掛掉，就像大家用不到 Claude 的時候一樣，整個社會會很脆弱。</p>
+    <figcaption>Babuschkin 談擁有權重就是主權</figcaption>
+  </figure>
+
+  <section>
+    <h2>擁有權重就是主權</h2>
+    <div class="rule"></div>
+    <p>分散所有權，讓大家真正掌握自己的權重，社會才有韌性。這就是他說的百萬個模型。</p>
+  </section>
+
+  <section class="opinion">
+    <h2>我怎麼看</h2>
+    <div class="rule"></div>
+    <p>這集最值得記住的是 46 美元背後的轉變。自己訓模型從燒錢的賭注，變成一個下午就能試的小事。這件事如果是真的，很多公司租用 API 的理由就少了一個。當然，微調能贏窄領域，贏不了所有事。把這點分清楚，這集的說法才站得住。</p>
+  </section>
+
+  <p class="note">字幕只有英文自動生成，我用那份字幕整理，字幕檔是 transcript-en.txt。原始影片在這裡，<a href="https://youtu.be/Tpcrd9dW41U">https://youtu.be/Tpcrd9dW41U</a>。版面依 heydamir/unslop 重整，CC BY 4.0。</p>
+</main>
+</body>
+</html>
