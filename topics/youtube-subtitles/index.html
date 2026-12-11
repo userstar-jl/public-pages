@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube 字幕擷取工具</title>
+<meta name="description" content="貼上 YouTube 連結，擷取字幕並下載 TXT、SRT、VTT 或 JSON。">
+<style>
+  :root{
+    --bg:#fff8f1; --card:#fff; --ink:#241b2f; --muted:#6f647d; --line:#eadfd2;
+    --accent:#e62117; --accent-dark:#b9140d; --violet:#6c3ce9; --soft:#fff0e8;
+    --ok:#087f5b; --warn:#9a5b00; --shadow:0 14px 36px rgba(64,32,20,.10);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#17121f;--card:#221a2f;--ink:#f4eefc;--muted:#b9aec9;--line:#3a2d4d;--soft:#2d2038;--shadow:0 14px 36px rgba(0,0,0,.35)}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+  main{max-width:980px;margin:0 auto;padding:42px 18px 72px}
+  .hero{text-align:center;margin-bottom:26px}
+  .badge{display:inline-block;background:var(--accent);color:#fff;font-weight:800;border-radius:999px;padding:.25rem .9rem;letter-spacing:.04em}
+  h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.2;margin:16px 0 8px}
+  .sub{color:var(--muted);max-width:720px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px;margin:18px 0}
+  label{font-weight:800;display:block;margin-bottom:6px}
+  input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:.75rem .9rem}
+  input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--violet) 28%,transparent);border-color:var(--violet)}
+  .row{display:grid;grid-template-columns:1fr 210px;gap:14px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  button,.button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:.72rem 1.25rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+  .primary{background:var(--accent);color:#fff}
+  .primary:hover{background:var(--accent-dark)}
+  .secondary{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.55;cursor:wait}
+  .hint,.small{color:var(--muted);font-size:.94rem}
+  .status{white-space:pre-wrap;background:var(--soft);border:1px dashed var(--line);border-radius:14px;padding:14px 16px;margin-top:16px;display:none}
+  .status.show{display:block}
+  .status.error{border-color:#f1b0aa}
+  .video{display:none;gap:16px;align-items:center}
+  .video.show{display:flex}
+  .video img{width:168px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#000}
+  .video h2{margin:0 0 4px;font-size:1.25rem;line-height:1.4}
+  .toolbar{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+  .checks{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+  .checks label{font-weight:600;display:flex;gap:6px;align-items:center;margin:0}
+  .checks input{width:auto}
+  .segments{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:14px;margin-top:16px}
+  .seg{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .seg:last-child{border-bottom:0}
+  .seg:hover{background:var(--soft)}
+  .time{font-variant-numeric:tabular-nums;color:var(--violet);font-weight:800;text-decoration:none;white-space:nowrap}
+  mark{background:#ffe58a;color:#241b2f;border-radius:3px;padding:0 2px}
+  details{margin-top:16px}
+  summary{cursor:pointer;font-weight:800}
+  textarea{min-height:150px;resize:vertical;margin-top:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  code{background:var(--soft);padding:.1rem .35rem;border-radius:6px}
+  footer{color:var(--muted);text-align:center;font-size:.92rem;margin-top:28px}
+  @media(max-width:700px){
+    .row,.toolbar,.grid2{grid-template-columns:1fr}
+    .video{align-items:flex-start}
+    .video img{width:112px}
+    .seg{grid-template-columns:74px 1fr}
+    .card{padding:18px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <span class="badge">YouTube Subtitles</span>
+    <h1>YouTube 字幕擷取工具</h1>
+    <p class="sub">貼上影片連結，選擇偏好語言，就能閱讀、搜尋、複製字幕，並下載 TXT、SRT、VTT 或 JSON。</p>
+  </header>
+
+  <section class="card" aria-labelledby="fetch-title">
+    <h2 id="fetch-title">1. 貼上 YouTube 連結</h2>
+    <div class="row">
+      <div>
+        <label for="url">影片網址或影片 ID</label>
+        <input id="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+      </div>
+      <div>
+        <label for="lang">偏好字幕語言</label>
+        <select id="lang">
+          <option value="auto">自動（中文優先）</option>
+          <option value="zh-Hant">繁體中文</option>
+          <option value="zh">中文（不限繁簡）</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="fetchBtn" type="button">擷取字幕</button>
+      <button class="secondary" id="exampleBtn" type="button">填入範例影片</button>
+      <button class="secondary" id="clearBtn" type="button">清除</button>
+    </div>
+    <p class="hint">支援 watch、youtu.be、Shorts、Live、Embed 與 YouTube Music 連結。私人、年齡限制或沒有字幕的影片可能無法擷取。</p>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="resultCard" hidden aria-labelledby="result-title">
+    <div class="video" id="videoBox">
+      <img id="thumb" alt="影片縮圖">
+      <div>
+        <h2 id="result-title"></h2>
+        <div class="small" id="videoMeta"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div>
+        <label for="search">搜尋字幕內容</label>
+        <input id="search" type="search" placeholder="輸入關鍵字">
+      </div>
+      <div class="small" id="stats"></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="withTime" checked> TXT 包含時間戳</label>
+      <label><input type="checkbox" id="paragraph"> TXT 合併成段落</label>
+    </div>
+    <div class="actions">
+      <button class="secondary" data-copy type="button">複製字幕</button>
+      <button class="secondary" data-download="txt" type="button">下載 TXT</button>
+      <button class="secondary" data-download="srt" type="button">下載 SRT</button>
+      <button class="secondary" data-download="vtt" type="button">下載 VTT</button>
+      <button class="secondary" data-download="json" type="button">下載 JSON</button>
+    </div>
+    <div class="segments" id="segments" aria-label="字幕內容"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. 自動擷取失敗時，手動匯入</h2>
+    <p class="hint">可以貼上或上傳既有的 VTT、SRT、YouTube JSON3、timedtext XML，或帶時間戳的純文字，工具會在你的瀏覽器內解析與轉換格式。</p>
+    <label for="manualText">貼上字幕內容</label>
+    <textarea id="manualText" placeholder="WEBVTT&#10;&#10;00:00:01.000 --> 00:00:04.000&#10;字幕內容"></textarea>
+    <div class="actions">
+      <button class="primary" id="manualBtn" type="button">解析貼上的字幕</button>
+      <label class="button secondary" for="fileInput">上傳字幕檔</label>
+      <input id="fileInput" type="file" accept=".vtt,.srt,.json,.xml,.txt,text/*,application/json" hidden>
+    </div>
+    <details>
+      <summary>為什麼有些影片擷取不到？</summary>
+      <p>公開網頁沒有後端伺服器，本工具會依序嘗試 Invidious 公開實例、Piped 與 YouTube timedtext。公開實例可能忙碌、限流或暫時關閉 API；YouTube 也可能要求播放器權杖。遇到私人、年齡限制、地區限制或完全沒有字幕軌的影片，通常需要改用手動匯入。</p>
+      <p>擷取時，影片 ID 會送到你瀏覽器連線的 YouTube、Invidious 或 Piped 服務；本頁本身不保存你輸入的連結或字幕。</p>
+    </details>
+  </section>
+
+  <footer>字幕著作權屬於原影片與字幕提供者，請依合理使用範圍運用。</footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const state = {videoId:"", title:"", author:"", trackLabel:"", source:"", segments:[]};
+  const STATIC_INVIDIOUS = [
+    "https://yt.chocolatemoo53.com",
+    "https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de",
+    "https://invidious.tiekoetter.com"
+  ];
+  const PIPED_APIS = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi-libre.kavin.rocks",
+    "https://pipedapi.adminforge.de"
+  ];
+
+  function setStatus(message, isError){
+    const el = $("status");
+    el.textContent = message || "";
+    el.className = "status" + (message ? " show" : "") + (isError ? " error" : "");
+  }
+  function appendStatus(line){
+    const el = $("status");
+    el.textContent = (el.textContent ? el.textContent + "\n" : "") + line;
+    el.classList.add("show");
+  }
+  function parseVideoId(input){
+    const raw = String(input || "").trim();
+    if(/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+    try{
+      const u = new URL(raw);
+      const host = u.hostname.replace(/^www\.|^m\./,"");
+      if(host === "youtu.be") return validId(u.pathname.split("/").filter(Boolean)[0]);
+      if(host.endsWith("youtube.com") || host.endsWith("youtube-nocookie.com")){
+        if(u.searchParams.get("v")) return validId(u.searchParams.get("v"));
+        const parts = u.pathname.split("/").filter(Boolean);
+        const marker = parts.findIndex(p => ["shorts","live","embed","v"].includes(p));
+        if(marker >= 0) return validId(parts[marker+1]);
+      }
+    }catch(e){}
+    const m = raw.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+  function validId(id){ return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? id : ""; }
+  async function fetchWithTimeout(url, options, ms){
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms || 15000);
+    try{
+      return await fetch(url, Object.assign({}, options || {}, {signal:controller.signal}));
+    }finally{ clearTimeout(timer); }
+  }
+  async function fetchText(url, ms){
+    const res = await fetchWithTimeout(url, {headers:{"Accept":"text/plain, application/json, text/vtt, */*"}}, ms);
+    const text = await res.text();
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    if(!text.trim()) throw new Error("回傳內容為空");
+    return text;
+  }
+  async function fetchJson(url, ms){
+    const text = await fetchText(url, ms);
+    return JSON.parse(text);
+  }
+  function decodeEntities(text){
+    const ta = document.createElement("textarea");
+    ta.innerHTML = String(text || "");
+    return ta.value;
+  }
+  function cleanText(text){
+    return decodeEntities(String(text || "").replace(/<[^>]+>/g," "))
+      .replace(/\u00a0/g," ")
+      .replace(/[ \t]+/g," ")
+      .replace(/\s*\n\s*/g," ")
+      .trim();
+  }
+  function normalizeSegments(list){
+    const out = [];
+    for(const item of list || []){
+      const text = cleanText(item.text);
+      const start = Number(item.start);
+      if(!text || !Number.isFinite(start)) continue;
+      let end = Number(item.end);
+      if(!Number.isFinite(end) || end <= start) end = start + Math.max(1.5, Math.min(6, text.length / 9));
+      const prev = out[out.length-1];
+      if(prev && prev.text === text && Math.abs(prev.start-start) < .2) continue;
+      out.push({start:Math.max(0,start), end:end, text:text});
+    }
+    out.sort((a,b)=>a.start-b.start);
+    for(let i=0;i<out.length-1;i++){
+      if(out[i].end > out[i+1].start && out[i+1].start > out[i].start) out[i].end = out[i+1].start;
+    }
+    return out;
+  }
+  function parseTimestamp(value){
+    const parts = String(value).trim().replace(",",".").split(":").map(Number);
+    if(parts.some(Number.isNaN)) return NaN;
+    if(parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+    if(parts.length === 2) return parts[0]*60 + parts[1];
+    return parts[0];
+  }
+  function parseVttOrSrt(text){
+    const normalized = String(text).replace(/\r\n?/g,"\n");
+    const blocks = normalized.split(/\n{2,}/);
+    const segments = [];
+    for(const block of blocks){
+      const lines = block.split("\n").map(s=>s.trim()).filter(Boolean);
+      const idx = lines.findIndex(line => line.includes("-->"));
+      if(idx < 0) continue;
+      const times = lines[idx].split("-->").map(s=>s.trim().split(/\s+/)[0]);
+      const body = lines.slice(idx+1).join(" ");
+      segments.push({start:parseTimestamp(times[0]), end:parseTimestamp(times[1]), text:body});
+    }
+    return normalizeSegments(segments);
+  }
+  function parseJson3(data){
+    const obj = typeof data === "string" ? JSON.parse(data) : data;
+    if(Array.isArray(obj)){
+      return normalizeSegments(obj.map(x=>({
+        start:Number(x.start ?? x.startTime ?? x.offset ?? 0),
+        end:Number(x.end ?? x.endTime ?? ((x.start || 0) + (x.duration || 0))),
+        text:x.text || x.caption || ""
+      })));
+    }
+    const events = obj.events || obj.segments || [];
+    return normalizeSegments(events.map(ev=>({
+      start:(ev.tStartMs || 0)/1000,
+      end:((ev.tStartMs || 0) + (ev.dDurationMs || 0))/1000,
+      text:(ev.segs || []).map(s=>s.utf8 || "").join("")
+    })));
+  }
+  function parseXml(text){
+    const doc = new DOMParser().parseFromString(text,"text/xml");
+    const nodes = Array.from(doc.querySelectorAll("text"));
+    return normalizeSegments(nodes.map(node=>({
+      start:Number(node.getAttribute("start") || 0),
+      end:Number(node.getAttribute("start") || 0) + Number(node.getAttribute("dur") || 0),
+      text:node.textContent || ""
+    })));
+  }
+  function parsePlain(text){
+    const segments = [];
+    for(const rawLine of String(text).split(/\r?\n/)){
+      const line = rawLine.trim();
+      if(!line) continue;
+      const m = line.match(/^\[?((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?)\]?\s*[-–—]?\s*(.+)$/);
+      if(m) segments.push({start:parseTimestamp(m[1]), end:NaN, text:m[2]});
+      else if(segments.length) segments[segments.length-1].text += " " + line;
+    }
+    return normalizeSegments(segments);
+  }
+  function parseAnySubtitle(text){
+    const raw = String(text || "").trim();
+    if(!raw) return [];
+    if(raw.startsWith("{") || raw.startsWith("[")){
+      try{ const parsed = parseJson3(raw); if(parsed.length) return parsed; }catch(e){}
+    }
+    if(raw.includes("-->")) return parseVttOrSrt(raw);
+    if(raw.startsWith("<") && raw.includes("<text")) return parseXml(raw);
+    return parsePlain(raw);
+  }
+  function languageScore(code, label, preferred){
+    const lang = String(code || "").toLowerCase();
+    const name = String(label || "").toLowerCase();
+    const auto = /auto|自動|asr/.test(name) || /-asr$/.test(lang);
+    let score = auto ? 0 : 12;
+    const prefs = preferred === "auto"
+      ? ["zh-hant","zh-tw","zh-hk","zh","en","ja","ko"]
+      : [preferred.toLowerCase()];
+    prefs.forEach((pref,i)=>{
+      const weight = 120 - i*12;
+      if(lang === pref) score += weight;
+      else if(lang.startsWith(pref + "-") || pref.startsWith(lang + "-")) score += weight - 18;
+      else if(pref.startsWith("zh") && lang.startsWith("zh")) score += weight - 30;
+    });
+    if(preferred !== "auto" && lang.startsWith(preferred.split("-")[0])) score += 25;
+    return score;
+  }
+  function chooseTrack(tracks, preferred){
+    return tracks.slice().sort((a,b)=>
+      languageScore(b.languageCode || b.code, b.label || b.name, preferred) -
+      languageScore(a.languageCode || a.code, a.label || a.name, preferred)
+    )[0];
+  }
+  async function getMetadata(videoId){
+    try{
+      const url = "https://www.youtube.com/oembed?url=" +
+        encodeURIComponent("https://www.youtube.com/watch?v=" + videoId) + "&format=json";
+      const data = await fetchJson(url, 8000);
+      state.title = data.title || "";
+      state.author = data.author_name || "";
+      if(data.thumbnail_url) $("thumb").src = data.thumbnail_url;
+    }catch(e){
+      state.title = "YouTube 影片 " + videoId;
+      state.author = "";
+      $("thumb").src = "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg";
+    }
+  }
+  async function discoverInvidious(){
+    const found = [];
+    try{
+      const raw = await fetchJson("https://api.invidious.io/instances.json?sort_by=health", 7000);
+      for(const entry of raw || []){
+        const info = entry && entry[1];
+        if(!info || info.type !== "https" || !info.api || !info.cors) continue;
+        if(info.monitor && info.monitor.down) continue;
+        if(info.uri) found.push(String(info.uri).replace(/\/$/,""));
+      }
+    }catch(e){}
+    return Array.from(new Set(found.concat(STATIC_INVIDIOUS)));
+  }
+  async function tryInvidious(videoId, preferred){
+    const instances = await discoverInvidious();
+    const errors = [];
+    for(const instance of instances.slice(0,8)){
+      try{
+        appendStatus("嘗試 Invidious：" + new URL(instance).hostname);
+        const list = await fetchJson(instance + "/api/v1/captions/" + encodeURIComponent(videoId), 12000);
+        const tracks = list.captions || [];
+        if(!tracks.length) throw new Error("沒有字幕軌");
+        const track = chooseTrack(tracks, preferred);
+        let trackUrl = new URL(track.url, instance + "/");
+        const chosenLang = String(track.languageCode || "").toLowerCase();
+        if(preferred !== "auto" && !chosenLang.startsWith(preferred.split("-")[0])){
+          trackUrl.searchParams.set("tlang", preferred);
+        }
+        const text = await fetchText(trackUrl.toString(), 18000);
+        const segments = parseAnySubtitle(text);
+        if(!segments.length) throw new Error("字幕內容無法解析");
+        return {segments, label:(track.label || track.languageCode || "字幕") +
+          (trackUrl.searchParams.has("tlang") ? "（自動翻譯）" : ""),
+          source:"Invidious · " + new URL(instance).hostname};
+      }catch(e){ errors.push(new URL(instance).hostname + "：" + e.message); }
+    }
+    throw new Error(errors.join("；") || "Invidious 無可用實例");
+  }
+  async function tryPiped(videoId, preferred){
+    const errors = [];
+    for(const api of PIPED_APIS){
+      try{
+        appendStatus("嘗試 Piped：" + new URL(api).hostname);
+        const data = await fetchJson(api + "/streams/" + encodeURIComponent(videoId), 15000);
+        if(data.title && !state.title) state.title = data.title;
+        if(data.uploader && !state.author) state.author = data.uploader;
+        const tracks = (data.subtitles || []).map(t=>({
+          languageCode:t.code, label:t.name, url:t.url, autoGenerated:t.autoGenerated
+        }));
+        if(!tracks.length) throw new Error("沒有字幕軌");
+        const track = chooseTrack(tracks, preferred);
+        const text = await fetchText(track.url, 18000);
+        const segments = parseAnySubtitle(text);
+        if(!segments.length) throw new Error("字幕內容無法解析");
+        return {segments, label:track.label || track.languageCode || "字幕",
+          source:"Piped · " + new URL(api).hostname};
+      }catch(e){ errors.push(new URL(api).hostname + "：" + e.message); }
+    }
+    throw new Error(errors.join("；"));
+  }
+  async function tryDirect(videoId, preferred){
+    appendStatus("嘗試 YouTube timedtext…");
+    const listUrl = "https://www.youtube.com/api/timedtext?v=" + encodeURIComponent(videoId) + "&type=list";
+    const xml = await fetchText(listUrl, 12000);
+    const doc = new DOMParser().parseFromString(xml,"text/xml");
+    const tracks = Array.from(doc.querySelectorAll("track")).map(node=>({
+      languageCode:node.getAttribute("lang_code") || "",
+      label:node.getAttribute("lang_translated") || node.getAttribute("lang_original") || node.getAttribute("name") || "",
+      name:node.getAttribute("name") || "",
+      kind:node.getAttribute("kind") || ""
+    }));
+    if(!tracks.length) throw new Error("timedtext 沒有字幕軌");
+    const track = chooseTrack(tracks, preferred);
+    const params = new URLSearchParams({v:videoId,type:"track",lang:track.languageCode,fmt:"json3"});
+    if(track.name) params.set("name",track.name);
+    if(track.kind) params.set("kind",track.kind);
+    const text = await fetchText("https://www.youtube.com/api/timedtext?" + params.toString(), 15000);
+    const segments = parseAnySubtitle(text);
+    if(!segments.length) throw new Error("timedtext 回傳空字幕");
+    return {segments, label:track.label || track.languageCode, source:"YouTube timedtext"};
+  }
+  function formatTime(seconds, forSrt){
+    seconds = Math.max(0, Number(seconds) || 0);
+    const h = Math.floor(seconds/3600), m = Math.floor(seconds%3600/60), s = Math.floor(seconds%60);
+    const ms = Math.round((seconds - Math.floor(seconds))*1000);
+    const base = [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
+    return forSrt ? base + "," + String(ms).padStart(3,"0") : base;
+  }
+  function formatClock(seconds){
+    const total = Math.floor(seconds || 0);
+    const h = Math.floor(total/3600), m = Math.floor(total%3600/60), s = total%60;
+    return h ? h + ":" + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0")
+             : m + ":" + String(s).padStart(2,"0");
+  }
+  function buildTxt(){
+    if($("paragraph").checked){
+      const paragraphs = [];
+      let current = [], lastEnd = null;
+      for(const seg of state.segments){
+        if(lastEnd !== null && seg.start - lastEnd > 2.5 && current.length){
+          paragraphs.push(current.join(" ")); current = [];
+        }
+        current.push(seg.text); lastEnd = seg.end;
+      }
+      if(current.length) paragraphs.push(current.join(" "));
+      return paragraphs.join("\n\n");
+    }
+    return state.segments.map(seg =>
+      ($("withTime").checked ? "[" + formatClock(seg.start) + "] " : "") + seg.text
+    ).join("\n");
+  }
+  function buildSrt(){
+    return state.segments.map((seg,i)=>
+      (i+1) + "\n" + formatTime(seg.start,true) + " --> " + formatTime(seg.end,true) + "\n" + seg.text
+    ).join("\n\n") + "\n";
+  }
+  function buildVtt(){
+    return "WEBVTT\n\n" + state.segments.map(seg =>
+      formatTime(seg.start,false) + ".000 --> " + formatTime(seg.end,false) + ".000\n" + seg.text
+    ).join("\n\n") + "\n";
+  }
+  function buildJson(){
+    return JSON.stringify({
+      videoId:state.videoId, title:state.title, author:state.author,
+      track:state.trackLabel, source:state.source, segments:state.segments
+    }, null, 2);
+  }
+  function safeFilename(ext){
+    const base = (state.title || state.videoId || "youtube-subtitles")
+      .replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim().slice(0,90) || "youtube-subtitles";
+    return base + "." + ext;
+  }
+  function download(ext){
+    const content = ext === "txt" ? buildTxt() : ext === "srt" ? buildSrt() :
+      ext === "vtt" ? buildVtt() : buildJson();
+    const type = ext === "json" ? "application/json" : "text/plain";
+    const blob = new Blob(["\ufeff" + content], {type:type + ";charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = safeFilename(ext);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  }
+  function highlightedText(text, query){
+    const span = document.createElement("span");
+    if(!query){ span.textContent = text; return span; }
+    const lower = text.toLowerCase(), q = query.toLowerCase();
+    let pos = 0, idx;
+    while((idx = lower.indexOf(q,pos)) >= 0){
+      span.append(document.createTextNode(text.slice(pos,idx)));
+      const mark = document.createElement("mark");
+      mark.textContent = text.slice(idx,idx+q.length);
+      span.append(mark);
+      pos = idx + q.length;
+    }
+    span.append(document.createTextNode(text.slice(pos)));
+    return span;
+  }
+  function render(){
+    const query = $("search").value.trim();
+    const box = $("segments");
+    box.textContent = "";
+    let shown = 0;
+    for(const seg of state.segments){
+      if(query && !seg.text.toLowerCase().includes(query.toLowerCase())) continue;
+      shown++;
+      const row = document.createElement("div"); row.className = "seg";
+      const time = document.createElement("a"); time.className = "time";
+      time.textContent = formatClock(seg.start);
+      time.href = state.videoId
+        ? "https://www.youtube.com/watch?v=" + state.videoId + "&t=" + Math.floor(seg.start) + "s"
+        : "#";
+      time.target = "_blank"; time.rel = "noopener";
+      row.append(time, highlightedText(seg.text, query));
+      box.append(row);
+    }
+    if(!shown){
+      const empty = document.createElement("div");
+      empty.className = "seg"; empty.textContent = "沒有符合搜尋的字幕。";
+      box.append(empty);
+    }
+    const chars = state.segments.reduce((sum,s)=>sum+s.text.length,0);
+    $("stats").textContent = shown + " / " + state.segments.length + " 段 · " + chars.toLocaleString() + " 字";
+    $("result-title").textContent = state.title || "字幕結果";
+    $("videoMeta").textContent = [state.author, state.trackLabel, state.source].filter(Boolean).join(" · ");
+    $("videoBox").classList.toggle("show", Boolean(state.videoId));
+    $("resultCard").hidden = !state.segments.length;
+  }
+  async function fetchSubtitles(){
+    const videoId = parseVideoId($("url").value);
+    if(!videoId){ setStatus("無法辨識這個 YouTube 連結，請貼上完整網址或 11 碼影片 ID。", true); return; }
+    state.videoId = videoId; state.title = ""; state.author = ""; state.segments = [];
+    $("resultCard").hidden = true;
+    $("fetchBtn").disabled = true;
+    setStatus("正在讀取影片資訊…");
+    const preferred = $("lang").value;
+    const attempts = [tryInvidious, tryPiped, tryDirect];
+    const errors = [];
+    try{
+      await getMetadata(videoId);
+      for(const attempt of attempts){
+        try{
+          const result = await attempt(videoId, preferred);
+          state.segments = result.segments;
+          state.trackLabel = result.label;
+          state.source = result.source;
+          render();
+          appendStatus("完成：共擷取 " + result.segments.length + " 段字幕（" + result.source + "）。");
+          $("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
+          return;
+        }catch(e){ errors.push(e.message); }
+      }
+      setStatus("自動擷取失敗。\n" + errors.join("\n") +
+        "\n\n可能是影片沒有字幕、需要登入、地區限制，或公開字幕服務暫時忙碌。你可以改用下方手動匯入。", true);
+    }finally{ $("fetchBtn").disabled = false; }
+  }
+  function useManual(text, sourceName){
+    const segments = parseAnySubtitle(text);
+    if(!segments.length){ setStatus("無法解析這份字幕，請確認格式是 VTT、SRT、JSON3、XML 或帶時間戳文字。", true); return; }
+    state.videoId = parseVideoId($("url").value);
+    state.title = state.title || "手動匯入字幕";
+    state.trackLabel = sourceName || "手動匯入";
+    state.source = "本機解析";
+    state.segments = segments;
+    render();
+    setStatus("手動匯入完成：共解析 " + segments.length + " 段字幕。");
+    $("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  $("fetchBtn").addEventListener("click", fetchSubtitles);
+  $("url").addEventListener("keydown", e=>{ if(e.key === "Enter") fetchSubtitles(); });
+  $("exampleBtn").addEventListener("click", ()=>{
+    $("url").value = "https://www.youtube.com/watch?v=WUvTyaaNkzM";
+    $("lang").value = "en";
+    setStatus("已填入範例影片，按「擷取字幕」即可測試。");
+  });
+  $("clearBtn").addEventListener("click", ()=>{
+    $("url").value = ""; $("search").value = ""; $("manualText").value = "";
+    state.segments = []; $("resultCard").hidden = true; setStatus("");
+    $("url").focus();
+  });
+  $("search").addEventListener("input", render);
+  document.querySelector("[data-copy]").addEventListener("click", async ()=>{
+    try{ await navigator.clipboard.writeText(buildTxt()); setStatus("字幕已複製。"); }
+    catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = buildTxt(); document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove(); setStatus("字幕已複製。");
+    }
+  });
+  document.querySelectorAll("[data-download]").forEach(btn=>{
+    btn.addEventListener("click", ()=>download(btn.dataset.download));
+  });
+  $("manualBtn").addEventListener("click", ()=>useManual($("manualText").value, "貼上的字幕"));
+  $("fileInput").addEventListener("change", async e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    useManual(await file.text(), file.name);
+    e.target.value = "";
+  });
+  const params = new URLSearchParams(location.search);
+  if(params.get("v") || params.get("url")){
+    $("url").value = params.get("url") || ("https://www.youtube.com/watch?v=" + params.get("v"));
+  }
+})();
+</script>
+</body>
+</html>
