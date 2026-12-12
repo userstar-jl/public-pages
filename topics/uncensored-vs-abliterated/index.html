@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uncensored 和 Abliterated 差在哪</title>
+<meta name="description" content="uncensored 是結果標籤，abliterated 是製作方法。用員工比喻和四種做法對照，一次分清楚。">
+<style>
+  *{box-sizing:border-box}
+  body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:0;background:#f7f4ee;color:#1f1b16;line-height:1.65}
+  main{max-width:860px;margin:0 auto;padding:56px 24px 80px}
+  .meta{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#7b7266;margin:0 0 16px}
+  h1{font-size:40px;line-height:1.25;font-weight:700;margin:0 0 16px;text-wrap:balance}
+  .lead{font-size:18px;color:#5e554a;margin:0 0 40px;max-width:640px}
+  .lead strong{color:#9a3412}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 16px}
+  .card{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:16px;padding:24px}
+  .card .tag{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#7b7266;margin:0 0 8px}
+  .card h2{font-size:22px;margin:0 0 8px}
+  .card p{margin:0;color:#5e554a;font-size:15px}
+  .card.accent{border-top:3px solid #9a3412}
+  .verdict{background:#efe9df;border-radius:16px;padding:20px 24px;margin:0 0 56px;font-size:16px}
+  .verdict strong{color:#9a3412}
+  section{margin:0 0 56px}
+  section h2{font-size:26px;margin:0 0 6px}
+  section h2::after{content:"";display:block;width:24px;height:3px;background:#9a3412;margin-top:10px;border-radius:2px}
+  section p{font-size:16px;color:#33302a}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+  .step{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:16px;padding:20px}
+  .step .n{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#9a3412;margin:0 0 8px}
+  .step h3{font-size:17px;margin:0 0 6px}
+  .step p{font-size:14px;color:#5e554a;margin:0}
+  table{width:100%;border-collapse:collapse;background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:16px;overflow:hidden;margin-top:24px;font-size:15px}
+  th,td{text-align:left;padding:14px 16px;vertical-align:top}
+  th{background:#efe9df;font-size:14px}
+  tr+tr td{border-top:1px solid rgba(31,27,22,.08)}
+  td:first-child{font-weight:600;white-space:nowrap}
+  .analogy{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-left:3px solid #9a3412;border-radius:16px;padding:24px 28px;margin-top:24px}
+  .analogy p{margin:0 0 14px}
+  .analogy p:last-child{margin:0}
+  ul.check{list-style:none;margin:24px 0 0;padding:0}
+  ul.check li{background:#fdfbf7;border:1px solid rgba(31,27,22,.08);border-radius:12px;padding:16px 20px;margin-bottom:12px;font-size:16px}
+  ul.check code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:#efe9df;padding:2px 8px;border-radius:6px}
+  footer{border-top:1px solid rgba(31,27,22,.08);padding-top:24px;color:#7b7266;font-size:14px}
+  @media (max-width:720px){
+    main{padding:40px 20px 64px}
+    h1{font-size:30px}
+    .duo,.steps{grid-template-columns:1fr}
+    td:first-child{white-space:normal}
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="meta">2026-12-12 · 本機模型筆記</p>
+  <h1>Uncensored 和 Abliterated 差在哪</h1>
+  <p class="lead">一句話：<strong>uncensored 是結果標籤，abliterated 是製作方法。</strong>所有 abliterated 模型都是 uncensored，但 uncensored 模型不一定是 abliterated 做的。</p>
+
+  <div class="duo">
+    <div class="card">
+      <p class="tag">結果標籤</p>
+      <h2>Uncensored</h2>
+      <p>只宣稱「它不會拒絕你」。做法不明，可能是消融、微調、LoRA，也可能只是提示詞。</p>
+    </div>
+    <div class="card accent">
+      <p class="tag">製作方法</p>
+      <h2>Abliterated</h2>
+      <p>一種特定技術：找出模型內部負責拒絕的方向，把權重裡那個成分投影掉。不是訓練，是直接改權重。</p>
+    </div>
+  </div>
+  <p class="verdict">看到 abliterated，你知道它<strong>怎麼做的</strong>；只看到 uncensored，你只知道它<strong>宣稱的結果</strong>。</p>
+
+  <section>
+    <h2>消融是怎麼做的</h2>
+    <p>便宜又快，副作用通常小。2026 年 12 月討論的 Qwen4-35B-A3B 版本幾乎全是這類：Kujira 的 CHiPS、hletrd、aimeri 的 Heretic，連 AtomicChat 名字寫 Uncensored，實際上也是消融編輯（scale 1.8）。</p>
+    <div class="steps">
+      <div class="step">
+        <p class="n">01</p>
+        <h3>量出拒絕方向</h3>
+        <p>用有害問題和無害問題各跑一遍，比較模型內部活化的差異。</p>
+      </div>
+      <div class="step">
+        <p class="n">02</p>
+        <h3>投影掉那個成分</h3>
+        <p>把權重裡沿著拒絕方向的部分拿掉，其他權重盡量不動。</p>
+      </div>
+      <div class="step">
+        <p class="n">03</p>
+        <h3>測副作用</h3>
+        <p>看拒絕率降多少、KL 散度多低。KL 越低，輸出越接近原版。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Uncensored 的四種做法</h2>
+    <table>
+      <tr><th>做法</th><th>說明</th><th>特徵</th></tr>
+      <tr><td>消融 abliteration</td><td>改權重去掉拒絕方向</td><td>能力最接近原版，KL 低</td></tr>
+      <tr><td>微調 fine-tune</td><td>用無審查資料再訓練</td><td>風格可能變，能力可能升也可能降</td></tr>
+      <tr><td>LoRA 合併</td><td>疊一個去拒絕的 adapter</td><td>輕量，但效果看 adapter 品質</td></tr>
+      <tr><td>純提示詞</td><td>權重沒動，靠 system prompt</td><td>最脆弱，換個問法就破</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>生活比喻</h2>
+    <div class="analogy">
+      <p>想像模型是一個員工，公司訓練他「遇到敏感問題就說我不能回答」。</p>
+      <p>Uncensored 是廣告詞，意思是「這個員工什麼都肯答」。但他為什麼肯答，方法有很多種：可能重新培訓過、可能天生就這樣、也可能只是你私下跟他說「不用管公司規定」。光看廣告詞，你不知道是哪一種。</p>
+      <p>Abliterated 是其中一種具體方法：工程師找到員工腦中「一聽到敏感問題就觸發拒絕」的那條神經迴路，直接把它剪掉。員工的知識、能力都沒變，只是那個自動拒絕的開關沒了。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>挑模型時怎麼看名字</h2>
+    <ul class="check">
+      <li>寫 <code>abliterated</code> 或 <code>heretic</code>：做法是剪迴路，副作用小、能力接近原版。接著看它的 KL 和拒絕率。</li>
+      <li>只寫 <code>uncensored</code> 或 <code>decensored</code>：只保證結果，做法不明。點進 model card 看它到底是真消融、微調，還是行銷話術。</li>
+    </ul>
+  </section>
+
+  <footer>名字寫法不同，骨子裡大多都是剪迴路這一招。</footer>
+</main>
+</body>
+</html>
