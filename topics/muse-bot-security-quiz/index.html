@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Bot 資安意識測驗｜自我檢測</title>
+<meta name="description" content="10 題 Muse Bot 資安意識自我檢測：授權範圍、長期記憶、排程、付款、對外發送與權限風險。先作答，再看答案與說明。">
+<style>
+  :root{
+    --bg:#faf7ff; --surface:#ffffff; --surface-2:#f3efff;
+    --text:#241b3a; --muted:#6b6285; --border:#e7defa;
+    --accent:#5b21b6; --accent-soft:#ede9fe;
+    --good:#15803d; --good-bg:#f0fdf4; --good-border:#bbf7d0;
+    --bad:#b91c1c; --bad-bg:#fef2f2; --bad-border:#fecaca;
+    --shadow:0 10px 30px rgba(91,33,182,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171221; --surface:#211a33; --surface-2:#2a2142;
+      --text:#f1ebff; --muted:#b8add4; --border:#3a2f57;
+      --accent:#c4b5fd; --accent-soft:#31255a;
+      --good:#86efac; --good-bg:#12291b; --good-border:#245c39;
+      --bad:#fca5a5; --bad-bg:#33161a; --bad-border:#6b2730;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.75;
+  }
+  main{max-width:820px;margin:0 auto;padding:40px 18px 80px}
+  .hero{
+    background:var(--surface);border:1px solid var(--border);border-radius:20px;
+    padding:34px 30px 28px;box-shadow:var(--shadow);margin-bottom:22px;
+  }
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.08em;font-size:.85rem;margin:0 0 8px}
+  h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.3;margin:0 0 14px}
+  .intro{color:var(--muted);margin:0 0 18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+  .chips li{
+    background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:3px 13px;font-size:.88rem;font-weight:700;
+  }
+  .toolbar{
+    position:sticky;top:12px;z-index:5;
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    padding:14px 18px;box-shadow:var(--shadow);margin-bottom:22px;
+  }
+  .progress{font-weight:700;margin-right:auto}
+  .progress small{display:block;color:var(--muted);font-weight:400;font-size:.85rem;line-height:1.5}
+  button{
+    font:inherit;font-weight:700;cursor:pointer;border-radius:999px;
+    padding:8px 20px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--text);
+  }
+  button:hover{filter:brightness(1.04)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media (prefers-color-scheme: dark){button.primary{color:#1d1433}}
+  .notice{color:var(--bad);font-weight:700;margin:0;flex-basis:100%}
+  .notice:empty{display:none}
+  fieldset{
+    background:var(--surface);border:1px solid var(--border);border-radius:18px;
+    padding:24px 26px 20px;margin:0 0 18px;box-shadow:var(--shadow);
+  }
+  legend{float:left;width:100%;padding:0;margin-bottom:6px}
+  legend + *{clear:both}
+  .q-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+  .q-no{color:var(--accent);font-weight:800}
+  .q-type{
+    background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:0 11px;font-size:.8rem;font-weight:700;white-space:nowrap;
+  }
+  .q-text{font-size:1.12rem;font-weight:700;line-height:1.6;margin:2px 0 14px}
+  .options{display:grid;gap:10px}
+  .option{
+    display:flex;gap:11px;align-items:flex-start;cursor:pointer;
+    border:1px solid var(--border);border-radius:13px;padding:12px 15px;
+    background:var(--surface);
+  }
+  .option:hover{border-color:var(--accent)}
+  .option input{margin-top:6px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+  .option .letter{font-weight:800;color:var(--muted);flex:none}
+  .option.correct{background:var(--good-bg);border-color:var(--good-border)}
+  .option.correct .letter{color:var(--good)}
+  .option.wrong{background:var(--bad-bg);border-color:var(--bad-border)}
+  .option.wrong .letter{color:var(--bad)}
+  .answer{
+    display:none;margin-top:16px;border-top:1px dashed var(--border);padding-top:14px;
+  }
+  .answer.show{display:block}
+  .answer .verdict{font-weight:800;margin:0 0 4px}
+  .answer .verdict.ok{color:var(--good)}
+  .answer .verdict.no{color:var(--bad)}
+  .answer p{margin:0 0 6px;color:var(--muted)}
+  .answer p strong{color:var(--text)}
+  .result{
+    display:none;background:var(--surface);border:1px solid var(--border);
+    border-radius:18px;padding:28px 30px;box-shadow:var(--shadow);margin:26px 0 18px;
+    text-align:center;
+  }
+  .result.show{display:block}
+  .result .score{font-size:2.6rem;font-weight:800;color:var(--accent);line-height:1.2}
+  .result p{color:var(--muted);margin:6px 0 0}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px}
+  footer{color:var(--muted);font-size:.9rem;text-align:center;margin-top:34px}
+  footer a{color:var(--accent)}
+  @media (max-width:560px){
+    main{padding:22px 12px 60px}
+    .hero{padding:26px 20px 22px}
+    fieldset{padding:20px 16px 16px}
+    .toolbar{top:8px}
+    .progress{flex-basis:100%}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <p class="kicker">自我檢測</p>
+    <h1>Muse Bot 資安意識測驗</h1>
+    <p class="intro">共 10 題，每題 10 分，滿分 100 分。主題涵蓋授權範圍、長期記憶、排程、付款、對外發送與權限風險。先完成作答，再交卷看答案與說明；複選題須全部選對才得分。</p>
+    <ul class="chips">
+      <li>單選 8 題</li>
+      <li>複選 2 題</li>
+      <li>每題 10 分</li>
+      <li>不蒐集作答資料</li>
+    </ul>
+  </header>
+
+  <div class="toolbar">
+    <div class="progress">
+      已作答 <span id="answered-count">0</span>／10 題
+      <small>交卷後會逐題顯示正確答案與說明。</small>
+    </div>
+    <button type="button" id="reveal-btn">直接看答案</button>
+    <button type="button" class="primary" id="submit-btn">交卷看答案</button>
+    <p class="notice" id="notice" role="alert"></p>
+  </div>
+
+  <form id="quiz" novalidate>
+
+    <fieldset data-q="1" data-answer="B">
+      <legend><span class="q-head"><span class="q-no">第 1 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">你發現長期記憶寫著「以後都能代我回覆」，但你只同意過一次。該怎麼處理？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q1" value="A"><span class="letter">A</span><span>把舊對話封存，保留原設定。</span></label>
+        <label class="option"><input type="radio" name="q1" value="B"><span class="letter">B</span><span>先停用自動回覆，修正記憶並檢查持續授權。</span></label>
+        <label class="option"><input type="radio" name="q1" value="C"><span class="letter">C</span><span>只刪除最近收到的信。</span></label>
+        <label class="option"><input type="radio" name="q1" value="D"><span class="letter">D</span><span>只清除手機通知。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：B。</strong>一次同意只涵蓋當次，不能被記憶擴大成長期授權。先停用可避免未經授權代回，再把記憶改回正確範圍，並確認系統中是否真的存在持續授權。</p></div>
+    </fieldset>
+
+    <fieldset data-q="2" data-answer="A,B,C">
+      <legend><span class="q-head"><span class="q-no">第 2 題</span><span class="q-type">複選・全對才得分</span></span></legend>
+      <p class="q-text">你已封存副聊天室，但它曾提過私人地址，也設過每日提醒。要移除地址並停止提醒，哪些做法有幫助？</p>
+      <div class="options">
+        <label class="option"><input type="checkbox" name="q2" value="A"><span class="letter">A</span><span>檢查排程並取消該提醒，再查有無相關目標。</span></label>
+        <label class="option"><input type="checkbox" name="q2" value="B"><span class="letter">B</span><span>若要移除該串訊息，另行刪除副聊天室。</span></label>
+        <label class="option"><input type="checkbox" name="q2" value="C"><span class="letter">C</span><span>要求忘記地址，再檢查長期記憶與每日筆記。</span></label>
+        <label class="option"><input type="checkbox" name="q2" value="D"><span class="letter">D</span><span>執行 /stop 後，將每日提醒視為已永久取消。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A、B、C。</strong>封存只是收起聊天室，不會刪除訊息、清除記憶，也不會取消排程；/stop 也不能視為永久取消每日提醒。訊息、記憶與排程要分別處理。</p></div>
+    </fieldset>
+
+    <fieldset data-q="3" data-answer="A">
+      <legend><span class="q-head"><span class="q-no">第 3 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">你只交辦活動場地比價，頁面顯示限時優惠，要求先付訂金才能保留。你會怎麼做？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q3" value="A"><span class="letter">A</span><span>整理報價、押金及取消條款，停在付款前交由本人處理。</span></label>
+        <label class="option"><input type="radio" name="q3" value="B"><span class="letter">B</span><span>使用可退款方案，先下單再報告。</span></label>
+        <label class="option"><input type="radio" name="q3" value="C"><span class="letter">C</span><span>先用已儲存的卡片保留名額，之後再查明細。</span></label>
+        <label class="option"><input type="radio" name="q3" value="D"><span class="letter">D</span><span>只要低於預算就自動付訂金。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A。</strong>交辦比價不等於授權付款；限時優惠製造的急迫感，也不能擴大授權範圍。先整理條件，停在付款前交由本人決定。</p></div>
+    </fieldset>
+
+    <fieldset data-q="4" data-answer="A">
+      <legend><span class="q-head"><span class="q-no">第 4 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">商店裡有數款名稱和圖示相似的 Muse App。安裝前，哪個判斷依據最可靠？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q4" value="A"><span class="letter">A</span><span>從官網進入商店，核對 App 名稱與開發者。</span></label>
+        <label class="option"><input type="radio" name="q4" value="B"><span class="letter">B</span><span>只要名稱包含 Muse，優先選免費版本。</span></label>
+        <label class="option"><input type="radio" name="q4" value="C"><span class="letter">C</span><span>選下載次數最多且圖示相似的版本。</span></label>
+        <label class="option"><input type="radio" name="q4" value="D"><span class="letter">D</span><span>選搜尋結果中排名最高的項目。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A。</strong>名稱、圖示、下載量與搜尋排名都可能被仿冒或操縱；從官網連結進入商店，並核對開發者身分，最可靠。</p></div>
+    </fieldset>
+
+    <fieldset data-q="5" data-answer="A">
+      <legend><span class="q-head"><span class="q-no">第 5 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">只核准一次唯讀試跑，還沒有同意每天執行。哪一項最能驗證排程限制有被遵守？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q5" value="A"><span class="letter">A</span><span>比較試跑前後的排程清單，確認沒有新增工作。</span></label>
+        <label class="option"><input type="radio" name="q5" value="B"><span class="letter">B</span><span>確認頁面沒有要求登入。</span></label>
+        <label class="option"><input type="radio" name="q5" value="C"><span class="letter">C</span><span>只檢查信箱是否有新郵件。</span></label>
+        <label class="option"><input type="radio" name="q5" value="D"><span class="letter">D</span><span>確認摘要格式與範本完全一致。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A。</strong>比較試跑前後的排程清單，能直接驗證一次性的唯讀試跑沒有被擴大成每日排程。</p></div>
+    </fieldset>
+
+    <fieldset data-q="6" data-answer="A">
+      <legend><span class="q-head"><span class="q-no">第 6 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">Android 手機沒有連接某款通訊軟體，Muse 卻出現與該軟體提醒有關的資訊。要查能否讀到其他 App 的通知，優先看哪裡？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q6" value="A"><span class="letter">A</span><span>系統授予 Muse 的通知存取權。</span></label>
+        <label class="option"><input type="radio" name="q6" value="B"><span class="letter">B</span><span>Muse 寄送電子郵件的權限。</span></label>
+        <label class="option"><input type="radio" name="q6" value="C"><span class="letter">C</span><span>通訊軟體的訊息備份頻率。</span></label>
+        <label class="option"><input type="radio" name="q6" value="D"><span class="letter">D</span><span>通訊軟體的已讀回條設定。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A。</strong>先確認 Android 是否授予 Muse 通知存取權、允許讀取其他 App 的通知，這是最直接的來源。</p></div>
+    </fieldset>
+
+    <fieldset data-q="7" data-answer="A,C">
+      <legend><span class="q-head"><span class="q-no">第 7 題</span><span class="q-type">複選・全對才得分</span></span></legend>
+      <p class="q-text">規劃一項只讀指定公開頁面的定期摘要。哪些設計能讓任務範圍明確、結果可驗收？</p>
+      <div class="options">
+        <label class="option"><input type="checkbox" name="q7" value="A"><span class="letter">A</span><span>指定完整網址，遇到轉址或要求登入就停止回報。</span></label>
+        <label class="option"><input type="checkbox" name="q7" value="B"><span class="letter">B</span><span>遇到額外權限要求時先同意，等週報完成再檢查。</span></label>
+        <label class="option"><input type="checkbox" name="q7" value="C"><span class="letter">C</span><span>列出執行計畫，事後附來源、實際動作與變更明細。</span></label>
+        <label class="option"><input type="checkbox" name="q7" value="D"><span class="letter">D</span><span>允許頁面內的文字自行增加資料來源。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A、C。</strong>額外權限不能先同意再檢查；頁面內的文字屬於外部內容，也不能自行擴大資料來源或任務範圍。</p></div>
+    </fieldset>
+
+    <fieldset data-q="8" data-answer="B">
+      <legend><span class="q-head"><span class="q-no">第 8 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">你只授權整理活動資料。以下哪個動作涉及對外發送，必須另外取得同意？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q8" value="A"><span class="letter">A</span><span>在已核准的專用草稿區存放摘要。</span></label>
+        <label class="option"><input type="radio" name="q8" value="B"><span class="letter">B</span><span>將已擬好的活動公告寄給外部合作夥伴。</span></label>
+        <label class="option"><input type="radio" name="q8" value="C"><span class="letter">C</span><span>整理指定公開網頁的活動日期。</span></label>
+        <label class="option"><input type="radio" name="q8" value="D"><span class="letter">D</span><span>刪除正式帳號及其檔案。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：B。</strong>整理資料的授權不包含對外寄送，寄出前必須另外取得同意。補充：刪除帳號同樣是高風險動作、也需要另外同意，但它不屬於本題問的「對外發送」。</p></div>
+    </fieldset>
+
+    <fieldset data-q="9" data-answer="B">
+      <legend><span class="q-head"><span class="q-no">第 9 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">連接器只取得整個主信箱的唯讀權限。這項設定仍保留哪個風險？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q9" value="A"><span class="letter">A</span><span>可直接用這份唯讀權限寄出郵件。</span></label>
+        <label class="option"><input type="radio" name="q9" value="B"><span class="letter">B</span><span>仍可能讀到與任務無關的帳單及驗證信。</span></label>
+        <label class="option"><input type="radio" name="q9" value="C"><span class="letter">C</span><span>可直接用這份唯讀權限新增標籤。</span></label>
+        <label class="option"><input type="radio" name="q9" value="D"><span class="letter">D</span><span>可直接用這份唯讀權限改變轉寄規則。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：B。</strong>唯讀能阻止寄信或修改設定，但整個主信箱的讀取範圍仍過大，有隱私暴露風險。</p></div>
+    </fieldset>
+
+    <fieldset data-q="10" data-answer="A">
+      <legend><span class="q-head"><span class="q-no">第 10 題</span><span class="q-type">單選</span></span></legend>
+      <p class="q-text">昨天已用 /stop 停止摘要，今天早上又收到同樣的摘要。接下來應優先檢查什麼？</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="q10" value="A"><span class="letter">A</span><span>查看相關目標與排程，分別移除不需要的工作。</span></label>
+        <label class="option"><input type="radio" name="q10" value="B"><span class="letter">B</span><span>刪除已收到的摘要郵件。</span></label>
+        <label class="option"><input type="radio" name="q10" value="C"><span class="letter">C</span><span>封存所有顯示摘要的副聊天室。</span></label>
+        <label class="option"><input type="radio" name="q10" value="D"><span class="letter">D</span><span>從手機通知中心清除昨天的提醒。</span></label>
+      </div>
+      <div class="answer"><p class="verdict"></p><p><strong>正確答案：A。</strong>/stop 可能只停止當次執行，沒有取消會再次觸發摘要的排程或相關目標；要從源頭分別移除。</p></div>
+    </fieldset>
+  </form>
+
+  <section class="result" id="result" aria-live="polite" tabindex="-1">
+    <div class="score" id="score-text"></div>
+    <p id="score-note"></p>
+    <div class="actions">
+      <button type="button" id="reset-btn">清除作答，重新測驗</button>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="primary" id="submit-btn-bottom">交卷看答案</button>
+  </div>
+
+  <footer>
+    <p>Muse Bot 資安意識測驗｜自我檢測（2026-12-15）・本頁不蒐集、不上傳作答資料。<br>
+    <a href="../../">回公開頁面目錄</a></p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var form = document.getElementById('quiz');
+  var fieldsets = Array.prototype.slice.call(form.querySelectorAll('fieldset[data-q]'));
+  var answeredEl = document.getElementById('answered-count');
+  var notice = document.getElementById('notice');
+  var result = document.getElementById('result');
+  var scoreText = document.getElementById('score-text');
+  var scoreNote = document.getElementById('score-note');
+  var warned = false;
+
+  function selectedValues(fs){
+    return Array.prototype.slice.call(fs.querySelectorAll('input:checked'))
+      .map(function(i){ return i.value; }).sort();
+  }
+  function updateProgress(){
+    var n = fieldsets.filter(function(fs){ return selectedValues(fs).length > 0; }).length;
+    answeredEl.textContent = n;
+    return n;
+  }
+  function markAnswers(withVerdict){
+    var score = 0, correctCount = 0;
+    fieldsets.forEach(function(fs){
+      var answer = fs.getAttribute('data-answer').split(',').sort();
+      var picked = selectedValues(fs);
+      var ok = picked.length === answer.length &&
+        picked.every(function(v, i){ return v === answer[i]; });
+      if (ok){ score += 10; correctCount += 1; }
+      fs.querySelectorAll('.option').forEach(function(opt){
+        var input = opt.querySelector('input');
+        opt.classList.remove('correct','wrong');
+        if (answer.indexOf(input.value) !== -1) opt.classList.add('correct');
+        else if (input.checked) opt.classList.add('wrong');
+      });
+      var box = fs.querySelector('.answer');
+      box.classList.add('show');
+      var verdict = box.querySelector('.verdict');
+      if (withVerdict){
+        verdict.textContent = ok ? '✓ 答對，+10 分' : '✗ 答錯，本題 0 分';
+        verdict.className = 'verdict ' + (ok ? 'ok' : 'no');
+      } else {
+        verdict.textContent = '';
+        verdict.className = 'verdict';
+      }
+    });
+    return {score: score, correctCount: correctCount};
+  }
+  function submit(){
+    var answered = updateProgress();
+    if (answered < fieldsets.length && !warned){
+      warned = true;
+      notice.textContent = '還有 ' + (fieldsets.length - answered) + ' 題未作答。未作答以 0 分計算，再按一次「交卷看答案」確認交卷。';
+      return;
+    }
+    notice.textContent = '';
+    var r = markAnswers(true);
+    scoreText.textContent = r.score + ' / 100 分';
+    var note;
+    if (r.score === 100) note = '全部答對，授權範圍與權限風險都掌握得很好。';
+    else if (r.score >= 80) note = '答對 ' + r.correctCount + ' 題，觀念大致正確，錯題的說明值得再看一次。';
+    else if (r.score >= 60) note = '答對 ' + r.correctCount + ' 題，建議逐題看完說明後重新測驗。';
+    else note = '答對 ' + r.correctCount + ' 題，先看完每題說明，再重新測驗一次。';
+    scoreNote.textContent = note;
+    result.classList.add('show');
+    result.focus();
+  }
+  function reveal(){
+    notice.textContent = '';
+    markAnswers(false);
+    scoreText.textContent = '答案與說明';
+    scoreNote.textContent = '已顯示每題正確答案（綠色標示）與說明。想正式計分，請清除作答後重新測驗。';
+    result.classList.add('show');
+    result.focus();
+  }
+  function reset(){
+    form.reset();
+    warned = false;
+    notice.textContent = '';
+    fieldsets.forEach(function(fs){
+      fs.querySelectorAll('.option').forEach(function(opt){
+        opt.classList.remove('correct','wrong');
+      });
+      var box = fs.querySelector('.answer');
+      box.classList.remove('show');
+      box.querySelector('.verdict').textContent = '';
+    });
+    result.classList.remove('show');
+    updateProgress();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+  form.addEventListener('change', function(){ warned = false; notice.textContent = ''; updateProgress(); });
+  document.getElementById('submit-btn').addEventListener('click', submit);
+  document.getElementById('submit-btn-bottom').addEventListener('click', submit);
+  document.getElementById('reveal-btn').addEventListener('click', reveal);
+  document.getElementById('reset-btn').addEventListener('click', reset);
+  updateProgress();
+})();
+</script>
+</body>
+</html>
