@@ -78,6 +78,7 @@
       <button id="next" type="button">下一句</button>
       <button id="cont" type="button">連續讀下去</button>
       <button id="stop" type="button">停</button>
+      <button id="test" type="button">🔊 測試聲音</button>
     </div>
     <div class="row muted">
       <span>語速</span>
@@ -85,6 +86,8 @@
       <span id="rateVal">0.70</span>
       <span id="voiceNote"></span>
     </div>
+    <p class="note" id="status" aria-live="polite"></p>
+    <p class="note">沒有聲音時先按「測試聲音」。iPhone 請關閉靜音模式、調高音量；如果是在 App 內建瀏覽器打開沒聲音，請改用 Safari 開啟這個頁面再試。</p>
     <p class="note">貼上的文字只存在你自己瀏覽器的 localStorage，不會上傳到任何地方；下次打開這個頁面會自動帶回來。</p>
   </section>
 
@@ -103,6 +106,7 @@
   var rateVal = document.getElementById("rateVal");
   var voiceNote = document.getElementById("voiceNote");
   var lang = document.getElementById("lang");
+  var status = document.getElementById("status");
 
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -142,6 +146,10 @@
       voiceNote.textContent = "· 這個瀏覽器不支援朗讀";
       return;
     }
+    if (!speechSynthesis.getVoices().length) {
+      voiceNote.textContent = "· 聲音載入中，先按「測試聲音」";
+      return;
+    }
     var v = pickVoice();
     voiceNote.textContent = v
       ? "· 聲音：" + v.name
@@ -173,15 +181,48 @@
     });
     noteVoice();
   }
+  function speakText(text, done){
+    if (!("speechSynthesis" in window)) {
+      status.textContent = "這個瀏覽器不支援朗讀，請改用 Safari 或 Chrome 開啟。";
+      if (done) done();
+      return;
+    }
+    var start = function(){
+      var u = new SpeechSynthesisUtterance(text);
+      var v = pickVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = state.lang; }
+      u.rate = Number(state.rate) || 0.7;
+      u.volume = 1;
+      window.__lineReaderUtterance = u; /* 避免朗讀物件被回收導致沒聲音 */
+      u.onstart = function(){ status.textContent = "朗讀中…"; };
+      u.onend = function(){
+        status.textContent = "";
+        if (done) done();
+      };
+      u.onerror = function(e){
+        if (e.error !== "interrupted" && e.error !== "canceled") {
+          status.textContent = "朗讀出錯（" + e.error + "）。請關閉靜音、調高音量，或改用 Safari 開啟再試。";
+        }
+        if (done) done();
+      };
+      try { speechSynthesis.resume(); } catch (e) {}
+      speechSynthesis.speak(u);
+    };
+    /* iOS 上 cancel 後立刻 speak 常會沒聲音：有在讀才 cancel，並稍等再讀；
+       第一次按（沒在讀）不 cancel，直接在點擊當下讀出。 */
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      setTimeout(start, 150);
+    } else {
+      start();
+    }
+  }
   function speak(){
-    if (!state.lines.length) return;
-    if (!("speechSynthesis" in window)) { noteVoice(); return; }
-    speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(state.lines[state.current]);
-    var v = pickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = state.lang; }
-    u.rate = Number(state.rate) || 0.7;
-    u.onend = function(){
+    if (!state.lines.length) {
+      status.textContent = "還沒有句子，先貼上文字按「整理成一句一句」，或按「測試聲音」。";
+      return;
+    }
+    speakText(state.lines[state.current], function(){
       if (continuous && state.current < state.lines.length - 1) {
         state.current++;
         save(); render();
@@ -189,8 +230,7 @@
       } else {
         continuous = false;
       }
-    };
-    speechSynthesis.speak(u);
+    });
   }
 
   document.getElementById("build").addEventListener("click", function(){
@@ -205,6 +245,13 @@
   document.getElementById("stop").addEventListener("click", function(){
     continuous = false;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
+  });
+  document.getElementById("test").addEventListener("click", function(){
+    continuous = false;
+    var phrase = state.lang === "ja-JP" ? "こんにちは、テストです。"
+               : state.lang === "zh-HK" ? "你好，呢個係聲音測試。"
+               : "你好，這是聲音測試。";
+    speakText(phrase, null);
   });
   document.getElementById("prev").addEventListener("click", function(){
     if (state.current > 0) state.current--;
