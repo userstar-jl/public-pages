@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdsPower 指紋瀏覽器 vs Lightpanda 無頭瀏覽器</title>
+<meta name="description" content="AdsPower 給人用、隔開多帳號身分；Lightpanda 給程式與 AI agent 用、無畫面快速抓資料。兩者解決的是完全不同的問題。">
+<style>
+  :root{color-scheme:light dark}
+  *{box-sizing:border-box}
+  body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:0;background:#faf7ff;color:#241b3a;line-height:1.8}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 72px}
+  h1{font-size:1.9rem;line-height:1.35;margin:0 0 8px}
+  .date{color:#9388b5;font-size:.9rem;margin:0 0 28px}
+  h2{font-size:1.25rem;margin:36px 0 12px;color:#5b21b6}
+  p{margin:0 0 14px}
+  ul{margin:0 0 14px;padding-left:1.4em}
+  li{margin-bottom:8px}
+  .conclusion{background:#fff;border:1px solid #e7defa;border-left:5px solid #7c3aed;border-radius:14px;padding:18px 22px;margin:0 0 8px}
+  .conclusion p:last-child{margin-bottom:0}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e7defa;border-radius:14px;background:#fff}
+  table{border-collapse:collapse;width:100%;min-width:560px}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #efe9fb;vertical-align:top}
+  thead th{background:#f3edfd;color:#5b21b6}
+  tbody th{white-space:nowrap;color:#5b21b6}
+  tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
+  @media (prefers-color-scheme:dark){
+    body{background:#17122b;color:#ece7fb}
+    .conclusion,.table-wrap{background:#211a3d;border-color:#3a2f63}
+    thead th{background:#2c2252;color:#c4b5fd}
+    tbody th{color:#c4b5fd}
+    th,td{border-bottom-color:#322a55}
+    h2{color:#c4b5fd}
+    .date{color:#8f84b8}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>AdsPower 指紋瀏覽器 vs Lightpanda 無頭瀏覽器</h1>
+  <p class="date">整理日期：2026-12-17</p>
+
+  <h2>一句話結論</h2>
+  <div class="conclusion">
+    <p>兩者解決的是完全不同的問題：</p>
+    <ul>
+      <li><strong>AdsPower</strong> 是給人用的指紋瀏覽器：有畫面、親自操作，重點是每個帳號一個獨立身分，隔開瀏覽器指紋與 IP，不要被平台認出是同一台電腦。</li>
+      <li><strong>Lightpanda</strong> 是給程式與 AI agent 用的無頭瀏覽器（headless browser）：沒有畫面，重點是便宜、快速地大量抓取網頁資料，不管帳號身分隔離。</li>
+    </ul>
+    <p>要多帳號登入不被抓，用 AdsPower 這類指紋瀏覽器；要寫程式或讓 agent 大量爬網頁，用 Lightpanda 這類無頭瀏覽器。</p>
+  </div>
+
+  <h2>AdsPower：指紋瀏覽器／防關聯瀏覽器</h2>
+  <ul>
+    <li>2019 年推出，專門給需要在一台電腦上管理很多帳號的人用。</li>
+    <li>它解決的問題：用一般瀏覽器登入好幾個 Facebook、Amazon 或 TikTok 帳號，平台看的不只是 IP，還有瀏覽器指紋——Canvas 繪圖特徵、WebGL、字體、時區、語言、螢幕解析度等參數組合起來，幾乎能認出「這幾個帳號是同一台電腦」，進而把帳號關聯起來一起封。</li>
+    <li>做法：給每個帳號一個獨立的瀏覽器環境（profile），各有自己的指紋、cookie 與儲存空間，可綁不同代理 IP。</li>
+    <li>雙內核：SunBrowser（Chromium 系）與 FlowerBrowser（Firefox 系）；指紋參數 50 幾項可調。底層是真的 Chromium／Firefox，網站看到的是正常瀏覽器。</li>
+    <li>主要使用者：跨境電商多店鋪、社群行銷多帳號、廣告投放、聯盟行銷。</li>
+    <li>附加功能：RPA 自動化、窗口同步、團隊權限、Local API（可接 Selenium／Playwright）。</li>
+    <li>價格（2026-12-15 查證）：免費版 2 個環境永久免費；付費版每月 9 美元起、10 個環境。</li>
+    <li>注意：工具本身中性，多帳號管理與團隊共用是正當用途；拿來繞平台的多帳號禁令仍有封號風險，指紋隔離只是降低關聯機率。</li>
+  </ul>
+
+  <h2>Lightpanda：無頭瀏覽器</h2>
+  <ul>
+    <li>「無頭」就是看不到畫面：程式在背後跑網頁、執行 JavaScript、讀 DOM 內容，不會彈出瀏覽器視窗，也沒有圖形渲染。</li>
+    <li>用 Zig 從零寫成，不是 Chromium fork，也不是 WebKit patch；為 AI agent 與自動化設計。</li>
+    <li>只保留抓資料需要的部分：載入網頁、解析 HTML、執行 JavaScript、讀 DOM；捨棄畫面渲染，所以輕量快速。</li>
+    <li>效能（專案方 benchmark，非獨立驗證）：宣稱比 headless Chrome 快約 9 倍、記憶體少約 16 倍；100 頁測試為記憶體 123MB vs 2GB、時間 5 秒 vs 46 秒。</li>
+    <li>介面：支援 CDP（Chrome DevTools Protocol）、WebDriver BiDi、MCP server 與 agent mode，可接既有自動化工具與 AI agent。</li>
+    <li>授權：AGPL-3.0，商用或閉源產品內使用前要看授權條款。</li>
+  </ul>
+
+  <h2>對照表</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>面向</th><th>AdsPower</th><th>Lightpanda</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>類型</th><td>指紋瀏覽器／防關聯瀏覽器</td><td>無頭瀏覽器</td></tr>
+        <tr><th>使用者</th><td>人（親自操作）</td><td>程式／AI agent</td></tr>
+        <tr><th>畫面</th><td>有，正常瀏覽器視窗</td><td>無，不渲染畫面</td></tr>
+        <tr><th>核心目的</th><td>帳號身分隔離，避免被平台關聯</td><td>快速、便宜地大量抓取網頁</td></tr>
+        <tr><th>底層</th><td>真 Chromium／Firefox 雙內核</td><td>Zig 從零寫，非 Chromium fork</td></tr>
+        <tr><th>帳號隔離</th><td>每帳號獨立 profile、指紋、代理 IP</td><td>不處理帳號身分隔離</td></tr>
+        <tr><th>典型場景</th><td>跨境電商多店鋪、社群多帳號、廣告投放</td><td>爬蟲、自動化測試、agent 上網抓資料</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>
