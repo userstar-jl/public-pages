@@ -16,7 +16,7 @@
     box-shadow:0 0 60px 18px rgba(242,165,65,.45)}
   h1{text-align:center;font-size:2.2rem;margin:12px 0 4px;letter-spacing:.04em}
   .sub{text-align:center;color:var(--soft);margin:0 0 36px}
-  .count{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
+  .count{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 14px}
   .unit{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 6px 12px;text-align:center;
     box-shadow:0 6px 18px rgba(226,112,58,.10)}
   .num{font-size:2.4rem;font-weight:800;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums}
@@ -48,7 +48,7 @@
   .letter{font-size:1.05rem}
   .sign{text-align:right;color:var(--soft)}
   footer{text-align:center;color:var(--soft);font-size:.9rem;margin-top:36px}
-  @media(max-width:560px){.num{font-size:1.7rem}h1{font-size:1.7rem}section{padding:20px}}
+  @media(max-width:560px){.num{font-size:1.35rem}.count{gap:7px}h1{font-size:1.7rem}section{padding:20px}}
 </style>
 </head>
 <body>
@@ -58,6 +58,7 @@
   <p class="sub">給正在長大的你——每一天，都離自由與責任更近一點。</p>
 
   <div class="count" role="timer" aria-label="距離 18 歲的倒數">
+    <div class="unit"><div class="num" id="y">–</div><div class="lab">年</div></div>
     <div class="unit"><div class="num" id="d">–</div><div class="lab">天</div></div>
     <div class="unit"><div class="num" id="h">–</div><div class="lab">小時</div></div>
     <div class="unit"><div class="num" id="m">–</div><div class="lab">分鐘</div></div>
@@ -82,7 +83,7 @@
     <p>自 2023 年 1 月 1 日起，台灣的法定成年年齡由 20 歲調降為 18 歲。成年後，原則上可以自行決定：</p>
     <table>
       <tr><th>事項</th><th>滿 18 歲後</th></tr>
-      <tr><td>搬出去獨立居住</td><td>可以，不需要父母同意</td></tr>
+      <tr><td>搬出去獨立居住</td><td>可以</td></tr>
       <tr><td>自己租房子</td><td>可以</td></tr>
       <tr><td>自己工作</td><td>可以</td></tr>
       <tr><td>自行管理財產</td><td>可以</td></tr>
@@ -120,6 +121,7 @@
     var now = new Date();
     var diff = adult - now;
     if (diff <= 0){
+      document.getElementById('y').textContent = '0';
       document.getElementById('d').textContent = '0';
       document.getElementById('h').textContent = '00';
       document.getElementById('m').textContent = '00';
@@ -129,7 +131,13 @@
       document.getElementById('bartext').textContent = '成年之路，100% 完成。新的人生，正式開始。';
       return;
     }
-    var sec = Math.floor(diff/1000);
+    var years = 0, cursor = new Date(now);
+    while (true){
+      var next = new Date(cursor); next.setFullYear(next.getFullYear()+1);
+      if (next <= adult){ years++; cursor = next; } else break;
+    }
+    var sec = Math.floor((adult-cursor)/1000);
+    document.getElementById('y').textContent = years;
     document.getElementById('d').textContent = Math.floor(sec/86400);
     document.getElementById('h').textContent = pad(Math.floor(sec%86400/3600));
     document.getElementById('m').textContent = pad(Math.floor(sec%3600/60));
