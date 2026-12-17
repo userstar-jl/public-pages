@@ -26,7 +26,7 @@
   .target b{color:var(--ink)}
   .barwrap{background:rgba(255,255,255,.12);border:1px solid var(--line);border-radius:999px;height:22px;overflow:hidden}
   .bar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7b6cf0,var(--accent2),var(--accent));transition:width 1s ease}
-  .bartext{text-align:center;color:var(--soft);margin:8px 0 42px}
+  .bartext{text-align:center;color:var(--soft);margin:8px 0 22px}
   section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 28px;margin-bottom:20px;backdrop-filter:blur(4px)}
   h2{margin:0 0 12px;font-size:1.3rem;color:var(--accent)}
   p{margin:0 0 12px}
@@ -76,6 +76,11 @@
   <p class="bartext" id="bartext">正在計算我走了多遠……</p>
 
   <section>
+    <h2>🌌 路上的里程碑</h2>
+    <div class="miles" id="miles"></div>
+  </section>
+
+  <section>
     <h2>🚀 18 歲那天，我可以自己決定</h2>
     <p>在台灣，年滿 18 歲就是法律上的成年人（《民法》第 12 條：「滿十八歲為成年」）。那天之後，這些事我可以自己說了算：</p>
     <div class="cards">
@@ -103,10 +108,6 @@
     <p class="skillnote" id="skillnote"></p>
   </section>
 
-  <section>
-    <h2>🌌 路上的里程碑</h2>
-    <div class="miles" id="miles"></div>
-  </section>
 
   <section>
     <h2>✉️ 寫給 18 歲的我</h2>
