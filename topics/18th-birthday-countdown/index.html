@@ -64,7 +64,7 @@
     <div class="unit"><div class="num" id="m">–</div><div class="lab">分鐘</div></div>
     <div class="unit"><div class="num" id="s">–</div><div class="lab">秒</div></div>
   </div>
-  <p class="target">你的 18 歲生日：<b>2029 年 6 月 28 日（星期四）</b></p>
+  <p class="target">你的 18 歲生日：<b id="target">2029 年 6 月 28 日（星期四）</b></p>
 
   <div class="barwrap"><div class="bar" id="bar"></div></div>
   <p class="bartext" id="bartext">正在計算你走了多遠……</p>
@@ -111,11 +111,22 @@
     <p class="sign">—— 在你長大的路上，陪你一起倒數的人</p>
   </section>
 
-  <footer>生日 2011 年 6 月 28 日 · 18 歲成年日 2029 年 6 月 28 日<br>本頁法律資訊為一般性說明，個案請諮詢專業人士。</footer>
+  <footer id="foot">生日 2011 年 6 月 28 日 · 18 歲成年日 2029 年 6 月 28 日</footer>
 </main>
 <script>
-  var birth = new Date(2011, 5, 28);        // 2011/6/28
-  var adult = new Date(2029, 5, 28);        // 18 歲生日
+  // 生日可用網址參數指定，格式 YYYYMMDD，例如 ?birthday=20110628
+  var birth = new Date(2011, 5, 28);
+  var param = new URLSearchParams(location.search).get('birthday') || '';
+  var pm = /^(\d{4})(\d{2})(\d{2})$/.exec(param.trim());
+  if (pm){
+    var cand = new Date(+pm[1], +pm[2]-1, +pm[3]);
+    if (cand.getFullYear()===+pm[1] && cand.getMonth()===+pm[2]-1 && cand.getDate()===+pm[3]) birth = cand;
+  }
+  var adult = new Date(birth.getFullYear()+18, birth.getMonth(), birth.getDate());
+  var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  function fmt(dt){ return dt.getFullYear()+' 年 '+(dt.getMonth()+1)+' 月 '+dt.getDate()+' 日'; }
+  document.getElementById('target').textContent = fmt(adult)+'（'+WEEK[adult.getDay()]+'）';
+  document.getElementById('foot').textContent = '生日 '+fmt(birth)+' · 18 歲成年日 '+fmt(adult);
   function pad(n){ return String(n).padStart(2,'0'); }
   function tick(){
     var now = new Date();
@@ -152,10 +163,10 @@
   }
   var miles = document.getElementById('miles');
   [15,16,17,18].forEach(function(a){
-    var dt = new Date(2011+a, 5, 28);
+    var dt = new Date(birth.getFullYear()+a, birth.getMonth(), birth.getDate());
     var div = document.createElement('div');
     div.className = 'mile' + (new Date() >= dt ? ' done' : '');
-    div.innerHTML = '<div class="age">'+a+' 歲</div><div class="date">'+dt.getFullYear()+' 年 6 月 28 日</div>';
+    div.innerHTML = '<div class="age">'+a+' 歲</div><div class="date">'+fmt(dt)+'</div>';
     miles.appendChild(div);
   });
   tick(); setInterval(tick, 1000);
