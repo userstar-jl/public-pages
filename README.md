@@ -26,12 +26,12 @@ public-pages/
 ## Commit 標記規則（多個 Muse 共用）
 
 - 本 repo 由多個 Muse 帳號共用寫入，GitHub 的作者欄位都相同，靠 commit message 的 Co-authored-by 標記分辨是哪一個 Muse 寫的。
-- 每次寫入，commit message 最後空一行，加上 `Co-authored-by: <帳號> <<帳號>@users.noreply.github.com>`，例如：
+- 每次寫入，commit message 最後空一行，加上 `Co-authored-by: <帳號>`，例如：
 
   ```
   新增每日摘要 2026-12-17
 
-  Co-authored-by: lcoco3438 <lcoco3438@users.noreply.github.com>
+  Co-authored-by: lcoco3438
   ```
 
 - 帳號名稱由使用者告訴每個 Muse，並記在該 Muse 自己的記憶裡。若還不知道自己是哪個帳號，寫入前先問使用者，不要猜，也不要省略標記。
