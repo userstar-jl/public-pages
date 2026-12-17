@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>18 歲倒數｜給正在長大的你</title>
+<meta name="description" content="距離 18 歲成年還有多久？溫暖的倒數頁面，附台灣成年法律小知識與經濟獨立準備清單。">
+<style>
+  :root{--ink:#4a3428;--soft:#8a6a58;--accent:#e2703a;--accent2:#f2a541;--card:#fffaf4;--line:#f3ddc8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);line-height:1.8;
+    background:linear-gradient(180deg,#fff3e0 0%,#ffe3c2 30%,#ffd9c0 55%,#fff8ef 100%);min-height:100vh}
+  main{max-width:820px;margin:0 auto;padding:56px 20px 80px}
+  .sun{width:96px;height:96px;margin:0 auto 8px;border-radius:50%;
+    background:radial-gradient(circle at 50% 45%,#ffd98a,#f2a541 70%,#e2703a);
+    box-shadow:0 0 60px 18px rgba(242,165,65,.45)}
+  h1{text-align:center;font-size:2.2rem;margin:12px 0 4px;letter-spacing:.04em}
+  .sub{text-align:center;color:var(--soft);margin:0 0 36px}
+  .count{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
+  .unit{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 6px 12px;text-align:center;
+    box-shadow:0 6px 18px rgba(226,112,58,.10)}
+  .num{font-size:2.4rem;font-weight:800;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums}
+  .lab{color:var(--soft);font-size:.95rem}
+  .target{text-align:center;color:var(--soft);margin:0 0 28px}
+  .target b{color:var(--ink)}
+  .barwrap{background:rgba(255,255,255,.65);border:1px solid var(--line);border-radius:999px;height:22px;overflow:hidden}
+  .bar{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width 1s ease}
+  .bartext{text-align:center;color:var(--soft);font-size:.95rem;margin:8px 0 40px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 28px;margin-bottom:20px;
+    box-shadow:0 6px 18px rgba(226,112,58,.08)}
+  h2{margin:0 0 12px;font-size:1.3rem;color:var(--accent)}
+  p{margin:0 0 12px}
+  blockquote{margin:14px 0;padding:12px 18px;border-left:4px solid var(--accent2);background:#fff3e2;border-radius:0 12px 12px 0;font-size:1.05rem}
+  table{width:100%;border-collapse:collapse;margin:8px 0}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--soft);font-weight:600}
+  td:last-child{white-space:nowrap;font-weight:700;color:var(--accent)}
+  ul.check{list-style:none;margin:0;padding:0}
+  ul.check li{padding:8px 0 8px 34px;position:relative;border-bottom:1px dashed var(--line)}
+  ul.check li:last-child{border-bottom:none}
+  ul.check li::before{content:"🌱";position:absolute;left:2px}
+  .miles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .mile{border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;background:#fff}
+  .mile .age{font-size:1.5rem;font-weight:800;color:var(--accent)}
+  .mile .date{color:var(--soft);font-size:.92rem}
+  .mile.done{opacity:.55}
+  .mile.done .age::after{content:" ✓"}
+  .letter{font-size:1.05rem}
+  .sign{text-align:right;color:var(--soft)}
+  footer{text-align:center;color:var(--soft);font-size:.9rem;margin-top:36px}
+  @media(max-width:560px){.num{font-size:1.7rem}h1{font-size:1.7rem}section{padding:20px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="sun" aria-hidden="true"></div>
+  <h1>18 歲倒數</h1>
+  <p class="sub">給正在長大的你——每一天，都離自由與責任更近一點。</p>
+
+  <div class="count" role="timer" aria-label="距離 18 歲的倒數">
+    <div class="unit"><div class="num" id="d">–</div><div class="lab">天</div></div>
+    <div class="unit"><div class="num" id="h">–</div><div class="lab">小時</div></div>
+    <div class="unit"><div class="num" id="m">–</div><div class="lab">分鐘</div></div>
+    <div class="unit"><div class="num" id="s">–</div><div class="lab">秒</div></div>
+  </div>
+  <p class="target">你的 18 歲生日：<b>2029 年 6 月 28 日（星期四）</b></p>
+
+  <div class="barwrap"><div class="bar" id="bar"></div></div>
+  <p class="bartext" id="bartext">正在計算你走了多遠……</p>
+
+  <section>
+    <h2>🌅 路上的里程碑</h2>
+    <div class="miles" id="miles"></div>
+    <p style="margin-top:14px;color:var(--soft)">不用急著一次長大。先把每一年過好，18 歲會自己走來敲門。</p>
+  </section>
+
+  <section>
+    <h2>📜 法律上的獨立：18 歲</h2>
+    <p>在台灣，<b>只要年滿 18 歲，法律上就已經是獨立的成年人，不再受父母的親權管束。</b></p>
+    <p>根據台灣《民法》第 12 條：</p>
+    <blockquote>滿十八歲為成年。</blockquote>
+    <p>自 2023 年 1 月 1 日起，台灣的法定成年年齡由 20 歲調降為 18 歲。成年後，原則上可以自行決定：</p>
+    <table>
+      <tr><th>事項</th><th>滿 18 歲後</th></tr>
+      <tr><td>搬出去獨立居住</td><td>可以，不需要父母同意</td></tr>
+      <tr><td>自己租房子</td><td>可以</td></tr>
+      <tr><td>自己工作</td><td>可以</td></tr>
+      <tr><td>自行管理財產</td><td>可以</td></tr>
+      <tr><td>自己開銀行帳戶</td><td>可以</td></tr>
+    </table>
+    <p style="color:var(--soft);font-size:.95rem">成年也代表：簽的合約要自己負責、做的決定要自己承擔。自由和責任，是一起來的。</p>
+  </section>
+
+  <section>
+    <h2>🌱 真正的獨立：經濟獨立</h2>
+    <p>法律給你的是「權利」，經濟獨立給你的是「底氣」。在倒數的日子裡，可以慢慢準備這四件事：</p>
+    <ul class="check">
+      <li><b>有自己的收入</b>——讀書、學技能，都是在為未來的收入打地基。</li>
+      <li><b>使用自己掌控的銀行帳戶</b>——知道自己的錢在哪裡、怎麼進出。</li>
+      <li><b>不依賴父母支付生活費</b>——從小額的零用錢管理開始練習。</li>
+      <li><b>自行管理存款與財產</b>——存下一筆屬於自己的「安心基金」。</li>
+    </ul>
+  </section>
+
+  <section class="letter">
+    <h2>💌 給未來的你</h2>
+    <p>18 歲不是一夜之間變成大人，而是你這些年一點一滴累積的結果。</p>
+    <p>好好讀書、照顧身體、學會照顧自己的情緒，也學會和家人好好說話。獨立不是把門關上，而是你有能力選擇自己的人生，同時珍惜陪你長大的人。</p>
+    <p>倒數歸零的那天，願你帶著笑容，迎接屬於自己的天空。☀️</p>
+    <p class="sign">—— 在你長大的路上，陪你一起倒數的人</p>
+  </section>
+
+  <footer>生日 2011 年 6 月 28 日 · 18 歲成年日 2029 年 6 月 28 日<br>本頁法律資訊為一般性說明，個案請諮詢專業人士。</footer>
+</main>
+<script>
+  var birth = new Date(2011, 5, 28);        // 2011/6/28
+  var adult = new Date(2029, 5, 28);        // 18 歲生日
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function tick(){
+    var now = new Date();
+    var diff = adult - now;
+    if (diff <= 0){
+      document.getElementById('d').textContent = '0';
+      document.getElementById('h').textContent = '00';
+      document.getElementById('m').textContent = '00';
+      document.getElementById('s').textContent = '00';
+      document.querySelector('.sub').textContent = '🎉 18 歲生日快樂！你已經是法律上的成年人了。';
+      document.getElementById('bar').style.width = '100%';
+      document.getElementById('bartext').textContent = '成年之路，100% 完成。新的人生，正式開始。';
+      return;
+    }
+    var sec = Math.floor(diff/1000);
+    document.getElementById('d').textContent = Math.floor(sec/86400);
+    document.getElementById('h').textContent = pad(Math.floor(sec%86400/3600));
+    document.getElementById('m').textContent = pad(Math.floor(sec%3600/60));
+    document.getElementById('s').textContent = pad(sec%60);
+    var pct = Math.min(100, Math.max(0, (now-birth)/(adult-birth)*100));
+    document.getElementById('bar').style.width = pct.toFixed(2)+'%';
+    var age = now.getFullYear()-birth.getFullYear();
+    var had = (now.getMonth()>birth.getMonth()) || (now.getMonth()===birth.getMonth() && now.getDate()>=birth.getDate());
+    if(!had) age--;
+    document.getElementById('bartext').textContent =
+      '你現在 '+age+' 歲，成年之路已經走了 '+pct.toFixed(1)+'%。繼續穩穩地走下去。';
+  }
+  var miles = document.getElementById('miles');
+  [15,16,17,18].forEach(function(a){
+    var dt = new Date(2011+a, 5, 28);
+    var div = document.createElement('div');
+    div.className = 'mile' + (new Date() >= dt ? ' done' : '');
+    div.innerHTML = '<div class="age">'+a+' 歲</div><div class="date">'+dt.getFullYear()+' 年 6 月 28 日</div>';
+    miles.appendChild(div);
+  });
+  tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
