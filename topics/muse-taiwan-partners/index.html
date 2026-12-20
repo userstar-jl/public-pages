@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse 在台灣的合作夥伴與串接現況報告</title>
+<style>
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;margin:0;background:#faf7ff;color:#241b3a;line-height:1.75}
+main{max-width:920px;margin:0 auto;padding:40px 20px 72px}
+h1{font-size:1.9rem;line-height:1.35} h2{font-size:1.35rem;color:#5b21b6;margin-top:2.2em;border-bottom:2px solid #e7defa;padding-bottom:.3em} h3{font-size:1.1rem;color:#5b21b6;margin-top:1.8em}
+.tbl{overflow-x:auto;background:#fff;border:1px solid #e7defa;border-radius:12px;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border-bottom:1px solid #efe9fb;padding:10px 12px;text-align:left;vertical-align:top;min-width:110px}
+th{background:#f3efff;color:#3b1470;white-space:nowrap}
+code{background:#f3efff;padding:1px 6px;border-radius:6px;font-size:.9em}
+a{color:#5b21b6;word-break:break-all}
+li{margin-bottom:6px}
+</style>
+</head>
+<body><main>
+<h1>Muse 在台灣的合作夥伴與串接現況報告</h1>
+<ul>
+<li>報告日期：2026-12-20</li>
+<li>資料來源：公開新聞報導（見文末來源），以及 2026-12-20 晚間於 Muse 環境中實際查詢連接器目錄、實際操作蝦皮連接器、查閱 Agoda 與 Klook 連接器工具清單的驗證結果</li>
+<li>注意事項：本報告區分「公開宣布合作」與「目前實際可用的連接器」兩件事。宣布合作不代表功能已全部上線；官方說法為相關體驗陸續上線，各家實際開放進度不同。</li>
+</ul>
+<h2>一、背景摘要</h2>
+<p>Meta 的個人 AI 代理 Muse 於 2026-12-10 在台灣上線，首波公布 11 家台灣合作夥伴，涵蓋購物、航空、旅遊、餐飲與生活體驗。合作範圍包括商品搜尋、機票訂位、住宿、旅遊票券、餐廳預訂與候位等。</p>
+<p>業界討論的重點在於：消費者未來可能不再先進入購物網站或搜尋引擎，而是直接請 AI 代理找商品、比價、訂位。AI 助理因此可能成為新的商業入口，品牌能否被 AI 找到、理解並推薦（業界稱為 GEO，生成式引擎最佳化），將影響未來的流量與訂單來源。</p>
+<h2>二、11 家合作夥伴總覽表</h2>
+<p>下表「專用連接器」欄位為 2026-12-20 於 Muse 連接器目錄實際查詢的結果；「未找到」表示目錄中沒有該品牌的專用連接器，現階段主要透過瀏覽器操作其公開網站，或透過搜尋取得資訊。</p>
+<div class="tbl"><table><thead><tr><th>#</th><th>合作夥伴</th><th>類別</th><th>專用連接器（2026-12-20 查詢）</th><th>帳號連結</th><th>目前能做的事</th><th>主要限制</th></tr></thead><tbody>
+<tr><td>1</td><td>momo</td><td>購物電商</td><td>未找到</td><td>無專用連結方式</td><td>透過搜尋與瀏覽器查詢商品、比價；報導指出 Muse 可取得 momo 官方商品資訊</td><td>串接形式（API、商品目錄 Feed 或其他方式）未公開；下單需回到網站流程並經使用者確認</td></tr>
+<tr><td>2</td><td>PChome</td><td>購物電商</td><td>未找到</td><td>無專用連結方式</td><td>透過搜尋與瀏覽器查詢商品、比價</td><td>串接深度未公開；下單需回到網站流程並經使用者確認</td></tr>
+<tr><td>3</td><td>蝦皮購物 Shopee</td><td>購物電商</td><td><strong>有，已實測</strong></td><td><strong>可連結會員帳號（OAuth 授權），已完成連結並驗證狀態為已連線</strong></td><td>搜尋商品、查看商品詳情與規格、估算訂單價格（連結會員後可用預設地址計算運費、稅費，並套用帳號相關優惠券）</td><td>不能直接下單或付款，無購物車；不能讀取會員姓名、地址、訂單、收藏或付款方式；結帳需跳轉蝦皮頁面完成</td></tr>
+<tr><td>4</td><td>91APP</td><td>零售與餐飲解決方案商</td><td>未找到</td><td>無專用連結方式</td><td>其服務的品牌官網與 App 商品可被 Muse 搜尋與比較；報導指出 91APP 先完成身分驗證（Web Bot Auth），讓通過驗證的 Muse 造訪可順利進入品牌網站</td><td>商品資料串接據報導為後續階段；實際可操作範圍依各品牌網站而定</td></tr>
+<tr><td>5</td><td>華碩 ASUS</td><td>科技品牌</td><td>未找到</td><td>無專用連結方式</td><td>開放官網產品資訊，Muse 可查詢筆電等產品的官方規格並回答</td><td>以產品資訊查詢為主，非完整電商交易串接</td></tr>
+<tr><td>6</td><td>長榮航空 EVA Air</td><td>航空</td><td>未找到</td><td>無專用連結方式</td><td>公開說法為提供搜尋航班與購票訂位協助；目前可透過航班搜尋與瀏覽器查航班、比價、追蹤票價，並協助走到訂票頁</td><td>無專用工具讀取會員里程或既有訂位紀錄；付款與最後確認需使用者同意</td></tr>
+<tr><td>7</td><td>Agoda</td><td>旅遊（住宿、機票、活動）</td><td><strong>有</strong></td><td>不需登入即可使用</td><td>搜尋住宿、機票、旅遊活動、景點票券與機場接送，比較價格與評價；提供 Agoda 訂房／訂票連結</td><td>訂房與付款需回 Agoda 網站完成，或由瀏覽器協助走到付款前</td></tr>
+<tr><td>8</td><td>KKday</td><td>旅遊行程與票券</td><td>未找到</td><td>無專用連結方式</td><td>公開合作方向為協助探索旅遊行程與體驗、減少搜尋與比較時間；目前可透過瀏覽器查詢行程與票券</td><td>無專用連接器；預訂與付款需回網站流程</td></tr>
+<tr><td>9</td><td>Klook</td><td>旅遊票券與體驗</td><td><strong>有</strong></td><td>可連結 Klook 帳號（本次未實際連結驗證）</td><td>搜尋景點與樂園門票、一日遊、鐵路周遊券、eSIM／Wi-Fi、餐飲與養生券、飯店；查價格與是否有票／空位；可依選定日期建立未付款訂單（活動與飯店）、取得付款選項與付款連結、查訂單列表／詳情與憑證（voucher）</td><td>付款需經 Klook 付款頁或已存卡片並經使用者確認；飯店訂單付款後可能需數小時才確認；本次查詢時尚未連結 Klook 帳號</td></tr>
+<tr><td>10</td><td>FunNow</td><td>生活體驗即時預訂</td><td>未找到</td><td>無專用連結方式</td><td>公開合作方向為透過對話探索吃喝玩樂選項；目前可透過瀏覽器搜尋餐飲、按摩、手作課程、展覽等即時預訂項目</td><td>無專用連接器；預訂與付款需回網站流程</td></tr>
+<tr><td>11</td><td>inline</td><td>餐廳訂位與候位</td><td>未找到</td><td>無專用連結方式</td><td>公開合作方向為依聚餐、節慶或旅行需求尋找餐廳並完成訂位；目前可透過瀏覽器查詢空位並協助訂位流程</td><td>無專用連接器；訂位完成與否以 inline 系統回覆為準</td></tr>
+</tbody></table></div>
+<h3>小結</h3>
+<ul>
+<li>11 家中，目前在 Muse 連接器目錄中實際找到專用連接器的有 3 家：<strong>蝦皮購物、Agoda、Klook</strong>。</li>
+<li>其餘 8 家（momo、PChome、91APP、華碩、長榮航空、KKday、FunNow、inline）目前未找到專用連接器，現階段以搜尋、公開資訊與瀏覽器操作為主，功能上線進度依各家而定。</li>
+<li>即使有專用連接器，交易深度也不同：蝦皮與 Agoda 以查詢、比價、估價與跳轉結帳為主；Klook 可進一步建立未付款訂單、取得付款選項並查訂單狀態，交易深度最完整（詳見下表）。</li>
+</ul>
+<h3>交易與訂單能力分級（逐家說明）</h3>
+<p>需區分兩件事：<strong>連接器本身</strong>能否建立訂單，以及 <strong>Muse 整體</strong>能否透過瀏覽器協助走到結帳／訂位頁。前者目前只有 Klook 明確具備建立訂單的工具；後者多數平台可由瀏覽器協助填寫與送出，但付款與最後確認需使用者同意，且成功與否以各平台系統回覆為準。</p>
+<div class="tbl"><table><thead><tr><th>合作夥伴</th><th>連接器內建立訂單</th><th>連接器內付款</th><th>連接器內查訂單</th><th>結帳／訂位完成方式</th></tr></thead><tbody>
+<tr><td>momo</td><td>無專用連接器</td><td>無</td><td>無</td><td>瀏覽器協助至結帳頁，使用者確認付款</td></tr>
+<tr><td>PChome</td><td>無專用連接器</td><td>無</td><td>無</td><td>瀏覽器協助至結帳頁，使用者確認付款</td></tr>
+<tr><td>蝦皮購物</td><td><strong>否</strong>（僅搜尋、詳情、估價）</td><td>否</td><td>否</td><td>跳轉蝦皮結帳連結，於蝦皮頁面送出訂單與付款</td></tr>
+<tr><td>91APP</td><td>無專用連接器</td><td>無</td><td>無</td><td>於各品牌官網／App 結帳，瀏覽器可協助流程</td></tr>
+<tr><td>華碩 ASUS</td><td>無專用連接器（以產品資訊為主）</td><td>無</td><td>無</td><td>於華碩官網或通路購買</td></tr>
+<tr><td>長榮航空</td><td>無專用連接器</td><td>無</td><td>無（無工具查既有訂位）</td><td>瀏覽器協助至訂票頁，使用者確認付款</td></tr>
+<tr><td>Agoda</td><td><strong>否</strong>（僅搜尋與比較）</td><td>否</td><td>否</td><td>以 Agoda 連結回網站訂房／訂票，或瀏覽器協助至付款前</td></tr>
+<tr><td>KKday</td><td>無專用連接器</td><td>無</td><td>無</td><td>瀏覽器協助至預訂頁，使用者確認付款</td></tr>
+<tr><td>Klook</td><td><strong>是</strong>（可建立未付款的活動／飯店訂單）</td><td><strong>部分</strong>（可取得付款選項與付款連結；符合條件時可用已存卡片付款，仍需使用者確認）</td><td><strong>是</strong>（訂單列表、詳情、付款狀態、憑證）</td><td>連接器內建單後，經 Klook 付款頁或已存卡片完成付款</td></tr>
+<tr><td>FunNow</td><td>無專用連接器</td><td>無</td><td>無</td><td>瀏覽器協助至預訂頁，使用者確認付款</td></tr>
+<tr><td>inline</td><td>無專用連接器</td><td>無</td><td>無</td><td>瀏覽器協助於 inline 完成餐廳訂位／候位，以系統回覆為準</td></tr>
+</tbody></table></div>
+<p><strong>結論</strong>：並非全部都做不到訂單功能。11 家中，Klook 的連接器已具備建立訂單、付款交接與查訂單的完整工具；蝦皮與 Agoda 的連接器停在搜尋、比價、估價與跳轉結帳，不在連接器內建單；其餘 8 家目前無專用連接器，訂單／訂位需透過瀏覽器操作其網站完成。所有涉及付款與送出訂單的步驟，均需使用者事先確認。</p>
+<h2>三、為什麼平台需要串接，而不是讓 AI 直接搜尋網站？</h2>
+<p>以 momo 為例，公開報導未明說 momo 是否提供 API 給 Muse，只提到 momo 為首波合作夥伴、Muse 可取得官方商品資訊，且是透過平台與 Muse 的串接使用平台手上的資料；串接形式是 API、商品目錄 Feed 或其他連接器形式，公開資料未揭露。</p>
+<p>平台選擇串接的合理原因包括：</p>
+<ol>
+<li><strong>資料正確性與穩定性</strong>：結構化的即時商品、價格、庫存與促銷資料，比爬取網頁畫面可靠，不受版面改版、登入牆或驗證機制影響。</li>
+<li><strong>從「讀」進展到「做」</strong>：加入購物車、套用優惠券、查訂單、訂位、準備結帳等動作，用串接比模擬點擊穩定。</li>
+<li><strong>流量與歸因</strong>：若消費者改從 AI 助理開始購物，平台需要確保自己仍被 AI 找到與推薦，並能辨識來自 AI 的訂單來源。</li>
+</ol>
+<h2>四、蝦皮連接器實測紀錄（2026-12-20）</h2>
+<h3>運作方式</h3>
+<p>蝦皮連接器可分為三層理解：</p>
+<ol>
+<li><strong>Muse 內建工具層</strong>：連接器提供搜尋商品、查看商品詳情、估算訂單價格三個主要功能，回傳的是結構化資料（商品名稱、售價、評分、已售數量、運送資訊、結帳連結等），而非網頁畫面。</li>
+<li><strong>Meta 與蝦皮的後端串接層</strong>：工具說明提及 MCP 與「Link with Shopee」OAuth 授權，研判背後為蝦皮提供的 MCP／API 服務，而非爬取蝦皮網頁；市場與買家身分由可信的整合上下文帶入。</li>
+<li><strong>交接結帳層</strong>：選定商品後，透過蝦皮結帳連結跳轉完成購買，蝦皮會在結帳時重新驗證價格與資格。</li>
+</ol>
+<h3>實測結果</h3>
+<ul>
+<li><strong>訪客搜尋</strong>：未連結帳號時即可以訪客身分搜尋商品。以「美工刀」搜尋，成功取得 10 筆商品，展示的 6 筆價格介於新台幣 20 元至 300 元（運費另計）。</li>
+<li><strong>會員連結</strong>：透過 OAuth 授權畫面連結蝦皮會員帳號，密碼不經過 Muse；連結後查詢連接器狀態，確認為已連線，不再是訪客模式。</li>
+<li><strong>會員資料可見範圍</strong>：連結的是「會員身分」而非會員資料本身。連接器狀態只回傳已連線，不回傳會員名稱、帳號、預設地址、訂單、購物車、收藏或付款方式。估價時蝦皮在後台使用預設地址計算運費，但回傳資料不含地址欄位。</li>
+<li><strong>估價測試</strong>：連結後以兩支美工刀測試估價，蝦皮均回傳商品無法預覽估價，未能取得含運費總額；該測試未建立訂單、未付款。</li>
+<li><strong>下單方式</strong>：連接器不能直接下單或付款。流程為選定商品與數量後，跳轉蝦皮結帳頁，確認收件地址、運送與付款方式，並在送出訂單前由使用者確認總金額。</li>
+</ul>
+<h2>五、對我方業務的啟示</h2>
+<ol>
+<li><strong>AI 入口正在形成</strong>：首波 11 家涵蓋台灣主要購物、旅遊與餐飲平台，顯示大型平台已開始布局 AI 代理入口；中小型商家若未提供 AI 可讀的結構化商品／服務資料，未來可能在 AI 推薦中缺席。</li>
+<li><strong>串接深度決定能做的事</strong>：僅有公開網頁只能被搜尋；提供結構化資料（商品、價格、庫存、規格）才能被正確比較與推薦；進一步提供 Agent API（查詢、估價、預訂等具權限控管的介面），AI 才能代為執行交易前置作業。以本次調查為例，Klook 已做到連接器內建立訂單與查訂單，蝦皮與 Agoda 則停在查詢與跳轉結帳，兩者差距即在串接深度。</li>
+<li><strong>權限與資料邊界是設計重點</strong>：蝦皮的做法是連結會員身分供估價與結帳交接，但不開放會員個資、地址與訂單給 AI；我方若開發 Agent 介面，應同樣採最小權限原則，區分公開查詢、會員身分驗證與交易執行，並保留使用者最終確認。</li>
+<li><strong>建議後續評估</strong>：</li>
+</ol>
+<ul>
+<li>盤點我方商品／服務資料是否已結構化，AI 能否正確取得名稱、規格、價格、庫存與單位。</li>
+<li>評估提供 Agent API 的範圍：先查詢與估價，後預訂／下單前置作業，付款與最終確認保留給使用者。</li>
+<li>持續追蹤 11 家合作夥伴的功能上線進度，特別是 momo、PChome、長榮航空、inline 是否推出專用連接器。</li>
+</ul>
+<h2>六、若要真正實作連接器：流程與認證方式（以蝦皮為案例）</h2>
+<h3>6.1 先分清楚兩條路線</h3>
+<div class="tbl"><table><thead><tr><th>路線</th><th>說明</th><th>適用情境</th></tr></thead><tbody>
+<tr><td>自建 Agent API／MCP 服務</td><td>我方自行開發公開 HTTPS 的 API 或 MCP server，定義工具、認證與權限，供 AI 代理呼叫；使用者以自訂連接器方式接入</td><td>先服務自有會員、合作夥伴或內部流程；上線速度由我方掌握</td></tr>
+<tr><td>官方目錄連接器</td><td>與 Meta 建立合作，將連接器送審並列入 Muse 官方連接器目錄，供一般使用者直接點選連結</td><td>希望觸及所有 Muse 使用者、取得官方背書與曝光；需配合 Meta 的合作、審查與上架流程（實際申請方式與審查標準應向 Meta 正式確認，本報告未取得官方文件驗證）</td></tr>
+</tbody></table></div>
+<p>蝦皮、Agoda、Klook 屬於已列入目錄的專用連接器；我方若要比照，技術面需先完成自建服務，再走官方合作與審查。</p>
+<h3>6.2 認真的實作流程</h3>
+<ol>
+<li><strong>定義使用情境與工具清單</strong>：先決定 AI 能做什麼，例如搜尋商品／服務、查看詳情、估算價格、查詢空位、建立預訂、查訂單狀態。每個工具需有明確名稱、用途說明、輸入參數與回傳格式，AI 才能正確判斷何時呼叫。</li>
+<li><strong>整理結構化資料</strong>：商品或服務需有穩定 ID、名稱、規格、價格、幣別、單位、庫存／空位、圖片與詳情頁連結。價格需定義含稅與否、運費與優惠的計算方式，避免 AI 自行推算造成錯誤。</li>
+<li><strong>開發 API／MCP server</strong>：提供公開 HTTPS 入口（AI 在雲端執行，無法連入內網或 localhost）；介面可採 REST API 加 OpenAPI 文件，或 MCP server 供 AI 直接呼叫工具。需包含錯誤碼、限流、逾時處理與版本管理。</li>
+<li><strong>設計認證與權限（scope）</strong>：區分公開查詢、會員身分、交易執行三個層級（詳見 6.3），採最小權限原則；寫入與交易類工具需額外權限並保留使用者最終確認。</li>
+<li><strong>交易安全設計</strong>：建立訂單／預訂需防重複送出（idempotency）、金額由伺服器端重新計算驗證、付款跳轉至我方或金流頁面完成，AI 不經手卡號；所有呼叫留稽核紀錄，可追蹤哪個代理、哪位會員、何時做了什麼。</li>
+<li><strong>隱私與法務</strong>：準備隱私政策與服務條款，說明 AI 取得的資料範圍與用途；會員資料只回傳完成任務所需的最少欄位，個資（姓名、地址、電話）原則上不回傳給 AI。</li>
+<li><strong>測試環境與測試帳號</strong>：提供 sandbox 與測試會員帳號，涵蓋搜尋、估價、預訂、取消、錯誤情境（售完、價格變動、授權過期）等完整流程，供內部與審查方驗證。</li>
+<li><strong>文件與範例</strong>：提供工具文件、範例對話（使用者會怎麼說、AI 應呼叫哪個工具）、錯誤處理說明，降低 AI 誤用機率。</li>
+<li><strong>審查與上架</strong>：若走官方目錄路線，配合 Meta 的功能、安全與法務審查及端到端測試，通過後列入連接器目錄。</li>
+<li><strong>上線後營運</strong>：監控呼叫量、錯誤率與回應時間；管理金鑰與授權的撤銷；功能變更需版本控管並提前通知，避免 AI 端工具失效。</li>
+</ol>
+<h3>6.3 認證方式比較</h3>
+<div class="tbl"><table><thead><tr><th>方式</th><th>做法</th><th>適用情境</th><th>案例</th></tr></thead><tbody>
+<tr><td>無認證（訪客）</td><td>公開搜尋與資訊查詢不需登入</td><td>商品搜尋、規格查詢、公開空位</td><td>蝦皮未連結帳號時可訪客搜尋；Agoda 不需登入即可搜尋</td></tr>
+<tr><td>API Key</td><td>伺服器後台產生金鑰，AI 每次呼叫以 header 帶入金鑰；金鑰綁定權限範圍（scope），可停用與輪替</td><td>B2B、商家後台、內部系統、代理專用介面</td><td>我方五金行 Agent API 即採此方式：以 <code>X-API-Key</code> header 認證，金鑰具 <code>products:read</code> 等 scope，可查價、改價、新增商品</td></tr>
+<tr><td>OAuth 2.0 授權</td><td>使用者在服務商自己的登入頁登入並同意授權，AI 平台取得存取權杖（token），不經手密碼；權杖可刷新、可撤銷</td><td>一般消費者會員帳號連結</td><td>蝦皮、Klook 的會員連結</td></tr>
+</tbody></table></div>
+<h3>6.4 案例：蝦皮的認證與呼叫流程（2026-12-20 實測觀察）</h3>
+<p>以下為實測中實際觀察到的步驟；蝦皮後端內部實作未公開，涉及推測處已註明。</p>
+<ol>
+<li><strong>訪客模式</strong>：未連結帳號時，AI 呼叫蝦皮連接器的搜尋工具，傳入關鍵字與筆數，即取得結構化商品資料，不需帳號密碼。</li>
+<li><strong>發起連結</strong>：使用者要求連結會員帳號後，Muse 提供蝦皮連接器的連結入口（consent 頁面）。</li>
+<li><strong>跳轉蝦皮授權</strong>：連結入口導向蝦皮 OAuth 授權頁面，授權範圍（scope）為蝦皮為 Muse 整合定義的專用範圍；使用者在蝦皮頁面登入並同意，密碼只輸入在蝦皮端，不經過 Muse。</li>
+<li><strong>回呼與權杖保存</strong>：授權完成後蝦皮回呼 Meta 的 OAuth callback，Muse 端保存授權權杖；連接器另提供權杖刷新與解除連結功能，使用者可隨時撤銷。</li>
+<li><strong>帶會員身分呼叫</strong>：連結後 AI 再次呼叫工具時，買家身分與市場由整合上下文帶入（研判為權杖驗證後由蝦皮後端辨識會員），AI 本身不需也不能填入會員帳號。</li>
+<li><strong>資料邊界</strong>：估價時蝦皮在後台使用會員預設地址計算運費與優惠，但回傳給 AI 的只有金額組成，不含會員名稱、地址、訂單或付款資料；連接器狀態查詢也只回傳「已連線」。</li>
+<li><strong>結帳交接</strong>：AI 取得蝦皮結帳連結後跳轉蝦皮頁面完成購買，蝦皮在結帳時重新驗證價格、庫存與優惠資格；付款與送出訂單由使用者在蝦皮端確認。</li>
+</ol>
+<h3>6.5 對我方的實作建議順序</h3>
+<ol>
+<li>第一階段（查詢）：結構化商品／服務資料＋公開或 API Key 認證的搜尋、詳情、估價工具，先讓 AI 能正確找到與比較我方服務。</li>
+<li>第二階段（會員）：導入 OAuth 會員連結，讓 AI 能以會員身分查資格、估價與套用會員權益，但不回傳個資。</li>
+<li>第三階段（交易）：建立預訂／訂單前置作業與付款跳轉，保留使用者最終確認；累積稽核與監控後，再評估申請官方目錄連接器。</li>
+</ol>
+<h2>七、資料來源</h2>
+<ul>
+<li>三立新聞網（鏡週刊授權轉載）：〈AI代理Muse登台／串接11家平台、關App也能訂位　專家揭電商入口迎變局〉，2026-12-19。<a href="https://www.setn.com/news/1958437">https://www.setn.com/news/1958437</a></li>
+<li>TVBS 新聞網：〈Meta Muse AI登台！能訂機票、購物、訂餐廳　11家合作業者一次看〉。<a href="https://news.tvbs.com.tw/tech/4063316">https://news.tvbs.com.tw/tech/4063316</a></li>
+<li>民視新聞網：〈盯機票、比價訂位靠它！Meta Muse台灣正式推出〉。<a href="https://www.ftvnews.com.tw/news/detail/2026C10W0201">https://www.ftvnews.com.tw/news/detail/2026C10W0201</a></li>
+<li>Knews：〈一句話搞定機票與餐廳訂位！Meta AI Agent「Muse」強勢登台〉。<a href="https://www.knews.com.tw/news/C8CE1B737FC376DF54E9A0B872023B57">https://www.knews.com.tw/news/C8CE1B737FC376DF54E9A0B872023B57</a></li>
+<li>數位時代 BusinessNext：〈Muse怎麼用？6組實用提示詞，從momo、蝦皮比價到日本訂票〉。<a href="https://www.bnext.com.tw/article/93453/meta-muse-taiwan-prompt-guide">https://www.bnext.com.tw/article/93453/meta-muse-taiwan-prompt-guide</a></li>
+<li>連接器目錄查詢與蝦皮連接器操作：2026-12-20 於 Muse 環境實際執行（查詢 momo、PChome、蝦皮、91APP、華碩、長榮航空、Agoda、KKday、Klook、FunNow、inline；蝦皮完成訪客搜尋、會員 OAuth 連結、狀態驗證與估價測試；Agoda 與 Klook 查閱連接器文件與工具清單，Klook 另查詢連結狀態為未連結）。</li>
+</ul>
+<h2>八、附註</h2>
+<ul>
+<li>本報告所述連接器有無與功能範圍，為 2026-12-20 當下於特定 Muse 環境查詢與實測的結果；Muse 與各合作夥伴的功能仍在陸續上線，後續可能新增連接器或擴充功能，引用時請注意日期。</li>
+<li>報導中「串接」「合作」一詞涵蓋多種形式（專用連接器、商品資訊開放、身分驗證、搜尋收錄等），不應理解為每家都提供相同深度的 API。</li>
+</ul>
+</main></body>
+</html>
