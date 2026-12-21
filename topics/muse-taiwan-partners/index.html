@@ -1,7 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
+<html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Muse 在台灣的合作夥伴與串接現況報告</title>
 <style>
@@ -9,15 +7,17 @@ body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;ma
 main{max-width:920px;margin:0 auto;padding:40px 20px 72px}
 h1{font-size:1.9rem;line-height:1.35} h2{font-size:1.35rem;color:#5b21b6;margin-top:2.2em;border-bottom:2px solid #e7defa;padding-bottom:.3em} h3{font-size:1.1rem;color:#5b21b6;margin-top:1.8em}
 .tbl{overflow-x:auto;background:#fff;border:1px solid #e7defa;border-radius:12px;margin:16px 0}
-table{border-collapse:collapse;width:100%;font-size:.92rem}
-th,td{border-bottom:1px solid #efe9fb;padding:10px 12px;text-align:left;vertical-align:top;min-width:110px}
+table{border-collapse:collapse;width:100%;font-size:.92rem} th,td{border-bottom:1px solid #efe9fb;padding:10px 12px;text-align:left;vertical-align:top;min-width:110px}
 th{background:#f3efff;color:#3b1470;white-space:nowrap}
-code{background:#f3efff;padding:1px 6px;border-radius:6px;font-size:.9em}
-a{color:#5b21b6;word-break:break-all}
-li{margin-bottom:6px}
-</style>
-</head>
-<body><main>
+code{background:#f3efff;padding:1px 6px;border-radius:6px;font-size:.9em} a{color:#5b21b6;word-break:break-all} li{margin-bottom:6px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:18px 0}
+.flow .box{background:#fff;border:2px solid #c4b5fd;border-radius:12px;padding:12px 14px;flex:1 1 120px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.flow .box strong{color:#5b21b6} .flow .box span{font-size:.85rem;color:#554c70}
+.flow .arrow{align-self:center;color:#7c3aed;font-weight:700;font-size:1.2rem}
+.flow.v{flex-direction:column;max-width:560px} .flow.v .arrow{align-self:center}
+.steps{background:#fff;border:1px solid #e7defa;border-radius:12px;padding:18px 18px 18px 44px;margin:16px 0}
+.note{background:#f3efff;border-radius:10px;padding:12px 16px;font-size:.95rem}
+</style></head><body><main>
 <h1>Muse 在台灣的合作夥伴與串接現況報告</h1>
 <ul>
 <li>報告日期：2026-12-20</li>
@@ -100,19 +100,39 @@ li{margin-bottom:6px}
 <li>評估提供 Agent API 的範圍：先查詢與估價，後預訂／下單前置作業，付款與最終確認保留給使用者。</li>
 <li>持續追蹤 11 家合作夥伴的功能上線進度，特別是 momo、PChome、長榮航空、inline 是否推出專用連接器。</li>
 </ul>
-<h2>六、若要真正實作連接器：流程與認證方式（以蝦皮為案例）</h2>
-<h3>6.1 先分清楚兩條路線</h3>
+<h2>六、連接器說明：架構與流程</h2>
+<h3>6.1 什麼是連接器</h3>
+<p>連接器（Connector）是 AI 代理與外部服務之間的標準化介面。它把平台的功能包裝成一組「工具」（tools），每個工具有名稱、用途說明、輸入參數與回傳格式；AI 判斷使用者意圖後，挑選合適工具呼叫，取得結構化資料再整理回覆。連接器同時負責認證（證明呼叫者身分）、權限控管（能做什麼、不能做什麼）與資料邊界（哪些欄位可以回傳給 AI）。</p>
+<p>與直接瀏覽網站的差別：瀏覽是 AI 模擬人看網頁、點按鈕，版面一改就可能失效；連接器是平台主動提供的正式介面，回傳的是機器可讀的結構化資料，穩定且可控管權限。</p>
+<h3>6.2 系統架構圖</h3>
+<div class="flow"><div class="box"><strong>使用者</strong><span>自然語言指令</span></div><div class="arrow">→</div><div class="box"><strong>Muse App</strong><span>手機／網頁</span></div><div class="arrow">→</div><div class="box"><strong>Muse 雲端代理</strong><span>理解意圖・選擇工具</span></div><div class="arrow">→</div><div class="box"><strong>連接器層</strong><span>工具定義・認證・權限</span></div><div class="arrow">→</div><div class="box"><strong>平台 Agent API</strong><span>公開 HTTPS 入口</span></div><div class="arrow">→</div><div class="box"><strong>平台後端</strong><span>商品・庫存・訂單・會員</span></div></div><p class="note">認證權杖／API Key 存在安全保管庫，呼叫時由連接器層帶入，AI 看不到密碼。結帳最後交回平台網站／App，由使用者確認付款。</p>
+<p>架構重點：</p>
+<ul>
+<li><strong>AI 在雲端執行</strong>：代理不在使用者手機上運作，App 關閉也能繼續；因此平台介面必須是公開 HTTPS 入口，無法連入企業內網或 localhost。</li>
+<li><strong>認證與 AI 分離</strong>：OAuth 權杖或 API Key 保存在安全保管庫，呼叫時由連接器層帶入，AI 本身看不到密碼與金鑰明文。</li>
+<li><strong>交易最後一哩交回平台</strong>：多數連接器只做到查詢、估價與建立訂單，付款與最終確認回到平台網站／App，由使用者本人完成（Klook 可在連接器內建單與查單，付款仍需使用者確認）。</li>
+</ul>
+<h3>6.3 查詢流程圖（以蝦皮搜尋為例）</h3>
+<ol class="steps"><li>使用者：「到蝦皮查高爾夫鐵桿組」</li><li>Muse 代理判斷意圖，選擇搜尋工具</li><li>連接器帶訪客或會員身分呼叫蝦皮後端</li><li>蝦皮回傳結構化商品資料（名稱、價格、評分、連結）</li><li>代理整理成商品卡片與價格比較</li><li>使用者點選商品，取得蝦皮結帳連結</li><li>使用者在蝦皮確認地址、付款、送出訂單；蝦皮結帳時重新驗證價格與庫存</li></ol>
+<h3>6.4 會員連結流程圖（OAuth 2.0，以蝦皮為例）</h3>
+<ol class="steps"><li>使用者：「幫我連結蝦皮會員帳號」</li><li>Muse 提供連結入口</li><li>跳轉蝦皮授權頁，使用者在蝦皮登入並同意授權範圍</li><li>蝦皮回呼並核發存取權杖（密碼不經過 Muse）</li><li>權杖存入安全保管庫</li><li>之後查詢／估價，連接器帶權杖呼叫，蝦皮後台辨識會員</li><li>只回金額與商品資料，不回姓名、地址、訂單</li><li>使用者可隨時解除連結，權杖即失效</li></ol>
+<h3>6.5 串接深度分級圖</h3>
+<p>串接不是有或沒有，而是深度差別。深度越深，AI 能代辦的事越多，平台要做的權限與交易設計也越完整：</p>
+<div class="flow v"><div class="box"><strong>第 1 層：公開網頁</strong><span>AI 瀏覽搜尋，穩定性低</span></div><div class="arrow">↓</div><div class="box"><strong>第 2 層：結構化資料</strong><span>規格價格供正確比較</span></div><div class="arrow">↓</div><div class="box"><strong>第 3 層：連接器查詢</strong><span>搜尋・詳情・估價，結帳跳轉</span></div><div class="arrow">↓</div><div class="box"><strong>第 4 層：連接器交易</strong><span>建單・查單・付款連結</span></div><div class="arrow">↓</div><div class="box"><strong>第 5 層：完整代辦</strong><span>付款售後，保留最終確認</span></div></div><p class="note">對照本次調查：momo、PChome、91APP、華碩、長榮航空、KKday、FunNow、inline 約在第 1–2 層；蝦皮與 Agoda 在第 3 層；Klook 在第 4 層。</p>
+<p>對照本次調查：momo、PChome、91APP、華碩、長榮航空、KKday、FunNow、inline 目前公開資訊約在第 1–2 層（合作宣布、資訊開放或身分驗證，查無專用連接器）；蝦皮與 Agoda 在第 3 層；Klook 在第 4 層。</p>
+<h2>七、若要真正實作連接器：流程與認證方式（以蝦皮為案例）</h2>
+<h3>7.1 先分清楚兩條路線</h3>
 <div class="tbl"><table><thead><tr><th>路線</th><th>說明</th><th>適用情境</th></tr></thead><tbody>
 <tr><td>自建 Agent API／MCP 服務</td><td>我方自行開發公開 HTTPS 的 API 或 MCP server，定義工具、認證與權限，供 AI 代理呼叫；使用者以自訂連接器方式接入</td><td>先服務自有會員、合作夥伴或內部流程；上線速度由我方掌握</td></tr>
 <tr><td>官方目錄連接器</td><td>與 Meta 建立合作，將連接器送審並列入 Muse 官方連接器目錄，供一般使用者直接點選連結</td><td>希望觸及所有 Muse 使用者、取得官方背書與曝光；需配合 Meta 的合作、審查與上架流程（實際申請方式與審查標準應向 Meta 正式確認，本報告未取得官方文件驗證）</td></tr>
 </tbody></table></div>
 <p>蝦皮、Agoda、Klook 屬於已列入目錄的專用連接器；我方若要比照，技術面需先完成自建服務，再走官方合作與審查。</p>
-<h3>6.2 認真的實作流程</h3>
+<h3>7.2 認真的實作流程</h3>
 <ol>
 <li><strong>定義使用情境與工具清單</strong>：先決定 AI 能做什麼，例如搜尋商品／服務、查看詳情、估算價格、查詢空位、建立預訂、查訂單狀態。每個工具需有明確名稱、用途說明、輸入參數與回傳格式，AI 才能正確判斷何時呼叫。</li>
 <li><strong>整理結構化資料</strong>：商品或服務需有穩定 ID、名稱、規格、價格、幣別、單位、庫存／空位、圖片與詳情頁連結。價格需定義含稅與否、運費與優惠的計算方式，避免 AI 自行推算造成錯誤。</li>
 <li><strong>開發 API／MCP server</strong>：提供公開 HTTPS 入口（AI 在雲端執行，無法連入內網或 localhost）；介面可採 REST API 加 OpenAPI 文件，或 MCP server 供 AI 直接呼叫工具。需包含錯誤碼、限流、逾時處理與版本管理。</li>
-<li><strong>設計認證與權限（scope）</strong>：區分公開查詢、會員身分、交易執行三個層級（詳見 6.3），採最小權限原則；寫入與交易類工具需額外權限並保留使用者最終確認。</li>
+<li><strong>設計認證與權限（scope）</strong>：區分公開查詢、會員身分、交易執行三個層級（詳見 7.3），採最小權限原則；寫入與交易類工具需額外權限並保留使用者最終確認。</li>
 <li><strong>交易安全設計</strong>：建立訂單／預訂需防重複送出（idempotency）、金額由伺服器端重新計算驗證、付款跳轉至我方或金流頁面完成，AI 不經手卡號；所有呼叫留稽核紀錄，可追蹤哪個代理、哪位會員、何時做了什麼。</li>
 <li><strong>隱私與法務</strong>：準備隱私政策與服務條款，說明 AI 取得的資料範圍與用途；會員資料只回傳完成任務所需的最少欄位，個資（姓名、地址、電話）原則上不回傳給 AI。</li>
 <li><strong>測試環境與測試帳號</strong>：提供 sandbox 與測試會員帳號，涵蓋搜尋、估價、預訂、取消、錯誤情境（售完、價格變動、授權過期）等完整流程，供內部與審查方驗證。</li>
@@ -120,13 +140,13 @@ li{margin-bottom:6px}
 <li><strong>審查與上架</strong>：若走官方目錄路線，配合 Meta 的功能、安全與法務審查及端到端測試，通過後列入連接器目錄。</li>
 <li><strong>上線後營運</strong>：監控呼叫量、錯誤率與回應時間；管理金鑰與授權的撤銷；功能變更需版本控管並提前通知，避免 AI 端工具失效。</li>
 </ol>
-<h3>6.3 認證方式比較</h3>
+<h3>7.3 認證方式比較</h3>
 <div class="tbl"><table><thead><tr><th>方式</th><th>做法</th><th>適用情境</th><th>案例</th></tr></thead><tbody>
 <tr><td>無認證（訪客）</td><td>公開搜尋與資訊查詢不需登入</td><td>商品搜尋、規格查詢、公開空位</td><td>蝦皮未連結帳號時可訪客搜尋；Agoda 不需登入即可搜尋</td></tr>
 <tr><td>API Key</td><td>伺服器後台產生金鑰，AI 每次呼叫以 header 帶入金鑰；金鑰綁定權限範圍（scope），可停用與輪替</td><td>B2B、商家後台、內部系統、代理專用介面</td><td>我方五金行 Agent API 即採此方式：以 <code>X-API-Key</code> header 認證，金鑰具 <code>products:read</code> 等 scope，可查價、改價、新增商品</td></tr>
 <tr><td>OAuth 2.0 授權</td><td>使用者在服務商自己的登入頁登入並同意授權，AI 平台取得存取權杖（token），不經手密碼；權杖可刷新、可撤銷</td><td>一般消費者會員帳號連結</td><td>蝦皮、Klook 的會員連結</td></tr>
 </tbody></table></div>
-<h3>6.4 案例：蝦皮的認證與呼叫流程（2026-12-20 實測觀察）</h3>
+<h3>7.4 案例：蝦皮的認證與呼叫流程（2026-12-20 實測觀察）</h3>
 <p>以下為實測中實際觀察到的步驟；蝦皮後端內部實作未公開，涉及推測處已註明。</p>
 <ol>
 <li><strong>訪客模式</strong>：未連結帳號時，AI 呼叫蝦皮連接器的搜尋工具，傳入關鍵字與筆數，即取得結構化商品資料，不需帳號密碼。</li>
@@ -137,13 +157,13 @@ li{margin-bottom:6px}
 <li><strong>資料邊界</strong>：估價時蝦皮在後台使用會員預設地址計算運費與優惠，但回傳給 AI 的只有金額組成，不含會員名稱、地址、訂單或付款資料；連接器狀態查詢也只回傳「已連線」。</li>
 <li><strong>結帳交接</strong>：AI 取得蝦皮結帳連結後跳轉蝦皮頁面完成購買，蝦皮在結帳時重新驗證價格、庫存與優惠資格；付款與送出訂單由使用者在蝦皮端確認。</li>
 </ol>
-<h3>6.5 對我方的實作建議順序</h3>
+<h3>7.5 對我方的實作建議順序</h3>
 <ol>
 <li>第一階段（查詢）：結構化商品／服務資料＋公開或 API Key 認證的搜尋、詳情、估價工具，先讓 AI 能正確找到與比較我方服務。</li>
 <li>第二階段（會員）：導入 OAuth 會員連結，讓 AI 能以會員身分查資格、估價與套用會員權益，但不回傳個資。</li>
 <li>第三階段（交易）：建立預訂／訂單前置作業與付款跳轉，保留使用者最終確認；累積稽核與監控後，再評估申請官方目錄連接器。</li>
 </ol>
-<h2>七、資料來源</h2>
+<h2>八、資料來源</h2>
 <ul>
 <li>三立新聞網（鏡週刊授權轉載）：〈AI代理Muse登台／串接11家平台、關App也能訂位　專家揭電商入口迎變局〉，2026-12-19。<a href="https://www.setn.com/news/1958437">https://www.setn.com/news/1958437</a></li>
 <li>TVBS 新聞網：〈Meta Muse AI登台！能訂機票、購物、訂餐廳　11家合作業者一次看〉。<a href="https://news.tvbs.com.tw/tech/4063316">https://news.tvbs.com.tw/tech/4063316</a></li>
@@ -152,10 +172,9 @@ li{margin-bottom:6px}
 <li>數位時代 BusinessNext：〈Muse怎麼用？6組實用提示詞，從momo、蝦皮比價到日本訂票〉。<a href="https://www.bnext.com.tw/article/93453/meta-muse-taiwan-prompt-guide">https://www.bnext.com.tw/article/93453/meta-muse-taiwan-prompt-guide</a></li>
 <li>連接器目錄查詢與蝦皮連接器操作：2026-12-20 於 Muse 環境實際執行（查詢 momo、PChome、蝦皮、91APP、華碩、長榮航空、Agoda、KKday、Klook、FunNow、inline；蝦皮完成訪客搜尋、會員 OAuth 連結、狀態驗證與估價測試；Agoda 與 Klook 查閱連接器文件與工具清單，Klook 另查詢連結狀態為未連結）。</li>
 </ul>
-<h2>八、附註</h2>
+<h2>九、附註</h2>
 <ul>
 <li>本報告所述連接器有無與功能範圍，為 2026-12-20 當下於特定 Muse 環境查詢與實測的結果；Muse 與各合作夥伴的功能仍在陸續上線，後續可能新增連接器或擴充功能，引用時請注意日期。</li>
 <li>報導中「串接」「合作」一詞涵蓋多種形式（專用連接器、商品資訊開放、身分驗證、搜尋收錄等），不應理解為每家都提供相同深度的 API。</li>
 </ul>
-</main></body>
-</html>
+</main></body></html>
