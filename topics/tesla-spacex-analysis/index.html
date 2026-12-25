@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesla 與 SpaceX 投資分析｜2026 年底全面檢視</title>
+<meta name="description" content="特斯拉 TSLA 與 SpaceX SPCX 的股價走勢、財報、估值、催化劑與風險全面分析，附多種圖表。">
+<style>
+:root{
+  --bg:#0b1020; --panel:#131a30; --panel2:#18213c; --line:#263257;
+  --text:#eef2ff; --muted:#a9b4d6; --faint:#7c89b3;
+  --tesla:#ff5a5f; --spacex:#4cc9f0; --gold:#ffc857; --green:#3ddc97; --red:#ff7b7b;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -80px,#24356e 0,transparent 60%),radial-gradient(900px 480px at -10% 240px,#3a1630 0,transparent 55%),var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.75;font-size:16.5px}
+a{color:var(--spacex)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 90px}
+header{padding:64px 0 30px}
+.kicker{letter-spacing:.22em;font-size:.8rem;color:var(--gold);font-weight:700}
+h1{font-size:clamp(2rem,5.2vw,3.4rem);line-height:1.2;margin:14px 0 16px}
+h1 .t{color:var(--tesla)} h1 .s{color:var(--spacex)}
+.lede{font-size:1.13rem;color:var(--muted);max-width:860px;margin:0}
+.meta{margin-top:20px;color:var(--faint);font-size:.92rem}
+nav{position:sticky;top:0;z-index:20;background:rgba(11,16,32,.88);backdrop-filter:blur(10px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:26px -22px 34px;padding:10px 22px;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:var(--muted);text-decoration:none;font-size:.92rem;padding:5px 12px;border:1px solid var(--line);border-radius:999px}
+nav a:hover{color:#fff;border-color:var(--spacex)}
+h2{font-size:1.65rem;margin:56px 0 8px;line-height:1.35}
+h2 .no{color:var(--gold);font-size:1rem;letter-spacing:.15em;display:block;margin-bottom:4px}
+h3{font-size:1.15rem;margin:26px 0 8px}
+p{margin:10px 0}
+.sub{color:var(--muted);margin-top:0;max-width:880px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card h3{margin-top:0}
+.verdict{border:1px solid #4a3a12;background:linear-gradient(135deg,#2a2110,#171d33 60%);border-radius:22px;padding:28px}
+.verdict .big{font-size:1.35rem;font-weight:800;line-height:1.55}
+.kpi .label{color:var(--muted);font-size:.9rem}
+.kpi .num{font-size:2rem;font-weight:800;line-height:1.25}
+.kpi .note{color:var(--faint);font-size:.9rem}
+.up{color:var(--green)} .down{color:var(--red)} .gold{color:var(--gold)}
+.tesla{color:var(--tesla)} .spacex{color:var(--spacex)}
+.chart{width:100%;height:auto;display:block}
+.caption{color:var(--faint);font-size:.88rem;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.96rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.tablewrap table{min-width:640px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 92px;gap:12px;align-items:center;margin:10px 0;font-size:.95rem}
+.bar-track{background:#0d1428;border:1px solid var(--line);border-radius:8px;height:22px;overflow:hidden}
+.bar-fill{height:100%;border-radius:8px}
+.bar-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+ul.tight{margin:8px 0;padding-left:1.25em}
+ul.tight li{margin:6px 0}
+.tag{display:inline-block;padding:1px 10px;border-radius:999px;font-size:.82rem;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.tag.good{color:var(--green);border-color:#1e5c42}.tag.bad{color:var(--red);border-color:#6e2b2b}.tag.warn{color:var(--gold);border-color:#6b5518}
+.zone{position:relative;height:54px;border-radius:12px;margin:14px 0 6px;background:linear-gradient(90deg,#14402f 0 30%,#4a3a12 30% 62%,#5c2222 62% 100%);border:1px solid var(--line)}
+.zone .pin{position:absolute;top:-8px;width:3px;height:70px;background:#fff;border-radius:2px}
+.zone .pin span{position:absolute;top:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:.92rem}
+.zone-labels{display:flex;justify-content:space-between;color:var(--faint);font-size:.86rem}
+.timeline{border-left:3px solid var(--line);margin:18px 0 0 8px;padding-left:26px}
+.timeline div{position:relative;margin-bottom:18px}
+.timeline div::before{content:"";position:absolute;left:-35px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--gold)}
+.timeline .when{color:var(--gold);font-weight:700;font-size:.92rem}
+.callout{border-left:4px solid var(--gold);background:#1a2138;border-radius:0 14px 14px 0;padding:16px 20px;margin:18px 0}
+.callout.blue{border-left-color:var(--spacex)} .callout.red{border-left-color:var(--tesla)}
+.score{display:flex;align-items:center;gap:14px;margin:12px 0}
+.score .name{width:128px;color:var(--muted);font-size:.95rem}
+.score .track{flex:1;height:14px;background:#0d1428;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.score .fill{height:100%}
+.score .val{width:52px;text-align:right;font-weight:800}
+footer{margin-top:70px;border-top:1px solid var(--line);padding-top:26px;color:var(--faint);font-size:.92rem}
+.sources li{margin:6px 0;word-break:break-all}
+@media(max-width:1024px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.g2,.g3{grid-template-columns:1fr}body{font-size:16px}header{padding-top:42px}.bar-row{grid-template-columns:104px 1fr 78px}}
+@media(max-width:480px){.g4{grid-template-columns:1fr}.wrap{padding:0 15px 70px}nav{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}.score .name{width:92px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">投資分析 · 2026 年底</div>
+  <h1><span class="t">Tesla</span> 與 <span class="s">SpaceX</span><br>馬斯克兩家上市公司，值不值得投資？</h1>
+  <p class="lede">馬斯克旗下有上市的公司只有兩家：特斯拉（TSLA）與今年 6 月上市的 SpaceX（SPCX）。X 與 xAI 已併入 SpaceX，Neuralink 與 The Boring Company 仍未上市。這一頁用股價走勢、財報、估值與風險圖表，全面檢視兩家公司未來的投資價值。</p>
+  <p class="meta">資料日期：2026-12-24（股價以 2026-12-23 收盤與 12-24 盤前為準）· 財報以 2026 年第三季為準 · 本頁為公開資訊整理與個人分析，不是投資建議</p>
+</header>
+
+<nav>
+  <a href="#verdict">結論</a><a href="#trend">股價走勢</a><a href="#tesla">Tesla 基本面</a><a href="#spacex">SpaceX 基本面</a>
+  <a href="#valuation">估值比較</a><a href="#risk">風險與催化劑</a><a href="#entry">進場區間</a><a href="#sources">資料來源</a>
+</nav>
+
+<section id="verdict">
+  <div class="verdict">
+    <div class="big">一句話結論：兩家都不是便宜的價值股，而是買「未來想像」的成長股。</div>
+    <p>想拚未來 3–5 年高成長、能承受中途跌 30–50%，<strong class="spacex">SpaceX</strong> 的想像空間比較大，但剛反彈超過兩成，不宜追高；重視現金流與抗跌，<strong class="tesla">Tesla</strong> 比較穩，但股價已先把 Robotaxi 成功算進去。兩家都適合<strong>小部位、分批、等回檔</strong>，不適合一次重押。</p>
+  </div>
+  <div class="grid g4" style="margin-top:18px">
+    <div class="card kpi"><div class="label"><span class="tesla">●</span> Tesla TSLA · 12/23 收盤</div><div class="num">394.02</div><div class="note">美元 · 當日 <span class="up">+0.47%</span> · 盤前約 397.8（+0.96%）</div></div>
+    <div class="card kpi"><div class="label"><span class="spacex">●</span> SpaceX SPCX · 12/23 收盤</div><div class="num">154.91</div><div class="note">美元 · 當日 <span class="up">+3.03%</span> · 盤前約 156.2（+0.81%）</div></div>
+    <div class="card kpi"><div class="label">Tesla 市值</div><div class="num">1.55 兆</div><div class="note">美元 · 今年以來約 <span class="down">−12%</span>，自 7 月低點反彈逾三成</div></div>
+    <div class="card kpi"><div class="label">SpaceX 市值</div><div class="num">2.09 兆</div><div class="note">美元 · 高於發行價 135 美元約 15%，近一個月 <span class="up">+21.6%</span></div></div>
+  </div>
+</section>
+
+<section id="trend">
+  <h2><span class="no">01 · PRICE TREND</span>今年股價走勢：大跌過，現在都在反彈</h2>
+  <p class="sub">兩家今年的共同點是波動極大。Tesla 年初約 450 美元，一路震盪跌到 7 月底 297 美元的年度低點，再修復到 394 美元；SpaceX 6 月上市後衝上 225.64 美元，8 月初跌到 104.83 美元幾乎腰斬，12 月初再探 128 美元後強力反彈。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3><span class="tesla">Tesla TSLA</span> 2026 年抽樣收盤價</h3>
+      <svg class="chart" id="chartTesla" viewBox="0 0 560 300" role="img" aria-label="Tesla 2026 年股價走勢圖"></svg>
+      <p class="caption">年初 452 → 4 月 361 → 7 月底低點 297（7/29）→ 12/23 收 394.02。1–3 月受宏觀與交付放緩拖累，6–7 月因 AI 與 Optimus 資本支出壓縮利潤率再殺一波，8 月後靠 FSD、Robotaxi 與合併題材修復。</p>
+    </div>
+    <div class="card">
+      <h3><span class="spacex">SpaceX SPCX</span> 上市以來關鍵價位</h3>
+      <svg class="chart" id="chartSpacex" viewBox="0 0 560 300" role="img" aria-label="SpaceX 上市以來股價走勢圖"></svg>
+      <p class="caption">發行價 135（6/11）→ 首日收 160.95 → 盤中高 225.64（6/16）→ 低點 104.83（8/3）→ 12/7 收 128.20 → 12/23 收 154.91。比發行價高約 15%，比首日收盤低約 4%，離高點仍差三成以上。</p>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <h3>近一個月動能比較</h3>
+      <div class="bar-row"><span class="tesla">Tesla</span><div class="bar-track"><div class="bar-fill" style="width:17%;background:var(--tesla)"></div></div><span class="bar-val">+3.7%</span></div>
+      <div class="bar-row"><span class="spacex">SpaceX</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--spacex)"></div></div><span class="bar-val">+21.6%</span></div>
+      <div class="bar-row"><span>Tesla 近 5 日</span><div class="bar-track"><div class="bar-fill" style="width:39%;background:#ff8f92"></div></div><span class="bar-val">+8.4%</span></div>
+      <div class="bar-row"><span>SpaceX 近 5 日</span><div class="bar-track"><div class="bar-fill" style="width:24%;background:#8fe0f7"></div></div><span class="bar-val">+5.2%</span></div>
+      <p class="caption">SpaceX 的反彈來自與 Tesla 合併談判終止（12/7）、指數基金買盤與 Starship 第 16 次試飛兩級回收成功；短線漲多後，160 美元上方有大量套牢賣壓。</p>
+    </div>
+    <div class="card">
+      <h3>今年關鍵事件時間軸</h3>
+      <div class="timeline">
+        <div><span class="when">2026-02-02</span>　SpaceX 收購 xAI（連同 X），AI 業務併入 SpaceX。</div>
+        <div><span class="when">2026-06-12</span>　SpaceX 以 SPCX 在那斯達克上市，發行價 135 美元，募資約 750 億美元。</div>
+        <div><span class="when">2026-07-29</span>　Tesla 觸及年度低點 297.38 美元。</div>
+        <div><span class="when">2026-08-03</span>　SpaceX 觸及上市後低點 104.83 美元。</div>
+        <div><span class="when">2026-10-20/21</span>　兩家公布第三季財報（詳見下節）。</div>
+        <div><span class="when">2026-12-07</span>　Tesla 與 SpaceX 正式終止合併談判。</div>
+        <div><span class="when">2026-12-08</span>　SpaceX 約 7.98 億股限售股解禁。</div>
+        <div><span class="when">2026-12-21/22</span>　Starship 第 16 次試飛，助推器與飛船首次雙雙被發射塔接住。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tesla">
+  <h2><span class="no">02 · TESLA</span>Tesla 基本面：本業停滯，股價在買 Robotaxi</h2>
+  <p class="sub">第三季營收 280.5 億美元、年增約 0%，交車 48.65 萬輛、年減 2.1%；營業利益 7.18 億美元、年減 56%，營業利益率只剩 2.6%。好消息是毛利率回升至 19.6%，自由現金流轉正 15.3 億美元，現金與短期投資 454 億美元，財務底子不差。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>第三季營收結構（億美元）</h3>
+      <div class="bar-row"><span>汽車</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--tesla)"></div></div><span class="bar-val">205.6</span></div>
+      <div class="bar-row"><span>服務及其他</span><div class="bar-track"><div class="bar-fill" style="width:22%;background:var(--gold)"></div></div><span class="bar-val">46.1</span></div>
+      <div class="bar-row"><span>能源與儲能</span><div class="bar-track"><div class="bar-fill" style="width:14%;background:var(--green)"></div></div><span class="bar-val">28.8</span></div>
+      <p class="caption">汽車營收年減 3%、能源年減 16%，只有服務及其他年增 33%（含充電、保險與 Robotaxi，但 Robotaxi 尚未單獨揭露收入）。</p>
+      <h3 style="margin-top:24px">FSD 付費用戶（萬人）</h3>
+      <div class="bar-row"><span>2026 Q2</span><div class="bar-track"><div class="bar-fill" style="width:85%;background:#8a5a5e"></div></div><span class="bar-val">148</span></div>
+      <div class="bar-row"><span>2026 Q3</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--tesla)"></div></div><span class="bar-val">174</span></div>
+      <p class="caption">年增 67%，訂閱制佔比首度達 50%，北美新車付費 FSD 採用率超過 75%。這是目前最實在的成長證據。</p>
+    </div>
+    <div class="card">
+      <h3>Morgan Stanley 440 美元目標價拆解</h3>
+      <svg class="chart" id="chartTslaSotp" viewBox="0 0 560 300" role="img" aria-label="Tesla 目標價組成圖"></svg>
+      <p class="caption">汽車本業只佔 45 美元、能源 40 美元，Robotaxi 141 美元＋網路服務 160 美元合計約七成。換句話說，買 Tesla 主要是在買自動駕駛的未來，不是買現在的汽車生意。</p>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <h3><span class="tag good">利多</span>成長引擎</h3>
+      <ul class="tight">
+        <li>Robotaxi 已在 Austin、Dallas、Miami 營運，累計自駕里程約 1,290 萬英里，日均里程快速放大。</li>
+        <li>FSD 訂閱收入高毛利、持續成長，是估值溢價的核心支撐。</li>
+        <li>儲能部署 13.7 GWh、年增 10%，受惠 AI 資料中心用電需求，毛利率達 33%。</li>
+        <li>現金 454 億美元、自由現金流轉正，不需要靠增資活下去。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag bad">利空</span>主要風險</h3>
+      <ul class="tight">
+        <li>汽車交付與營收停滯，中國與歐洲競爭、價格戰持續壓縮平均售價。</li>
+        <li>AI 算力與 Optimus 資本支出龐大，營業費用年增 39%，利潤率被吃掉。</li>
+        <li>Optimus 外部銷售延至 2027 年底，手部靈巧度與量產仍是未解難題。</li>
+        <li>Robotaxi 法規、安全事故或擴城不如預期，估值會快速下修。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="spacex">
+  <h2><span class="no">03 · SPACEX</span>SpaceX 基本面：成長爆發，燒錢也爆發</h2>
+  <p class="sub">第三季營收 145.8 億美元、年增 161%，營業利益 27.9 億美元。AI 部門（Super Intelligence，原 xAI）佔營收 52%，Starlink 佔 36%，火箭發射只佔 12%。但資本支出單季高達 196 億美元，比營收還多，前九個月自由現金流負 350 億美元。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>第三季各部門營收（億美元）</h3>
+      <div class="bar-row"><span>AI 算力</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--spacex)"></div></div><span class="bar-val">75.6</span></div>
+      <div class="bar-row"><span>Starlink</span><div class="bar-track"><div class="bar-fill" style="width:69%;background:var(--green)"></div></div><span class="bar-val">52.5</span></div>
+      <div class="bar-row"><span>火箭發射</span><div class="bar-track"><div class="bar-fill" style="width:23%;background:var(--gold)"></div></div><span class="bar-val">17.7</span></div>
+      <p class="caption">AI 營收年增 830%，主要來自出租算力給 Anthropic、Google 等客戶；Starlink 用戶 1,360 萬、年增 89%。</p>
+      <h3 style="margin-top:24px">第三季各部門營業利益（億美元）</h3>
+      <div class="bar-row"><span>Starlink</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--green)"></div></div><span class="bar-val">23.7</span></div>
+      <div class="bar-row"><span>AI 算力</span><div class="bar-track"><div class="bar-fill" style="width:18%;background:var(--spacex)"></div></div><span class="bar-val">4.3</span></div>
+      <div class="bar-row"><span>火箭發射</span><div class="bar-track"><div class="bar-fill" style="width:2%;background:var(--red)"></div></div><span class="bar-val">−0.07</span></div>
+      <p class="caption">Starlink 營業利益率 45.1%，貢獻全公司約 85% 營業利益，是真正的賺錢引擎；火箭本身在分析師估值中只佔約 2–3%。</p>
+    </div>
+    <div class="card">
+      <h3>營收 vs 資本支出（第三季，億美元）</h3>
+      <svg class="chart" id="chartCapex" viewBox="0 0 560 300" role="img" aria-label="SpaceX 營收與資本支出比較圖"></svg>
+      <p class="caption">資本支出 196 億美元中 84% 砸在 AI 算力；第四季指引更拉高到 350–400 億美元。成長靠的是持續燒錢擴建資料中心，資金來自上市募資、現金流與借債，未來不排除增資稀釋。</p>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card">
+      <h3><span class="tag good">利多</span>成長引擎</h3>
+      <ul class="tight">
+        <li>Starlink 高成長、高毛利，企業與政府客戶營收年增逾九成。</li>
+        <li>AI 算力出租需求爆發，算力容量年底目標 2.5–3 GW、2027 年拚 10 GW。</li>
+        <li>Starship 兩級回收成功，長期可大幅降低發射與衛星部署成本。</li>
+        <li>手握約 899 億美元現金與證券，短期資金無虞。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag bad">利空</span>主要風險</h3>
+      <ul class="tight">
+        <li>客戶高度集中：Anthropic 與 Google 合計約佔 AI 部門收入 86%，且 Anthropic 自 2027 年初可提前終止合約。</li>
+        <li>自由現金流大幅為負，算力租金若下跌，龐大資本支出會變成負擔。</li>
+        <li>限售股解禁與未來增資帶來供給壓力，160 美元上方套牢賣壓沉重。</li>
+        <li>估值已預支多年成長，任何執行延誤都會被市場重罰。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="valuation">
+  <h2><span class="no">04 · VALUATION</span>估值比較：分析師看法分歧到誇張</h2>
+  <p class="sub">Tesla 分析師平均目標約 421 美元（現價 394，約 +7%），但 Wells Fargo 只給 345 美元；SpaceX 平均目標 251 美元、中位數 235 美元，範圍卻從 70 到 800 美元都有。分歧本身就是警訊：大家對 Robotaxi 與 AI 算力租金的未來根本沒有共識。</p>
+  <div class="card">
+    <h3>分析師 12 個月目標價區間（美元）</h3>
+    <svg class="chart" id="chartTargets" viewBox="0 0 1120 330" role="img" aria-label="兩家公司分析師目標價區間圖"></svg>
+    <p class="caption">白點為 12/23 收盤價。Tesla：悲觀 277（Wells Fargo 下行情境）／345（Wells Fargo 目標）／421（市場平均）／440（Morgan Stanley）／575（樂觀情境）。SpaceX：70（最低）／124（Penmark）／235（中位數）／251（平均）／300（Morgan Stanley）／500（JPMorgan）。</p>
+  </div>
+  <div class="tablewrap" style="margin-top:18px">
+    <table>
+      <tr><th>指標</th><th class="num">Tesla TSLA</th><th class="num">SpaceX SPCX</th><th>解讀</th></tr>
+      <tr><td>股價（12/23 收盤）</td><td class="num">394.02</td><td class="num">154.91</td><td>兩家都在反彈途中</td></tr>
+      <tr><td>市值</td><td class="num">約 1.55 兆</td><td class="num">約 2.09 兆</td><td>SpaceX 已是馬斯克帝國最大資產</td></tr>
+      <tr><td>第三季營收</td><td class="num">280.5 億</td><td class="num">145.8 億</td><td>Tesla 規模大，SpaceX 成長快</td></tr>
+      <tr><td>營收年增率</td><td class="num">約 0%</td><td class="num">+161%</td><td>成長動能完全不同量級</td></tr>
+      <tr><td>營業利益率</td><td class="num">2.6%</td><td class="num">19.1%</td><td>SpaceX 靠 Starlink 拉高</td></tr>
+      <tr><td>自由現金流</td><td class="num">+15.3 億（Q3）</td><td class="num">−350 億（前九月）</td><td>Tesla 能自給，SpaceX 靠融資擴張</td></tr>
+      <tr><td>預估本益比</td><td class="num">2027E 約 180 倍</td><td class="num">2027E 約 47 倍、2028E 約 25 倍</td><td>都已預支多年成長</td></tr>
+      <tr><td>分析師平均目標</td><td class="num">421</td><td class="num">251</td><td>SpaceX 帳面 upside 大，但分歧也大</td></tr>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>怎麼看這張表？</strong> Tesla 是「成熟現金流＋自動駕駛選擇權」，SpaceX 是「Starlink 現金牛＋AI 算力豪賭」。前者的下檔有本業與現金墊底，後者的上檔來自算力市場若持續供不應求；但後者一旦租金下跌或大客戶離開，修正幅度也會大得多。
+  </div>
+</section>
+
+<section id="risk">
+  <h2><span class="no">05 · RISK &amp; CATALYSTS</span>風險評分與未來催化劑</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>綜合評分（10 分制，主觀評估）</h3>
+      <div class="score"><span class="name">成長動能</span><div class="track"><div class="fill" style="width:45%;background:var(--tesla)"></div></div><span class="val tesla">4.5</span></div>
+      <div class="score"><span class="name">成長動能</span><div class="track"><div class="fill" style="width:90%;background:var(--spacex)"></div></div><span class="val spacex">9.0</span></div>
+      <div class="score"><span class="name">獲利品質</span><div class="track"><div class="fill" style="width:40%;background:var(--tesla)"></div></div><span class="val tesla">4.0</span></div>
+      <div class="score"><span class="name">獲利品質</span><div class="track"><div class="fill" style="width:60%;background:var(--spacex)"></div></div><span class="val spacex">6.0</span></div>
+      <div class="score"><span class="name">現金流安全</span><div class="track"><div class="fill" style="width:75%;background:var(--tesla)"></div></div><span class="val tesla">7.5</span></div>
+      <div class="score"><span class="name">現金流安全</span><div class="track"><div class="fill" style="width:30%;background:var(--spacex)"></div></div><span class="val spacex">3.0</span></div>
+      <div class="score"><span class="name">估值便宜度</span><div class="track"><div class="fill" style="width:25%;background:var(--tesla)"></div></div><span class="val tesla">2.5</span></div>
+      <div class="score"><span class="name">估值便宜度</span><div class="track"><div class="fill" style="width:30%;background:var(--spacex)"></div></div><span class="val spacex">3.0</span></div>
+      <div class="score"><span class="name">波動風險</span><div class="track"><div class="fill" style="width:70%;background:var(--tesla)"></div></div><span class="val tesla">7.0</span></div>
+      <div class="score"><span class="name">波動風險</span><div class="track"><div class="fill" style="width:90%;background:var(--spacex)"></div></div><span class="val spacex">9.0</span></div>
+      <p class="caption"><span class="tesla">■ Tesla</span>　<span class="spacex">■ SpaceX</span>。波動風險分數越高代表越危險；估值便宜度兩家都不及格。</p>
+    </div>
+    <div class="card">
+      <h3>未來 6–12 個月觀察清單</h3>
+      <table>
+        <tr><th>時間</th><th>事件</th><th>影響</th></tr>
+        <tr><td>2027-01</td><td>SpaceX 第四季財報與 2027 指引</td><td>驗證算力營收與資本支出</td></tr>
+        <tr><td>2027-01 起</td><td>Anthropic 合約可終止窗口</td><td>SpaceX 最大單一風險</td></tr>
+        <tr><td>2027-01-26 前後</td><td>Tesla 第四季財報</td><td>交付量、毛利率、Robotaxi 進度</td></tr>
+        <tr><td>2027 上半年</td><td>Robotaxi 擴至 Las Vegas、Phoenix 等城市</td><td>Tesla 估值關鍵催化劑</td></tr>
+        <tr><td>2027 上半年</td><td>Starship 飛船復飛、週發射節奏</td><td>SpaceX 成本曲線驗證</td></tr>
+        <tr><td>2027 年底</td><td>Optimus 外部銷售目標</td><td>Tesla 第二條成長曲線</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><h3><span class="tag good">樂觀情境</span></h3><p>Robotaxi 順利擴城、FSD 訂閱續增，Tesla 挑戰 500 美元以上；AI 算力租金維持高檔、Starlink 用戶續增，SpaceX 挑戰 235–300 美元。</p></div>
+    <div class="card"><h3><span class="tag warn">中性情境</span></h3><p>兩家基本面穩步推進但估值已高，股價在區間震盪：Tesla 約 340–440 美元，SpaceX 約 130–175 美元，靠財報逐季驗證。</p></div>
+    <div class="card"><h3><span class="tag bad">悲觀情境</span></h3><p>自動駕駛法規收緊或重大事故，Tesla 回測 277–300 美元；算力租金下跌或大客戶離開，SpaceX 回測 105–125 美元，甚至更低。</p></div>
+  </div>
+</section>
+
+<section id="entry">
+  <h2><span class="no">06 · ENTRY ZONES</span>進場區間與操作建議</h2>
+  <p class="sub">以下區間是依目前估值與分析師目標推估的參考，不是買賣指令。核心原則：分批、控制部位、預留下跌加碼的現金。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3><span class="tesla">Tesla TSLA</span> 價格溫度計</h3>
+      <div class="zone"><div class="pin" style="left:68%"><span>現價 394</span></div></div>
+      <div class="zone-labels"><span>277 悲觀</span><span>320–350 分批區</span><span>421 平均目標</span><span>498 高點</span></div>
+      <ul class="tight" style="margin-top:16px">
+        <li><strong>320–350 美元</strong>：安全邊際較佳，可開始分批。</li>
+        <li><strong>350–400 美元</strong>：小部位試單，等財報驗證 Robotaxi。</li>
+        <li><strong>400 美元以上</strong>：追價風險高，除非 Robotaxi 數據明顯加速。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="spacex">SpaceX SPCX</span> 價格溫度計</h3>
+      <div class="zone"><div class="pin" style="left:52%"><span>現價 155</span></div></div>
+      <div class="zone-labels"><span>105 低點</span><span>120–135 分批區</span><span>175 套牢區</span><span>226 高點</span></div>
+      <ul class="tight" style="margin-top:16px">
+        <li><strong>120–135 美元</strong>：回到發行價附近，分批布局較舒服。</li>
+        <li><strong>135–160 美元</strong>：只適合小部位，160 上方賣壓沉重。</li>
+        <li><strong>175 美元以上</strong>：需要算力合約續約等強證據才追。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout blue">
+    <strong>部位配置想法：</strong>若兩家都想持有，Tesla 部位可大於 SpaceX（例如 2:1），兩家合計不超過總資產的可承受波動範圍；每次買進只下預定部位的一部分，跌到下一區間再加。千萬不要因為馬斯克的光環一次押滿——這兩家今年都出現過 35–53% 的回檔。
+  </div>
+  <div class="card">
+    <h3>最後提醒</h3>
+    <p>這兩家公司共同的風險是「關鍵人物」與「估值先行」：股價買的是 2028–2030 年的故事，任何執行延誤、法規變化或市場利率上升，都會讓高本益比股票先跌。投資前請先想清楚三件事：能持有多久、能承受多大跌幅、跌到哪裡會加碼或停損。答案不同，結論就不同。</p>
+  </div>
+</section>
+
+<footer id="sources">
+  <h3 style="color:var(--text)">資料來源</h3>
+  <ul class="sources">
+    <li>股價與市值：Finnhub TSLA／SPCX 行情快照（2026-12-24 盤前）<br><a href="https://finnhub.io/?q=%22TSLA%22">https://finnhub.io/?q=%22TSLA%22</a>、<a href="https://finnhub.io/?q=%22SPCX%22">https://finnhub.io/?q=%22SPCX%22</a></li>
+    <li>Tesla 第三季財報：<a href="https://www.stockfeel.com.tw/%e7%89%b9%e6%96%af%e6%8b%89-tsla-2026q3-%e8%b2%a1%e5%a0%b1/">StockFeel 特斯拉 2026Q3 財報整理</a></li>
+    <li>SpaceX 第三季財報：<a href="https://www.nextgcomm.com/financials-spacex-q3-earning-report-2026/">NextGComm SpaceX Q3 2026 Earnings</a></li>
+    <li>Tesla 目標價拆解：Morgan Stanley 2026-12-14 報告摘要；Wells Fargo 2026-12-11 首次覆蓋（目標 345 美元）</li>
+    <li>SpaceX 分析師目標：<a href="https://beinsure.com/news/spacex-stock-price-forecast-spcx-shares-fall-as-ai-spending-concerns-persist/">BeInSure SpaceX 股價預測整理（2026-12-22）</a></li>
+    <li>SpaceX 上市與走勢：<a href="https://capital.com/zh-hant/analysis/spacex-ipo-news-15-06-2026">Capital.com SpaceX IPO 分析</a>、<a href="https://finpulze.com/zh/why-spacex-spcx-stock-does-not-jump-after-successful-starship-launch-december-2026/">FinPulze 星艦試飛與股價分析</a></li>
+  </ul>
+  <p>本頁整理於 2026-12-24，股價與預估會隨市場變動，閱讀時請以最新行情與公司公告為準。本頁內容僅供參考，不構成投資建議；投資有風險，請自行評估並承擔。</p>
+</footer>
+</div>
+
+<script>
+function lineChart(id, data, color, ymin, ymax){
+  const svg=document.getElementById(id), W=560,H=300,P={l:52,r:18,t:26,b:38};
+  const x=i=>P.l+(W-P.l-P.r)*i/(data.length-1);
+  const y=v=>P.t+(H-P.t-P.b)*(1-(v-ymin)/(ymax-ymin));
+  let s='';
+  for(let g=0;g<=4;g++){const v=ymin+(ymax-ymin)*g/4, yy=y(v);
+    s+='<line x1="'+P.l+'" y1="'+yy+'" x2="'+(W-P.r)+'" y2="'+yy+'" stroke="#263257" stroke-width="1"/>';
+    s+='<text x="'+(P.l-8)+'" y="'+(yy+4)+'" fill="#7c89b3" font-size="12" text-anchor="end">'+Math.round(v)+'</text>';}
+  const pts=data.map((d,i)=>x(i)+','+y(d[1])).join(' ');
+  s+='<polygon points="'+P.l+','+(H-P.b)+' '+pts+' '+(W-P.r)+','+(H-P.b)+'" fill="'+color+'" opacity="0.14"/>';
+  s+='<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  data.forEach((d,i)=>{
+    s+='<circle cx="'+x(i)+'" cy="'+y(d[1])+'" r="4" fill="#0b1020" stroke="'+color+'" stroke-width="2.5"><title>'+d[0]+'：'+d[1]+'</title></circle>';
+    if(d[2]) s+='<text x="'+x(i)+'" y="'+(y(d[1])-12)+'" fill="#eef2ff" font-size="12.5" font-weight="700" text-anchor="middle">'+d[2]+'</text>';
+    if(i%2===0||i===data.length-1) s+='<text x="'+x(i)+'" y="'+(H-12)+'" fill="#7c89b3" font-size="11.5" text-anchor="middle">'+d[0]+'</text>';
+  });
+  svg.innerHTML=s;
+}
+lineChart('chartTesla',[
+ ['1/5',452,'452'],['2/3',422],['3/4',406],['4/2',361],['5/1',391],['6/1',416],['6/29',412],
+ ['7/28',307,'307'],['8/27',355],['9/25',372],['10/23',372],['11/23',385],['12/23',394,'394']
+],'#ff5a5f',260,490);
+lineChart('chartSpacex',[
+ ['發行價',135,'135'],['6/12',161],['6/16高',226,'226'],['7/17',124],['8/3低',105,'105'],
+ ['10/6',172],['12/7',128],['12/23',155,'155']
+],'#4cc9f0',80,250);
+
+function donut(id, parts){
+  const svg=document.getElementById(id); let total=parts.reduce((a,p)=>a+p[1],0), ang=-Math.PI/2, s='';
+  const cx=170,cy=150,r=108,ri=62;
+  parts.forEach(p=>{
+    const a2=ang+Math.PI*2*p[1]/total, large=(a2-ang)>Math.PI?1:0;
+    const x1=cx+r*Math.cos(ang),y1=cy+r*Math.sin(ang),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    const x3=cx+ri*Math.cos(a2),y3=cy+ri*Math.sin(a2),x4=cx+ri*Math.cos(ang),y4=cy+ri*Math.sin(ang);
+    s+='<path d="M'+x1+' '+y1+' A'+r+' '+r+' 0 '+large+' 1 '+x2+' '+y2+' L'+x3+' '+y3+' A'+ri+' '+ri+' 0 '+large+' 0 '+x4+' '+y4+' Z" fill="'+p[2]+'"><title>'+p[0]+'：'+p[1]+' 美元</title></path>';
+    ang=a2;
+  });
+  s+='<text x="'+cx+'" y="'+(cy-4)+'" fill="#eef2ff" font-size="26" font-weight="800" text-anchor="middle">440</text>';
+  s+='<text x="'+cx+'" y="'+(cy+20)+'" fill="#a9b4d6" font-size="13" text-anchor="middle">目標價（美元）</text>';
+  parts.forEach((p,i)=>{
+    const yy=52+i*46;
+    s+='<rect x="318" y="'+(yy-13)+'" width="16" height="16" rx="4" fill="'+p[2]+'"/>';
+    s+='<text x="344" y="'+yy+'" fill="#eef2ff" font-size="15">'+p[0]+'</text>';
+    s+='<text x="540" y="'+yy+'" fill="#a9b4d6" font-size="15" text-anchor="end">'+p[1]+'（'+Math.round(p[1]/total*100)+'%）</text>';
+  });
+  svg.innerHTML=s;
+}
+donut('chartTslaSotp',[
+ ['網路服務',160,'#4cc9f0'],['Robotaxi',141,'#ff5a5f'],['Optimus 等',54,'#ffc857'],['汽車本業',45,'#7c89b3'],['能源',40,'#3ddc97']
+]);
+
+(function(){
+  const svg=document.getElementById('chartCapex');
+  const bars=[['營收',146,'#4cc9f0'],['資本支出',196,'#ff7b7b'],['其中 AI 算力',164,'#ffc857'],['營業利益',28,'#3ddc97']];
+  let s='', max=210;
+  bars.forEach((b,i)=>{
+    const x=70+i*125, h=200*b[1]/max, y=248-h;
+    s+='<rect x="'+x+'" y="'+y+'" width="76" height="'+h+'" rx="8" fill="'+b[2]+'"><title>'+b[0]+'：'+b[1]+' 億美元</title></rect>';
+    s+='<text x="'+(x+38)+'" y="'+(y-10)+'" fill="#eef2ff" font-size="16" font-weight="800" text-anchor="middle">'+b[1]+'</text>';
+    s+='<text x="'+(x+38)+'" y="274" fill="#a9b4d6" font-size="13.5" text-anchor="middle">'+b[0]+'</text>';
+  });
+  s+='<line x1="40" y1="248" x2="540" y2="248" stroke="#263257" stroke-width="2"/>';
+  svg.innerHTML=s;
+})();
+
+(function(){
+  const svg=document.getElementById('chartTargets');
+  const rows=[
+    {name:'Tesla',color:'#ff5a5f',min:180,max:600,cur:394,pts:[[277,'277'],[345,'345'],[421,'421 平均'],[440,'440'],[575,'575']]},
+    {name:'SpaceX',color:'#4cc9f0',min:0,max:560,cur:155,pts:[[70,'70'],[124,'124'],[235,'235 中位'],[251,'251 平均'],[300,'300'],[500,'500']]}
+  ];
+  let s='';
+  rows.forEach((r,ri)=>{
+    const y=86+ri*140, x0=130,x1=1060;
+    const X=v=>x0+(x1-x0)*(v-r.min)/(r.max-r.min);
+    s+='<text x="20" y="'+(y+6)+'" fill="'+r.color+'" font-size="19" font-weight="800">'+r.name+'</text>';
+    s+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="#263257" stroke-width="10" stroke-linecap="round"/>';
+    s+='<line x1="'+X(r.pts[0][0])+'" y1="'+y+'" x2="'+X(r.pts[r.pts.length-1][0])+'" y2="'+y+'" stroke="'+r.color+'" stroke-width="10" stroke-linecap="round" opacity="0.45"/>';
+    r.pts.forEach((p,i)=>{
+      s+='<circle cx="'+X(p[0])+'" cy="'+y+'" r="7" fill="'+r.color+'"><title>目標價 '+p[1]+'</title></circle>';
+      s+='<text x="'+X(p[0])+'" y="'+(y+(i%2?34:-20))+'" fill="#a9b4d6" font-size="14" text-anchor="middle">'+p[1]+'</text>';
+    });
+    s+='<circle cx="'+X(r.cur)+'" cy="'+y+'" r="10" fill="#fff" stroke="#0b1020" stroke-width="3"><title>現價 '+r.cur+'</title></circle>';
+    s+='<text x="'+X(r.cur)+'" y="'+(y-24)+'" fill="#fff" font-size="15" font-weight="800" text-anchor="middle">現價 '+r.cur+'</text>';
+  });
+  svg.innerHTML=s;
+})();
+</script>
+</body>
+</html>
