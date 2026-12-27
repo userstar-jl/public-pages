@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA 宣告成為前沿 AI 模型公司｜對台股 AI 供應鏈的影響分析</title>
+<meta name="description" content="黃仁勳 No Priors 訪談解析：Nemotron 4 聯盟、只租不賣、五大模型家族，對台積電、鴻海、廣達、緯創、緯穎、台達電、ASIC 設計等台股 AI 供應鏈的影響，附圖表與情境分析。">
+<style>
+:root{--ink:#17202a;--mut:#5d6d7e;--acc:#76b900;--blue:#0b6e99;--bg:#f7f9f4;--card:#fff;--line:#dde5d5}
+*{box-sizing:border-box} body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75}
+header{background:linear-gradient(135deg,#0d1b0d,#1d3305 55%,#3a5f04);color:#fff;padding:56px 20px 44px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header .wrap{padding:0} .kicker{color:#b7e26b;font-weight:700;letter-spacing:.12em;font-size:.85rem}
+h1{font-size:2.1rem;line-height:1.35;margin:10px 0 14px} .sub{color:#d7e8c3;max-width:820px;margin:0}
+.meta{margin-top:20px;font-size:.9rem;color:#a9c48a}
+main{padding:34px 0 70px} section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 30px;margin-bottom:22px}
+h2{font-size:1.45rem;margin:0 0 14px;border-left:6px solid var(--acc);padding-left:12px}
+h3{font-size:1.12rem;margin:24px 0 8px} p{margin:8px 0} ul{margin:8px 0;padding-left:22px} li{margin:5px 0}
+.verdict{background:#eef6df;border:1px solid #cfe3ab;border-radius:12px;padding:16px 20px;font-size:1.05rem}
+.warn{background:#fdf0ec;border:1px solid #f0c9bb;border-radius:12px;padding:14px 18px}
+figure{margin:20px 0} figcaption{font-weight:700;margin-bottom:10px}
+.chart{width:100%;height:auto;background:#fbfdf8;border:1px solid var(--line);border-radius:12px;padding:8px}
+.clab{font-size:14px;fill:#34495e} .cval{font-size:14px;font-weight:700;fill:#17202a} .grid{stroke:#e3e9dc;stroke-width:1}
+.fnote{font-size:.9rem;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:14px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 7px;text-align:left;vertical-align:top}
+th{background:#f0f5e6} .num{text-align:right;font-variant-numeric:tabular-nums} .ctr{text-align:center;white-space:nowrap}
+.pos{color:#1a7f37;font-weight:700} .dot{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;color:#fff;font-size:.8rem;font-weight:700;margin:0 1px;text-align:center}
+.scroll{overflow-x:auto}
+.layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.layer{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdf8}
+.layer b{display:block;color:#3a5f04} .layer span{font-size:.9rem;color:var(--mut)}
+.tag{display:inline-block;background:#eef6df;border:1px solid #cfe3ab;border-radius:999px;padding:1px 10px;font-size:.85rem;margin:2px 2px 2px 0}
+.src{font-size:.9rem;color:var(--mut)} .src a{color:var(--blue)}
+footer{color:var(--mut);font-size:.9rem;padding:0 20px 50px}
+@media(max-width:640px){h1{font-size:1.6rem} section{padding:20px 16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="kicker">股票發現報告 ・ AI 產業</div>
+<h1>NVIDIA 宣告成為前沿 AI 模型公司<br>對台股 AI 供應鏈是利多，還是警訊？</h1>
+<p class="sub">黃仁勳在 No Priors 訪談把輝達從「賣鏟子」推向「下場淘金」：五大開放模型家族、Nemotron 4 聯盟後訓練、晶片只租不賣。本報告綜合訪談內容、PTT 股板討論與最新營收／股價數據，拆解傳導路徑、情境機率與 13 檔台股 AI 供應鏈的相對位置。</p>
+<p class="meta">資料日期：2026-12-24 收盤／2026 年 11 月營收　・　報告日期：2026-12-27　・　僅供研究參考，不構成投資建議</p>
+</div></header>
+<main><div class="wrap">
+
+<section>
+<h2>結論先講</h2>
+<div class="verdict"><b>這不是輝達基本面壞掉的自白，是一次防禦性進攻；對台股的淨影響偏正面，但受惠者會換人。</b>
+輝達把「模型」做成開放、便宜的互補品，目的是讓算力需求從少數雲端巨頭分散到企業地端、主權 AI 與實體 AI——需求總量變大、來源變分散，台灣供應鏈吃的是總量。
+真正的風險不在模型成敗，而在兩個配套動作：<b>只租不賣</b>改變伺服器廠的交貨與毛利結構、<b>出口管制合規審查</b>直接卡台灣出貨。</div>
+<ul>
+<li><b>最抗震：</b>台積電（2330）、日月光投控（3711）、台達電（2308）——不管 GPU 還是 ASIC 贏，都要先進製程、封裝、電源與散熱。</li>
+<li><b>彈性最大：</b>緯穎（6669）、廣達（2382）、緯創（3231）、技嘉（2376）——11 月營收年增 77%～105%，本益比卻只有 6.8～13.6 倍，成長還沒被定價完。</li>
+<li><b>雙面刃：</b>聯發科（2454）、世芯-KY（3661）、創意（3443）是「去輝達化」的直接受惠者，但 PE 46～130 倍，管制消息一來先被殺（12/23 創意、世芯同步跌停）。</li>
+<li><b>期權而非本業：</b>機器人／物理 AI（上銀 2049、研華 2395 等）題材熱，但 2026 年財報幾乎還反映本業，不要用機器人營收定價。</li>
+</ul>
+</section>
+
+<section>
+<h2>一、發生了什麼事</h2>
+<p>2026 年 12 月 22 日播出的 No Priors 訪談（主持 Sarah Guo、投資人 Gavin Baker 參與），是黃仁勳 11 月獲董事會恢復執行長職務後首批長篇訪談之一。重點有五：</p>
+<ul>
+<li><b>五大開放模型家族：</b>Nemotron（語言）、Cosmos（物理 AI）、GR00T（人形機器人）、Alpamayo（駕駛）、BioNeMo（生物）。黃仁勳宣稱除語言外，其餘四個領域的前沿由輝達定義。</li>
+<li><b>語言是唯一缺口：</b>輝達自家語言模型在 Artificial Analysis 智能指數最高僅 13 分，前沿五模型為 59～65 分。</li>
+<li><b>聯盟模式而非單挑：</b>輝達建基礎核心模型，Perplexity、Mistral、Cognition 等夥伴微調＋強化學習成專用系統。目標原話是「close, but through that post-training to be super」——通用能力接近前沿，專用領域超強；他明說不需要贏通用模型戰場，預期 OpenAI、Anthropic、Gemini、Grok 繼續領先。</li>
+<li><b>已有實例：</b>Mistral 12 月 17 日發布 Mistral 5 Nano（95B）與 Flash（422B）開放權重預覽，宣稱由 Mistral 與 Nemotron 團隊聯合預訓練、建基於 Nemotron 4。Nemotron 4 家族 12 月 1 日公布，首個型號 Super 預計 2027 年初推出，規模、授權、評測分數均未公布。</li>
+<li><b>晶片只租不賣＋合規重整：</b>最終用途有疑問時輝達保留所有權、改為出租並全程監控，防「滲漏」流入受限制地區；同時設立直接向董事會匯報的合規主管，並聘用具情報機構背景人員。訪談前一天，輝達與 SpaceXSI 加入 Frontier Model Forum。</li>
+</ul>
+<figure><figcaption>圖 1｜語言模型差距：輝達自家最高分 vs 前沿五模型（Artificial Analysis 智能指數）</figcaption><svg viewBox="0 0 820 132" class="chart" role="img" aria-label="圖 1｜語言模型差距：輝達自家最高分 vs 前沿五模型（Artificial Analysis 智能指數）"><text x="142" y="24.0" text-anchor="end" class="clab">輝達自家語言模型</text><rect x="150" y="6" width="104" height="26" rx="5" fill="#c0392b"/><text x="262" y="24.0" class="cval">13 分</text><text x="142" y="58.0" text-anchor="end" class="clab">前沿模型（低）</text><rect x="150" y="40" width="472" height="26" rx="5" fill="#c0392b"/><text x="630" y="58.0" class="cval">59 分</text><text x="142" y="92.0" text-anchor="end" class="clab">前沿模型（高）</text><rect x="150" y="74" width="520" height="26" rx="5" fill="#c0392b"/><text x="678" y="92.0" class="cval">65 分</text></svg><p class="fnote">這是整件事的起點：輝達在語言是追趕者，不是領先者。Nemotron 4 Super（2027 年初）推出前，「前沿」二字沒有第三方分數背書。</p></figure>
+<div class="warn"><b>證據強度提醒：</b>「物理 AI／機器人／生物已登頂」是輝達自訂賽道、自稱第一，缺乏可比的第三方基準；Mistral 5 的成績是夥伴的，不是輝達自己的。Nemotron 4 Super 的獨立評測出來前，這一步棋的成敗無法驗證——本報告所有情境機率都是主觀估計。</div>
+</section>
+
+<section>
+<h2>二、PTT 股板留言在吵什麼</h2>
+<p>原 PO 的心得是「AI 前沿實驗室自研晶片真的可以把 NVDA 幹死了，輝達是在告訴全世界我的基本面壞掉了」。留言大致分三派：</p>
+<ul>
+<li><b>被逼下場派</b>（原 PO、quartics 等）：客戶自研晶片、去輝達化，輝達才被迫做模型；加入競爭只會讓客戶更不想買輝達晶片；開源不等於地端，閉源也能做地端一站式；要養地端先把 RTX 5090 記憶體與 NVLink 閹割拿掉。</li>
+<li><b>正面迎戰派</b>（Brioni、poeoe 等）：捅破模型公司的錢袋子、養地端生態（資安、國防、政府傾向自有 AI）；只租不賣等於踩進雲端業者的市場，競合關係全面重組。</li>
+<li><b>務實派</b>（mystage、shter 等）：模型沒有護城河，領先者一季失誤就被反超；語言模型不必最前沿，落後幾個月、免費開源、能在自家 RTX／DGX 跑就夠用；Nemotron 本來就存在，這次是把副業升格為戰略。</li>
+<li><b>台積電派</b>（多位推文）：「最後證明真正的賣鏟人只有台積電」——不管誰的晶片贏，都要台積電的先進製程與 CoWoS。</li>
+</ul>
+<p><b>本報告的判斷：</b>三派各對一半。因果要倒過來——是客戶先自研，輝達才下場，不是輝達下場把客戶逼走。輝達的算盤是「把互補品打便宜」：模型開放免費，企業就更願意買系統自建，算力需求從雲端巨頭的資本支出，部分轉移到企業、政府與實體 AI 的預算。但留言的兩個質疑成立：硬體切市場（VRAM／NVLink 閹割）與開放模型自相矛盾；只租不賣讓輝達同時跟雲端業者競合，摩擦只會增加。</p>
+</section>
+
+<section>
+<h2>三、為什麼現在？NVDA 的定價背景</h2>
+<figure><figcaption>圖 5｜NVDA 已先被市場打折：估值與股價位置（2026-12-24）</figcaption><svg viewBox="0 0 820 132" class="chart" role="img" aria-label="圖 5｜NVDA 已先被市場打折：估值與股價位置（2026-12-24）"><text x="142" y="24.0" text-anchor="end" class="clab">NVDA 本益比</text><rect x="150" y="6" width="189" height="26" rx="5" fill="#333"/><text x="347" y="24.0" class="cval">15.2 倍</text><text x="142" y="58.0" text-anchor="end" class="clab">半導體類股中位數 PE</text><rect x="150" y="40" width="401" height="26" rx="5" fill="#333"/><text x="559" y="58.0" class="cval">約 32 倍</text><text x="142" y="92.0" text-anchor="end" class="clab">股價距 52 週高點跌幅</text><rect x="150" y="74" width="519" height="26" rx="5" fill="#333"/><text x="677" y="92.0" class="cval">-41.7%（243.37→141.83）</text></svg><p class="fnote">NVDA 近四季營收 3,618 億美元、年增約 103%，毛利率約 74.9%，但股價一年跌約 25.6%。市場已經在為「客戶自研晶片＋成長趨緩」定價——這也是黃仁勳必須講新故事的背景。</p></figure>
+<p>背景是雲端業者自研晶片已成規模：Google TPU、Amazon Trainium、Microsoft Maia、Meta MTIA 主流策略是「NVIDIA GPU 做訓練＋自研 ASIC 做推理」雙軌並行；博通 AI 半導體營收年增 245%、上修 2027 財年 AI 營收預期，執行長明言 XPU 正從商用 GPU 手中搶市占。輝達做模型，本質是對「訓練算力也會被 ASIC 蠶食」的提前對沖：就算晶片市占下滑，也要掌握模型生態讓需求留在自家平台。</p>
+</section>
+
+<section>
+<h2>四、傳導到台股的五條路徑</h2>
+<div class="layers">
+<div class="layer"><b>1. 需求分散</b><span>開放模型→企業地端／主權 AI 自建→整櫃組裝、電源、散熱、PCB 總量變大</span></div>
+<div class="layer"><b>2. ASIC 加速</b><span>客戶反彈＋推理特化→聯發科、世芯、創意設計服務與台積電 CoWoS 受惠</span></div>
+<div class="layer"><b>3. 只租不賣</b><span>交貨對象、付款流程、毛利結構改變→伺服器廠角色被重定價（細節未公布）</span></div>
+<div class="layer"><b>4. 出口管制</b><span>合規審查涉及台灣客戶出貨→短線訂單與股價波動的直接來源</span></div>
+<div class="layer"><b>5. 實體 AI</b><span>Cosmos／GR00T／Alpamayo→機器人傳動、控制、感測的長期期權</span></div>
+</div>
+<figure><figcaption>圖 2｜台股 AI 供應鏈 2026 年 11 月營收年增率（世芯-KY +520.9% 極端值未入圖）</figcaption><svg viewBox="0 0 820 438" class="chart" role="img" aria-label="圖 2｜台股 AI 供應鏈 2026 年 11 月營收年增率（世芯-KY +520.9% 極端值未入圖）"><text x="142" y="24.0" text-anchor="end" class="clab">2383 台光電</text><rect x="150" y="6" width="560" height="26" rx="5" fill="#0b6e99"/><text x="718" y="24.0" class="cval">+226.1%</text><text x="142" y="58.0" text-anchor="end" class="clab">3443 創意</text><rect x="150" y="40" width="293" height="26" rx="5" fill="#0b6e99"/><text x="451" y="58.0" class="cval">+118.5%</text><text x="142" y="92.0" text-anchor="end" class="clab">2376 技嘉</text><rect x="150" y="74" width="260" height="26" rx="5" fill="#0b6e99"/><text x="418" y="92.0" class="cval">+104.9%</text><text x="142" y="126.0" text-anchor="end" class="clab">3231 緯創</text><rect x="150" y="108" width="247" height="26" rx="5" fill="#0b6e99"/><text x="405" y="126.0" class="cval">+99.9%</text><text x="142" y="160.0" text-anchor="end" class="clab">2382 廣達</text><rect x="150" y="142" width="228" height="26" rx="5" fill="#0b6e99"/><text x="386" y="160.0" class="cval">+91.9%</text><text x="142" y="194.0" text-anchor="end" class="clab">6669 緯穎</text><rect x="150" y="176" width="191" height="26" rx="5" fill="#0b6e99"/><text x="349" y="194.0" class="cval">+77.1%</text><text x="142" y="228.0" text-anchor="end" class="clab">2330 台積電</text><rect x="150" y="210" width="157" height="26" rx="5" fill="#0b6e99"/><text x="315" y="228.0" class="cval">+63.5%</text><text x="142" y="262.0" text-anchor="end" class="clab">3711 日月光投控</text><rect x="150" y="244" width="153" height="26" rx="5" fill="#0b6e99"/><text x="311" y="262.0" class="cval">+61.6%</text><text x="142" y="296.0" text-anchor="end" class="clab">2454 聯發科</text><rect x="150" y="278" width="130" height="26" rx="5" fill="#0b6e99"/><text x="288" y="296.0" class="cval">+52.5%</text><text x="142" y="330.0" text-anchor="end" class="clab">2317 鴻海</text><rect x="150" y="312" width="122" height="26" rx="5" fill="#0b6e99"/><text x="280" y="330.0" class="cval">+49.3%</text><text x="142" y="364.0" text-anchor="end" class="clab">2308 台達電</text><rect x="150" y="346" width="105" height="26" rx="5" fill="#0b6e99"/><text x="263" y="364.0" class="cval">+42.4%</text><text x="142" y="398.0" text-anchor="end" class="clab">3017 奇鋐</text><rect x="150" y="380" width="96" height="26" rx="5" fill="#0b6e99"/><text x="254" y="398.0" class="cval">+38.8%</text></svg><p class="fnote">上市櫃 11 月營收合計約 6.89 兆元、年增 47.4%，連續四個月站穩 6 兆元；AI 伺服器與半導體是主要動能。成長是真的，但股價在 12 月中已先跌一波——營收熱、股價冷，是目前的定價狀態。</p></figure>
+<figure><figcaption>圖 3｜估值 vs 成長：誰還沒被定價完？（世芯-KY 年增 +521% 為極端值，未入圖）</figcaption><svg viewBox="0 0 820 460" class="chart" role="img" aria-label="本益比與營收年增散布圖"><line x1="60" y1="20" x2="60" y2="410" class="grid"/><text x="60" y="430" text-anchor="middle" class="clab">0</text><line x1="164" y1="20" x2="164" y2="410" class="grid"/><text x="164" y="430" text-anchor="middle" class="clab">20</text><line x1="269" y1="20" x2="269" y2="410" class="grid"/><text x="269" y="430" text-anchor="middle" class="clab">40</text><line x1="373" y1="20" x2="373" y2="410" class="grid"/><text x="373" y="430" text-anchor="middle" class="clab">60</text><line x1="477" y1="20" x2="477" y2="410" class="grid"/><text x="477" y="430" text-anchor="middle" class="clab">80</text><line x1="581" y1="20" x2="581" y2="410" class="grid"/><text x="581" y="430" text-anchor="middle" class="clab">100</text><line x1="686" y1="20" x2="686" y2="410" class="grid"/><text x="686" y="430" text-anchor="middle" class="clab">120</text><line x1="790" y1="20" x2="790" y2="410" class="grid"/><text x="790" y="430" text-anchor="middle" class="clab">140</text><line x1="60" y1="410" x2="790" y2="410" class="grid"/><text x="52" y="414" text-anchor="end" class="clab">0%</text><line x1="60" y1="345" x2="790" y2="345" class="grid"/><text x="52" y="349" text-anchor="end" class="clab">40%</text><line x1="60" y1="280" x2="790" y2="280" class="grid"/><text x="52" y="284" text-anchor="end" class="clab">80%</text><line x1="60" y1="215" x2="790" y2="215" class="grid"/><text x="52" y="219" text-anchor="end" class="clab">120%</text><line x1="60" y1="150" x2="790" y2="150" class="grid"/><text x="52" y="154" text-anchor="end" class="clab">160%</text><line x1="60" y1="85" x2="790" y2="85" class="grid"/><text x="52" y="89" text-anchor="end" class="clab">200%</text><line x1="60" y1="20" x2="790" y2="20" class="grid"/><text x="52" y="24" text-anchor="end" class="clab">240%</text><rect x="60" y="20" width="156" height="292" fill="#76b900" opacity="0.08"/><text x="70" y="33" class="cval" fill="#4c7a00">低估值 × 高成長區</text><circle cx="173" cy="307" r="7" fill="#0b6e99" opacity="0.85"/><text x="184" y="311" class="clab">2330 台積電</text><circle cx="131" cy="330" r="7" fill="#0b6e99" opacity="0.85"/><text x="142" y="334" class="clab">2317 鴻海</text><circle cx="122" cy="261" r="7" fill="#0b6e99" opacity="0.85"/><text x="133" y="265" class="clab">2382 廣達</text><circle cx="110" cy="248" r="7" fill="#0b6e99" opacity="0.85"/><text x="121" y="252" class="clab">3231 緯創</text><circle cx="131" cy="285" r="7" fill="#0b6e99" opacity="0.85"/><text x="142" y="289" class="clab">6669 緯穎</text><circle cx="95" cy="240" r="7" fill="#0b6e99" opacity="0.85"/><text x="106" y="244" class="clab">2376 技嘉</text><circle cx="215" cy="341" r="7" fill="#0b6e99" opacity="0.85"/><text x="226" y="345" class="clab">2308 台達電</text><circle cx="219" cy="310" r="7" fill="#0b6e99" opacity="0.85"/><text x="230" y="314" class="clab">3711 日月光投控</text><circle cx="355" cy="325" r="7" fill="#0b6e99" opacity="0.85"/><text x="366" y="329" class="clab">2454 聯發科</text><circle cx="739" cy="217" r="7" fill="#0b6e99" opacity="0.85"/><text x="750" y="221" class="clab">3443 創意</text><circle cx="233" cy="43" r="7" fill="#0b6e99" opacity="0.85"/><text x="244" y="47" class="clab">2383 台光電</text><circle cx="195" cy="347" r="7" fill="#0b6e99" opacity="0.85"/><text x="206" y="351" class="clab">3017 奇鋐</text><text x="410" y="454" text-anchor="middle" class="clab">本益比（倍，2026-12-24）→ 越右越貴</text></svg><p class="fnote">左上象限（PE&lt;30、11 月營收年增&gt;60%）集中在組裝與材料：技嘉、緯創、廣達、緯穎、台光電、台積電、日月光。右側創意（PE 130）與聯發科（PE 56.5）成長不差，但容錯空間明顯較小。</p></figure>
+</section>
+
+<section>
+<h2>五、13 檔供應鏈體檢表</h2>
+<p>評分四維（各 1～5 分，本報告主觀判斷）：<b>受惠彈性</b>（需求分散時訂單彈性）／<b>抗去輝達化</b>（GPU 與 ASIC 通吃程度）／<b>估值安全邊際</b>（PE 相對成長）／<b>訂單能見度</b>。股價與 PE 為 2026-12-24，營收為 2026 年 11 月；不同資料商 PE 計算基準略有差異。</p>
+<div class="scroll"><table>
+<tr><th>代號</th><th>公司</th><th>位置</th><th class="num">收盤</th><th class="num">PE</th><th class="num">11月營收(億)</th><th class="num">年增</th><th class="num">前11月年增</th><th class="ctr">四維評分</th><th class="num">總分</th><th>一句話</th></tr>
+<tr><td><b>2330</b></td><td>台積電</td><td>晶圓代工／CoWoS</td><td class="num">2,120</td><td class="num">21.6</td><td class="num">5,619</td><td class="num pos">+63.5%</td><td class="num">+45.3%</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#1a7f37">5</span></td><td class="num"><b>17</b>/20</td><td>GPU 與 ASIC 都要回來做</td></tr><tr><td><b>2317</b></td><td>鴻海</td><td>整櫃組裝／機器人</td><td class="num">225</td><td class="num">13.6</td><td class="num">12,608</td><td class="num pos">+49.3%</td><td class="num">+41.4%</td><td class="ctr"><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>15</b>/20</td><td>規模最大、估值低</td></tr><tr><td><b>2382</b></td><td>廣達</td><td>GPU＋ASIC 整櫃</td><td class="num">296</td><td class="num">11.8</td><td class="num">3,702</td><td class="num pos">+91.9%</td><td class="num">+99.1%</td><td class="ctr"><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>17</b>/20</td><td>雙平台通吃</td></tr><tr><td><b>3231</b></td><td>緯創</td><td>基板／整櫃組裝</td><td class="num">147</td><td class="num">9.6</td><td class="num">5,609</td><td class="num pos">+99.9%</td><td class="num">+99.6%</td><td class="ctr"><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>17</b>/20</td><td>營收近翻倍、PE 最低群</td></tr><tr><td><b>6669</b></td><td>緯穎</td><td>白牌／ASIC 機櫃</td><td class="num">1,675</td><td class="num">13.6</td><td class="num">1,716</td><td class="num pos">+77.1%</td><td class="num">+56.7%</td><td class="ctr"><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>18</b>/20</td><td>ASIC 比重上升</td></tr><tr><td><b>2376</b></td><td>技嘉</td><td>伺服器／顯示卡</td><td class="num">241</td><td class="num">6.8</td><td class="num">630</td><td class="num pos">+104.9%</td><td class="num">+74.1%</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e6a817">3</span></td><td class="num"><b>15</b>/20</td><td>單月年增翻倍、PE 僅 6.8</td></tr><tr><td><b>2308</b></td><td>台達電</td><td>電源／散熱／自動化</td><td class="num">1,035</td><td class="num">29.7</td><td class="num">720</td><td class="num pos">+42.4%</td><td class="num">+36.9%</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>16</b>/20</td><td>電力與熱管理雙切入</td></tr><tr><td><b>3711</b></td><td>日月光投控</td><td>先進封裝測試</td><td class="num">508</td><td class="num">30.4</td><td class="num">950</td><td class="num pos">+61.6%</td><td class="num">+35.1%</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>16</b>/20</td><td>封裝複雜度受惠</td></tr><tr><td><b>2454</b></td><td>聯發科</td><td>ASIC 設計（TPU）</td><td class="num">3,515</td><td class="num">56.5</td><td class="num">715</td><td class="num pos">+52.5%</td><td class="num">+9.4%</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e07b39">2</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>15</b>/20</td><td>Google ASIC 動能</td></tr><tr><td><b>3661</b></td><td>世芯-KY</td><td>ASIC 設計服務</td><td class="num">4,125</td><td class="num">45.7</td><td class="num">105</td><td class="num pos">+520.9%</td><td class="num">—</td><td class="ctr"><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#e07b39">2</span><span class="dot" style="background:#e6a817">3</span></td><td class="num"><b>15</b>/20</td><td>Trainium 訂單爆發</td></tr><tr><td><b>3443</b></td><td>創意</td><td>ASIC 設計服務</td><td class="num">6,445</td><td class="num">130.2</td><td class="num">86</td><td class="num pos">+118.5%</td><td class="num">—</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#1a7f37">5</span><span class="dot" style="background:#c0392b">1</span><span class="dot" style="background:#e6a817">3</span></td><td class="num"><b>13</b>/20</td><td>PE 130 倍、波動最大</td></tr><tr><td><b>2383</b></td><td>台光電</td><td>高速 CCL 材料</td><td class="num">3,250</td><td class="num">33.1</td><td class="num">265</td><td class="num pos">+226.1%</td><td class="num">+124.7%</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#e07b39">2</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>14</b>/20</td><td>規格升級受惠</td></tr><tr><td><b>3017</b></td><td>奇鋐</td><td>液冷散熱</td><td class="num">2,325</td><td class="num">25.9</td><td class="num">241</td><td class="num pos">+38.8%</td><td class="num">—</td><td class="ctr"><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#4caf50">4</span><span class="dot" style="background:#e6a817">3</span><span class="dot" style="background:#4caf50">4</span></td><td class="num"><b>15</b>/20</td><td>液冷滲透率受惠</td></tr>
+</table></div>
+<h3>分層解讀</h3>
+<ul>
+<li><b>晶圓與封裝（2330、3711）：</b>GPU、ASIC、Chiplet 全都要先進製程與先進封裝，是「不管誰贏都收錢」的位置。台積電 11 月營收年增 63.5%、前 11 月 5.05 兆元；日月光先進封裝業務 2026 年預估突破 35 億美元。代價是 PE 已不便宜（21.6／30.4 倍），且是出口管制與地緣風險的第一線。</li>
+<li><b>整櫃組裝（2317、2382、3231、6669、2376）：</b>需求分散的直接受惠層，也是只租不賣的最大變數層——輝達保留所有權後，伺服器廠賣給誰、毛利怎麼算，目前沒有公開細節。緯穎 ASIC 與 AI 伺服器合計約占一半且比重上升，抗去輝達化最強；廣達 GPU＋ASIC 雙平台；緯創、技嘉營收年增近／逾翻倍但 PE 僅 9.6／6.8 倍，是全表估值安全邊際最高的一群。鴻海規模最大（前 11 月營收 10.24 兆元）但成長最慢，另有機器人整機期權。</li>
+<li><b>ASIC 設計（2454、3661、3443）：</b>去輝達化的賣鏟人。聯發科 11 月營收 715 億元創高、主動能來自 Google ASIC；世芯年增 520.9% 連五月創新高；創意年增 118.5%。但 PE 分別 56.5／45.7／130.2 倍，12 月 23 日管制消息一出創意與世芯同步跌停——這層是「方向對、價格貴、波動大」。</li>
+<li><b>電源散熱材料（2308、3017、2383）：</b>算力總量與機櫃功率密度的函數，與模型誰贏無關。台達電同時切電力與熱管理、另有工業自動化；奇鋐液冷、台光電高速 CCL 規格升級。台光電年增 226% 但 PE 33 倍、股價距高點已回檔，追高風險高於組裝層。</li>
+<li><b>機器人期權（2049 上銀、2395 研華、2308、2317）：</b>GR00T／Cosmos 若帶動實體 AI，上銀（傳動）、研華（邊緣 AI／控制）是台灣少數有真技術底氣的位置；但法人也提醒須追蹤場域測試與訂單轉換，現階段財報反映的是本業，不是機器人。</li>
+</ul>
+</section>
+
+<section>
+<h2>六、情境分析</h2>
+<figure><figcaption>圖 4｜三情境機率（本報告主觀估計，非市場共識）</figcaption><svg viewBox="0 0 820 132" class="chart" role="img" aria-label="圖 4｜三情境機率（本報告主觀估計，非市場共識）"><text x="142" y="24.0" text-anchor="end" class="clab">A 聯盟成功：接近前沿＋企業地端爆發</text><rect x="150" y="6" width="392" height="26" rx="5" fill="#5b21b6"/><text x="550" y="24.0" class="cval">35%</text><text x="142" y="58.0" text-anchor="end" class="clab">B 接近但不登頂：專用領域超強（基準）</text><rect x="150" y="40" width="504" height="26" rx="5" fill="#5b21b6"/><text x="662" y="58.0" class="cval">45%</text><text x="142" y="92.0" text-anchor="end" class="clab">C 失敗／客戶反彈＋管制升級</text><rect x="150" y="74" width="224" height="26" rx="5" fill="#5b21b6"/><text x="382" y="92.0" class="cval">20%</text></svg></figure>
+<ul>
+<li><b>A 聯盟成功（35%）：</b>Nemotron 4 Super 獨立評測接近前沿，夥伴專用模型在企業市場打開，企業地端與主權 AI 訂單爆發。受惠順序：整櫃組裝（6669／2382／3231）＞電源散熱材料＞台積電／日月光。NVDA 估值修復。</li>
+<li><b>B 接近但不登頂（45%，基準）：</b>模型在專用領域可用、通用仍落後；ASIC 市占照樣上升，需求溫和分散。台積電、日月光、台達電與 ASIC 設計穩健受惠，純 GPU 組裝毛利受壓，選股重於選族群。</li>
+<li><b>C 失敗／反彈（20%）：</b>評測落差大、夥伴忠誠度不足，雲端業者加速 ASIC 並削減 GPU 訂單，只租不賣引發通路摩擦，出口管制再升級卡台灣出貨。高 PE 的 ASIC 與材料股先被 de-rate，組裝層靠低 PE 與高股息相對抗跌。</li>
+</ul>
+</section>
+
+<section>
+<h2>七、追蹤清單（驗證點）</h2>
+<ul>
+<li>2027 年初 Nemotron 4 Super：獨立評測分數、模型規模、授權條款——「接近前沿」是否成立。</li>
+<li>Perplexity、Cognition 是否推出可見的 Nemotron 衍生產品；聯盟是否擴大。</li>
+<li>只租不賣的合約細節：伺服器廠交貨對象、付款與毛利結構如何變。</li>
+<li>輝達財報是否披露模型相關收入；台灣客戶出貨合規審查結果。</li>
+<li>雲端業者資本支出與 ASIC／GPU 配比（博通、Marvell 指引是領先指標）。</li>
+<li>台股每月營收：組裝層年增能否維持、ASIC 層高基期後增速、台積電 CoWoS 產能分配。</li>
+</ul>
+<div class="warn"><b>風險聲明：</b>本報告整理公開資訊與主觀分析，情境機率與評分均為估計，不構成投資建議或買賣推薦。股價、營收與估值數據截至 2026-12-24，之後可能大幅變動；投資前請自行查證最新財報與公告，並評估自身風險承受度。</div>
+</section>
+
+<section>
+<h2>資料來源</h2>
+<p class="src">
+訪談與事件：
+<a href="https://www.ptt.cc/bbs/Stock/M.1798298678.A.65C.html">PTT 股板原文與推文</a>、
+<a href="https://productwatch.io/stories/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company">Product Watch</a>、
+<a href="https://news.sulat.com/2026/12/24/nvidia-frontier-models/">Sulat</a>、
+<a href="https://explainx.ai/blog/jensen-huang-nvidia-frontier-ai-model-company-nemotron-december-2026">explainx.ai</a>、
+<a href="https://aifrontierpost.com/articles/nvidia-jensen-huang-frontier-model-company-no-priors-dec22/">AI Frontier Post</a>、
+<a href="http://aison.hk/news/2026-12-25-huang-nvidia-frontier-model-company.html">AIson</a><br>
+產業與供應鏈：
+<a href="https://businesstoday.com.tw/article/category/183015/post/202612110019">今周刊（只租不賣與台灣供應鏈）</a>、
+<a href="https://blog.growin.tv/ai-server-stocks-2026/">AI 伺服器供應鏈 6 層名單</a>、
+<a href="https://stockiq.tw/blog/2026-11-30-csp-custom-silicon.html">StockIQ CSP 自研晶片地圖</a>、
+<a href="https://www.moneyweekly.com.tw/ArticleData/Info/Article/258521">理財周刊台灣 AI 龍頭地圖</a>、
+<a href="https://gooptions.cc/taiwan-robotics-concept-stocks/">機器人概念股財報拆解</a><br>
+營收與股價：
+<a href="https://www.esunsec.com.tw/article/post?postid=eea615ca4b194f2f8ba05ae505bceec6">玉山證券 11 月營收整理</a>、
+<a href="https://newtalk.tw/news/view/2026-12-09/1076104">Newtalk AI 伺服器營收</a>、
+<a href="https://finlab.finance/stocks/themes/nvidia-supply-chain">FinLab 輝達概念股</a>、
+<a href="https://www.istock.tw/stock/2330/competitor">愛玩股族群估值</a>、
+<a href="https://finance.whoops.com.tw/quote/2454.TW">Whoops Finance 聯發科</a>、
+<a href="https://stockanalysis.com/stocks/nvda/">StockAnalysis NVDA</a>
+</p>
+</section>
+
+</div></main>
+<footer><div class="wrap">本頁為公開資訊整理與分析，數據截至 2026-12-24；不構成投資建議。</div></footer>
+</body>
+</html>
