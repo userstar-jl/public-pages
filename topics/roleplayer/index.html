@@ -124,7 +124,7 @@
     .avatar{width:30px;height:30px;font-size:.9rem}
     .bubble{max-width:86%;padding:10px 12px;font-size:.96rem;line-height:1.6}
     .typing{padding-left:38px}
-    footer{gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+    footer{gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));justify-content:flex-end} /* 手機：按鈕列靠右 */
     footer .input-wrap{flex:1 1 100%;order:-1} /* 手機：輸入框佔滿一列，按鈕群組換到下一行 */
     #input{padding:11px 44px 11px 13px;font-size:16px} /* 16px 避免 iOS 聚焦自動放大 */
     .round-btn{width:44px;height:44px;font-size:1.1rem}
@@ -261,7 +261,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.11.2"; // 2026-12-29：語音輸入改為輸入框內右側小麥克風圖示
+const APP_VERSION = "v1.11.3"; // 2026-12-29：語音輸入改為輸入框內右側小麥克風圖示
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
