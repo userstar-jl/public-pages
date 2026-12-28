@@ -113,7 +113,7 @@
 <body>
 
 <header>
-  <div class="logo">🎭 roleplayer<small>AI 角色即時語音通話 · 原型</small></div>
+  <div class="logo">🎭 roleplayer<small>AI 角色即時語音通話 · 原型 <span id="appVersion"></span></small></div>
   <select id="roleSelect" aria-label="選擇角色"></select>
   <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
   <button class="icon-btn" id="customBtn" title="自訂角色">✏️</button>
@@ -172,6 +172,8 @@
     <input id="roleNameInput" type="text" autocomplete="off">
     <label for="rolePromptInput">角色設定（system prompt）</label>
     <textarea id="rolePromptInput"></textarea>
+    <label>版本紀錄（每次儲存自動留一份，最多 20 版）</label>
+    <div id="roleVersions" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="btns">
       <button class="btn danger" id="roleReset">還原預設</button>
       <button class="btn" data-close="customOverlay">取消</button>
@@ -182,12 +184,14 @@
 
 <script>
 "use strict";
+const APP_VERSION = "v1.4.0"; // 2026-12-28：語音不唸括號動作、角色設定版本紀錄
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem("rp:"+k, JSON.stringify(v)); }catch(e){} }
 };
 
+const VOICE_SUFFIX = "\n【語音模式】你正在用聲音說話。不要使用括號描寫動作或神情，也不要唸出任何舞台指示；想表達情緒和動作時，直接用語氣、停頓和笑聲表現出來。";
 const BASE_RULES = "你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。";
 
 const DEFAULT_ROLES = [
@@ -217,6 +221,7 @@ let settings = Object.assign(
   store.get("settings", {})
 );
 let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
+let roleVersions = store.get("roleVersions", {}); // id -> [{ts, name, prompt}]
 let currentRoleId = store.get("currentRole", "wife");
 let histories = store.get("histories", {});       // id -> [{role:"user"|"model", text}]
 
@@ -365,7 +370,7 @@ async function startCall(){
         responseModalities:["AUDIO"],
         speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
       },
-      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt + VOICE_SUFFIX }] },
       inputAudioTranscription:{},
       outputAudioTranscription:{}
     }}));
@@ -510,7 +515,7 @@ function ensureLiveText(){
         responseModalities:["AUDIO"],
         speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
       },
-      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt + VOICE_SUFFIX }] },
       outputAudioTranscription:{}
     }}));
   };
@@ -627,15 +632,50 @@ $("settingsSave").addEventListener("click", () => {
   setStatus("設定已儲存");
 });
 
+function renderRoleVersions(){
+  const list = roleVersions[currentRoleId] || [];
+  const box = $("roleVersions");
+  if(list.length === 0){ box.innerHTML = '<p style="margin:0">尚無版本紀錄，儲存一次角色設定就會自動記錄。</p>'; return; }
+  box.innerHTML = list.map((v,i) => `
+    <div style="display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.85rem;font-weight:700">${new Date(v.ts).toLocaleString("zh-TW",{hour12:false})} · ${escapeHtml(v.name)}</div>
+        <div style="font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(v.prompt.slice(0,60))}…</div>
+      </div>
+      <button class="btn" style="flex:0 0 auto;min-width:0;padding:7px 12px" data-restore="${i}">還原</button>
+      <button class="btn danger" style="flex:0 0 auto;min-width:0;padding:7px 12px" data-delver="${i}">刪除</button>
+    </div>`).join("");
+  box.querySelectorAll("[data-restore]").forEach(b => b.addEventListener("click", () => {
+    const v = (roleVersions[currentRoleId] || [])[Number(b.dataset.restore)];
+    if(!v) return;
+    $("roleNameInput").value = v.name;
+    $("rolePromptInput").value = v.prompt;
+    setStatus("已載入該版本，確認後按儲存套用。");
+  }));
+  box.querySelectorAll("[data-delver]").forEach(b => b.addEventListener("click", () => {
+    (roleVersions[currentRoleId] || []).splice(Number(b.dataset.delver), 1);
+    store.set("roleVersions", roleVersions);
+    renderRoleVersions();
+  }));
+}
 $("customBtn").addEventListener("click", () => {
   const r = roleOf(currentRoleId);
   $("roleNameInput").value = r.name;
   $("rolePromptInput").value = r.prompt;
+  renderRoleVersions();
   openOverlay("customOverlay");
 });
 $("roleSave").addEventListener("click", () => {
-  customRoles[currentRoleId] = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value };
+  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value };
+  customRoles[currentRoleId] = entry;
   store.set("customRoles", customRoles);
+  const versions = roleVersions[currentRoleId] || (roleVersions[currentRoleId] = []);
+  const last = versions[0];
+  if(!last || last.name !== entry.name || last.prompt !== entry.prompt){
+    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt });
+    roleVersions[currentRoleId] = versions.slice(0, 20);
+    store.set("roleVersions", roleVersions);
+  }
   renderRoleOptions(); closeOverlay("customOverlay");
   setStatus("角色已儲存" + (call ? "（下次通話生效）" : ""));
 });
@@ -671,6 +711,7 @@ $("voiceSelect").innerHTML = VOICES.map(([v,label]) => `<option value="${v}">${v
 renderRoleOptions();
 renderChat();
 updateVoiceReplyBtn();
+$("appVersion").textContent = APP_VERSION;
 if(!settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能打字聊天或講電話。");
 </script>
 </body>
