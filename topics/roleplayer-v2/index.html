@@ -241,7 +241,11 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.10.2"; // 2026-12-28：修正返回鍵程式與 history() 函式同名衝突
+window.addEventListener("error", e => {
+  const el = document.getElementById("status");
+  if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
+});
+const APP_VERSION = "v1.10.3"; // 2026-12-28：錯誤顯示在畫面上，返回鍵 pushState 加保護
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1279,23 +1283,23 @@ $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
 
 /* ---------- Android 返回鍵：先關彈窗／掛電話，不要直接跳上一頁 ---------- */
 let lastBackAt = 0;
-window.history.pushState({ roleplayer: true }, "");
+try{ window.history.pushState({ roleplayer: true }, ""); }catch(e){}
 window.addEventListener("popstate", () => {
   const ageOpen = $("ageOverlay").classList.contains("show");
   const openOverlays = [...document.querySelectorAll(".overlay.show")]
     .filter(el => el.id !== "ageOverlay");
   if(ageOpen){
-    window.history.pushState({ roleplayer: true }, "");
+    try{ window.history.pushState({ roleplayer: true }, ""); }catch(e){}
     return;
   }
   if(openOverlays.length > 0){
     openOverlays[openOverlays.length - 1].classList.remove("show");
-    window.history.pushState({ roleplayer: true }, "");
+    try{ window.history.pushState({ roleplayer: true }, ""); }catch(e){}
     return;
   }
   if(call){
     endCall();
-    window.history.pushState({ roleplayer: true }, "");
+    try{ window.history.pushState({ roleplayer: true }, ""); }catch(e){}
     setStatus("已掛斷通話。");
     return;
   }
@@ -1305,7 +1309,7 @@ window.addEventListener("popstate", () => {
     return;
   }
   lastBackAt = now;
-  window.history.pushState({ roleplayer: true }, "");
+  try{ window.history.pushState({ roleplayer: true }, ""); }catch(e){}
   setStatus("再按一次返回鍵離開。");
 });
 
