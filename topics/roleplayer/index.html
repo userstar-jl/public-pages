@@ -78,6 +78,7 @@
   #callBtn.on{background:var(--red);animation:pulse 1.4s infinite}
   #voiceReplyBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem;opacity:.65}
   #voiceReplyBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
+  #diceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
@@ -125,6 +126,7 @@
 <main id="chat"></main>
 
 <footer>
+  <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（可修改再送出）">🎲</button>
   <input id="input" type="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
   <button class="round-btn" id="voiceReplyBtn" title="語音回覆：你打字，她用聲音回（開／關）">🔇</button>
   <button class="round-btn" id="sendBtn" title="送出">➤</button>
@@ -203,7 +205,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.6.1"; // 2026-12-28：模型請求加逾時，避免卡在輸入中
+const APP_VERSION = "v1.6.2"; // 2026-12-28：輸入框加隨機一句按鈕
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -847,6 +849,56 @@ $("clearBtn").addEventListener("click", () => {
   histories[currentRoleId] = []; saveHistories(); renderChat();
 });
 
+const RANDOM_LINES = [
+  "想我了嗎？我可是想了你一整天。",
+  "過來，讓我抱一下，今天有點累。",
+  "你今天怎麼這麼乖，是不是做了什麼壞事？",
+  "猜猜我現在在想什麼？提示，跟你有關。",
+  "不准看手機了，看我。",
+  "你再這樣看我，我可要管教你了。",
+  "今天的你，好像特別讓人心動。",
+  "說一句好聽的來聽聽，我心情不好。",
+  "如果我現在就在你面前，你會先做什麼？",
+  "你是不是偷偷想我了，老實說。",
+  "過來坐我旁邊，陪我聊聊天。",
+  "我剛洗完澡，頭髮還濕濕的，你要幫我吹嗎？",
+  "你說，我們今晚要怎麼過？",
+  "別鬧了……好吧，你可以再鬧一下。",
+  "你笑起來最好看了，再笑一個給我看。",
+  "我今天遇到一件好笑的事，你想聽嗎？",
+  "你餓不餓？我煮點東西給你吃好不好？",
+  "把手給我，不准放開。",
+  "你今天有沒有乖乖想我？",
+  "靠近一點，我有話想在你耳邊說。",
+  "你是不是又熬夜了？過來，我檢查一下。",
+  "說你愛我，我就原諒你今天遲到。",
+  "你穿這件很好看，以後只准穿給我看。",
+  "我吃醋了，你要怎麼哄我？",
+  "今晚不准你先睡，陪我聊到我困為止。",
+  "你知道你現在的樣子有多犯規嗎？",
+  "過來，我數到三，一、二……",
+  "你再不理我，我就要生氣了喔。",
+  "抱抱我，今天想要你抱緊一點。",
+  "你猜我今天買了什麼？跟你有關的。",
+  "別裝了，你明明就很想我。",
+  "你今天的聲音怎麼這麼好聽，再說一次。",
+  "如果我生氣了，你會怎麼哄我？先演練一次。",
+  "你靠這麼近，是故意的吧？",
+  "我想要一個晚安吻，現在就要。",
+  "你說，我們是不是該出去走走了？",
+  "看著我的眼睛，說你今天最想我什麼。",
+  "你再逗我，我可不保證會發生什麼事喔。",
+  "今天辛苦了，過來讓我疼你一下。",
+  "你是不是背著我偷偷變帥了？"
+];
+let lastRandomLine = "";
+$("diceBtn").addEventListener("click", () => {
+  let line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+  while(line === lastRandomLine) line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+  lastRandomLine = line;
+  $("input").value = line;
+  $("input").focus();
+});
 $("sendBtn").addEventListener("click", () => sendText());
 $("input").addEventListener("keydown", e => { if(e.key === "Enter") sendText(); });
 $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
