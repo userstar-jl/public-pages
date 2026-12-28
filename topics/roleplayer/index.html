@@ -174,7 +174,7 @@
     <button class="stt-btn" id="sttBtn" aria-label="語音輸入" data-title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按送出" title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按送出">🎙️</button>
   </div>
   <span id="playAllBar">
-    <button class="playall-btn" id="playAllBtn" aria-label="連續播放" title="連續播放：依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）">▶️</button>
+    <button class="playall-btn" id="playAllBtn" aria-label="連續播放" title="連續播放：依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）">⏩</button>
     <button class="playall-btn" id="playAllPauseBtn" aria-label="暫停" title="暫停" style="display:none">⏸️</button>
     <button class="playall-btn" id="playAllStopBtn" aria-label="停止" title="停止" style="display:none">⏹️</button>
     <span id="playAllProgress"></span>
@@ -293,7 +293,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.11.6"; // 2026-12-29：連續播放按鈕移到輸入框下方按鈕區、改純圖示
+const APP_VERSION = "v1.11.7"; // 2026-12-29：連續播放圖示改雙三角形 ⏩，與單則重聽 ▶️ 區分
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1213,10 +1213,10 @@ async function startPlayAll(){
       bubble.classList.add("playing");
       if(bubble.scrollIntoView) bubble.scrollIntoView({ behavior:"smooth", block:"center" });
       updatePlayAllUi();
-      setStatus("▶️ 連續播放中：第 " + (i + 1) + " / " + queue.length + " 段（可暫停或停止）");
+      setStatus("⏩ 連續播放中：第 " + (i + 1) + " / " + queue.length + " 段（可暫停或停止）");
       await playAllSegment(queue[i]);
     }
-    if(!playAll.stopped) setStatus("▶️ 連續播放完畢，共 " + queue.length + " 段。");
+    if(!playAll.stopped) setStatus("⏩ 連續播放完畢，共 " + queue.length + " 段。");
     else setStatus("⏹️ 已停止連續播放。");
   }catch(e){
     setStatus("連續播放失敗：" + e.message);
