@@ -241,7 +241,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.10.1"; // 2026-12-28：Android 返回鍵先關彈窗／掛電話，不直接跳上一頁
+const APP_VERSION = "v1.10.2"; // 2026-12-28：修正返回鍵程式與 history() 函式同名衝突
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1279,33 +1279,33 @@ $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
 
 /* ---------- Android 返回鍵：先關彈窗／掛電話，不要直接跳上一頁 ---------- */
 let lastBackAt = 0;
-history.pushState({ roleplayer: true }, "");
+window.history.pushState({ roleplayer: true }, "");
 window.addEventListener("popstate", () => {
   const ageOpen = $("ageOverlay").classList.contains("show");
   const openOverlays = [...document.querySelectorAll(".overlay.show")]
     .filter(el => el.id !== "ageOverlay");
   if(ageOpen){
-    history.pushState({ roleplayer: true }, "");
+    window.history.pushState({ roleplayer: true }, "");
     return;
   }
   if(openOverlays.length > 0){
     openOverlays[openOverlays.length - 1].classList.remove("show");
-    history.pushState({ roleplayer: true }, "");
+    window.history.pushState({ roleplayer: true }, "");
     return;
   }
   if(call){
     endCall();
-    history.pushState({ roleplayer: true }, "");
+    window.history.pushState({ roleplayer: true }, "");
     setStatus("已掛斷通話。");
     return;
   }
   const now = Date.now();
   if(now - lastBackAt < 2000){
-    history.back();
+    window.history.back();
     return;
   }
   lastBackAt = now;
-  history.pushState({ roleplayer: true }, "");
+  window.history.pushState({ roleplayer: true }, "");
   setStatus("再按一次返回鍵離開。");
 });
 
