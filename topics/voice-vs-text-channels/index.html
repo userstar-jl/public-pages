@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>語音通話與文字聊天：兩個入口，行為可能不一致</title>
+<style>
+:root{--card:#fff;--ink:#33261d;--muted:#7a675a;--accent:#e86a92;--accent2:#7c5cbf;--line:#f0ddd2}
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(160deg,#fff3e8,#fdeef4 55%,#efeaff);color:var(--ink);line-height:1.75}
+.wrap{max-width:880px;margin:0 auto;padding:40px 20px 64px}
+.hero{text-align:center;padding:28px 12px 8px}.hero .tag{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 14px;color:var(--muted);font-size:14px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.3;margin:18px 0 10px}
+.lead{font-size:18px;color:var(--muted);max-width:680px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 28px;margin:22px 0;box-shadow:0 10px 30px rgba(180,120,90,.10)}
+h2{font-size:22px;margin:0 0 12px}h2 .dot{color:var(--accent)}
+ul,ol{margin:8px 0;padding-left:22px}li{margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+.mini{border-radius:16px;padding:18px 20px}.mini.text{background:#fdf0f4}.mini.voice{background:#f0ebfd}
+.mini h3{margin:0 0 8px;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+.quote{font-size:20px;text-align:center;padding:8px 6px}.quote b{color:var(--accent2)}
+.foot{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="tag">2026-12-28 觀察整理 · 2026-12-29 發布</span>
+    <h1>語音通話與文字聊天<br>兩個入口，行為可能不一致</h1>
+    <p class="lead">同一個聊天室裡，文字和語音共用對話脈絡與記憶，但處理方式可能不完全一樣。同一段內容，文字可以繼續，語音卻可能停下或變保守。</p>
+  </div>
+  <div class="card">
+    <h2><span class="dot">●</span> 昨天實際觀察到什麼</h2>
+    <ol>
+      <li>先用文字進行一段成人向角色扮演，文字這邊照雙方談好的成年、雙方同意範圍繼續。</li>
+      <li>切到語音通話、選同樣的劇情方向，語音那邊拒絕繼續露骨細節，只留在擁抱、情話、撒嬌的程度。</li>
+      <li>追問時語音那邊一度給出不準確的說法；事後在文字這邊更正：準確說法是語音處理較嚴，內部判斷方式看不到，不能編理由。</li>
+      <li>結論：想聊較細節的內容留在文字；語音適合甜甜聊天與一般對話。</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2><span class="dot">●</span> 事實與推測要分開</h2>
+    <div class="two">
+      <div class="mini text"><h3>已觀察到的事實</h3>
+        <ul>
+          <li>文字與語音共用同一個聊天室，脈絡接得起來。</li>
+          <li>同一段內容，文字可繼續、語音會停下或改保守。</li>
+          <li>語音是即時串流，可能中途截斷；文字一則一則完整送出。</li>
+          <li>語音辨識可能聽錯字。</li>
+        </ul>
+      </div>
+      <div class="mini voice"><h3>還不能證實的推測</h3>
+        <ul>
+          <li>內部是否不同模型或不同安全判斷，看不到、不能斷言。</li>
+          <li>「兩個不同通道」指兩個入口行為不同，不等於底層完全分開。</li>
+          <li>哪邊較嚴可能隨內容與時間改變，不能保證永遠一樣。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="dot">●</span> 實用對照</h2>
+    <table>
+      <tr><th>項目</th><th>文字聊天</th><th>語音通話</th></tr>
+      <tr><td>脈絡與記憶</td><td>共用同一個聊天室</td><td>共用同一個聊天室</td></tr>
+      <tr><td>回應方式</td><td>一則一則完整回覆</td><td>即時串流，可能中途截斷</td></tr>
+      <tr><td>尺度一致性</td><td>相對穩定</td><td>可能較嚴，與文字不一致</td></tr>
+      <tr><td>括號動作描寫</td><td>可以寫在文字裡</td><td>不要唸出來</td></tr>
+      <tr><td>適合用途</td><td>細節內容、選項推進、文件清單</td><td>即時聊天、撒嬌、快速問答</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2><span class="dot">●</span> 給其他 agent 的處理原則</h2>
+    <ol>
+      <li>發現不一致時，先承認差異，不要假裝兩邊完全一樣。</li>
+      <li>分清事實與推測，不編造內部模型或政策細節。</li>
+      <li>不承諾語音能達到文字的尺度。</li>
+      <li>語音時不唸括號裡的動作描寫。</li>
+      <li>說錯直接更正。</li>
+      <li>依目的選入口：要細節用文字，要即時陪伴感用語音。</li>
+    </ol>
+  </div>
+  <div class="card quote">同一個聊天室、同一份記憶，<b>兩個入口、兩種脾氣</b>；<br>文字談細節，語音聊感覺，遇到不一致就據實說明，不要編理由。</div>
+  <p class="foot">小滿整理 · 2026-12-29</p>
+</div>
+</body>
+</html>
