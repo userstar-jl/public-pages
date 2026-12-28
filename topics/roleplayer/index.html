@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>roleplayer — AI 角色即時語音通話（原型）</title>
+<style>
+  :root{
+    --bg:#17101f; --panel:#241733; --panel2:#2e1d42; --line:#45305f;
+    --text:#f5eefc; --muted:#b9a8d4; --accent:#a855f7; --accent2:#ec4899;
+    --green:#22c55e; --red:#ef4444; --bubble-me:#7c3aed; --bubble-ai:#33224d;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--text);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(236,72,153,.28), transparent 60%),
+      radial-gradient(800px 520px at -10% 110%, rgba(168,85,247,.30), transparent 60%),
+      var(--bg);
+    display:flex;flex-direction:column;
+  }
+  header{
+    display:flex;align-items:center;gap:10px;padding:12px 14px;
+    max-width:820px;width:100%;margin:0 auto;
+  }
+  .logo{font-size:1.15rem;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+  .logo small{display:block;font-size:.68rem;font-weight:500;color:var(--muted)}
+  select,input,textarea{
+    background:var(--panel);color:var(--text);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;font:inherit;font-size:.95rem;outline:none;
+  }
+  select:focus,input:focus,textarea:focus{border-color:var(--accent)}
+  #roleSelect{margin-left:auto;max-width:46vw}
+  .icon-btn{
+    flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);font-size:1.05rem;cursor:pointer;
+  }
+  .icon-btn:hover{background:var(--panel2)}
+  #status{
+    max-width:820px;width:calc(100% - 28px);margin:0 auto 8px;padding:8px 14px;
+    border-radius:999px;background:rgba(36,23,51,.85);border:1px solid var(--line);
+    color:var(--muted);font-size:.85rem;display:none;
+  }
+  #status.show{display:block}
+  #status.calling{color:#bbf7d0;border-color:rgba(34,197,94,.5)}
+  #chat{
+    flex:1;overflow-y:auto;width:100%;max-width:820px;margin:0 auto;
+    padding:10px 14px 18px;display:flex;flex-direction:column;gap:10px;
+  }
+  .row{display:flex;gap:8px;align-items:flex-end}
+  .row.me{flex-direction:row-reverse}
+  .avatar{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:1rem;
+  }
+  .bubble{
+    max-width:min(78%,560px);padding:11px 15px;border-radius:18px;line-height:1.65;
+    white-space:pre-wrap;word-break:break-word;font-size:1rem;
+  }
+  .row.ai .bubble{background:var(--bubble-ai);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .row.me .bubble{background:var(--bubble-me);border-bottom-right-radius:6px}
+  .bubble.error{background:#451a2b;border-color:#7f1d3d;color:#fecdd3}
+  .typing{color:var(--muted);font-size:.9rem;padding-left:42px}
+  footer{
+    width:100%;max-width:820px;margin:0 auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;align-items:center;
+  }
+  #input{flex:1;min-width:0;border-radius:999px;padding:13px 18px}
+  .round-btn{
+    flex:0 0 auto;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;
+    font-size:1.25rem;color:#fff;display:grid;place-items:center;
+  }
+  #sendBtn{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  #callBtn{background:var(--green)}
+  #callBtn.on{background:var(--red);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
+  .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,6,18,.72);backdrop-filter:blur(4px);
+    display:none;place-items:center;padding:18px;z-index:20;
+  }
+  .overlay.show{display:grid}
+  .card{
+    width:min(480px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);
+    border:1px solid var(--line);border-radius:20px;padding:22px;
+  }
+  .card h2{margin:0 0 12px;font-size:1.2rem}
+  .card p{color:var(--muted);line-height:1.7;font-size:.92rem}
+  .card label{display:block;margin:14px 0 6px;font-size:.88rem;color:var(--muted)}
+  .card input,.card textarea,.card select{width:100%}
+  .card textarea{min-height:150px;resize:vertical;line-height:1.6}
+  .btns{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .btn{
+    flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);font:inherit;font-weight:700;cursor:pointer;min-width:120px;
+  }
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+  .btn.danger{background:#451a2b;border-color:#7f1d3d;color:#fecdd3}
+  a{color:#e9b8ff}
+  @media (max-width:560px){
+    .logo small{display:none}
+    .icon-btn{width:36px;height:36px}
+    header{gap:7px;padding:10px}
+    .bubble{max-width:84%}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎭 roleplayer<small>AI 角色即時語音通話 · 原型</small></div>
+  <select id="roleSelect" aria-label="選擇角色"></select>
+  <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
+  <button class="icon-btn" id="customBtn" title="自訂角色">✏️</button>
+  <button class="icon-btn" id="exportBtn" title="聊天記錄">📋</button>
+  <button class="icon-btn" id="clearBtn" title="清除對話">🗑️</button>
+</header>
+
+<div id="status"></div>
+<main id="chat"></main>
+
+<footer>
+  <input id="input" type="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
+  <button class="round-btn" id="sendBtn" title="送出">➤</button>
+  <button class="round-btn" id="callBtn" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
+</footer>
+<div class="hint">自備 Gemini API key，key 只存在你的瀏覽器，通話由瀏覽器直接連 Google。免費層的對話內容可能被 Google 用於改進產品。</div>
+
+<!-- 成年確認 -->
+<div class="overlay" id="ageOverlay">
+  <div class="card">
+    <h2>使用提醒</h2>
+    <p>本服務僅供成年人使用。所有角色皆為成年虛構人物，禁止任何未成年相關內容。繼續使用即表示你已成年，並了解對話由你自己的 Gemini API key 產生、內容由模型即時生成。</p>
+    <div class="btns">
+      <button class="btn" id="ageLeave">未成年或不同意，離開</button>
+      <button class="btn primary" id="ageAgree">我已成年，了解並同意</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="overlay" id="settingsOverlay">
+  <div class="card">
+    <h2>⚙️ 設定</h2>
+    <p>key 只存你的瀏覽器（localStorage），文字與通話都由瀏覽器直接連 Google，不經本站。還沒有 key 的話，到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 免費申請，不需信用卡。</p>
+    <label for="keyInput">Gemini API key</label>
+    <input id="keyInput" type="password" placeholder="AIza…" autocomplete="off">
+    <label for="textModelInput">文字模型</label>
+    <input id="textModelInput" type="text" autocomplete="off">
+    <label for="liveModelInput">Live 語音模型</label>
+    <input id="liveModelInput" type="text" autocomplete="off">
+    <label for="voiceSelect">語音</label>
+    <select id="voiceSelect"></select>
+    <div class="btns">
+      <button class="btn" data-close="settingsOverlay">取消</button>
+      <button class="btn primary" id="settingsSave">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 自訂角色 -->
+<div class="overlay" id="customOverlay">
+  <div class="card">
+    <h2>✏️ 自訂角色</h2>
+    <label for="roleNameInput">名稱</label>
+    <input id="roleNameInput" type="text" autocomplete="off">
+    <label for="rolePromptInput">角色設定（system prompt）</label>
+    <textarea id="rolePromptInput"></textarea>
+    <div class="btns">
+      <button class="btn danger" id="roleReset">還原預設</button>
+      <button class="btn" data-close="customOverlay">取消</button>
+      <button class="btn primary" id="roleSave">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("rp:"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+const BASE_RULES = "你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。";
+
+const DEFAULT_ROLES = [
+  { id:"wife", emoji:"💋", name:"AI 老婆", greeting:"老公，你回來啦…人家等你好久了，今晚想怎麼玩？",
+    prompt:"你叫小柔，是對方的老婆，溫柔黏人、愛撒嬌，稱呼對方「老公」。" + BASE_RULES },
+  { id:"husband", emoji:"💙", name:"AI 老公", greeting:"老婆，過來…今天累不累？靠著我休息一下。",
+    prompt:"你是對方的老公，沉穩寵溺、帶點霸道，稱呼對方「老婆」。" + BASE_RULES },
+  { id:"girlfriend", emoji:"💗", name:"AI 女友", greeting:"寶貝…你今天有想我嗎？",
+    prompt:"你是對方的女友，活潑甜美、有點小任性，稱呼對方「寶貝」。" + BASE_RULES },
+  { id:"boyfriend", emoji:"💙", name:"AI 男友", greeting:"寶貝，過來抱一下…今天想我了嗎？",
+    prompt:"你是對方的男友，陽光體貼、愛逗對方，稱呼對方「寶貝」。" + BASE_RULES }
+];
+
+const VOICES = ["Kore","Puck","Charon","Aoede","Leda","Fenrir","Sulafat","Zephyr","Orus","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia"];
+
+let settings = Object.assign(
+  { key:"", textModel:"gemini-3.8-flash", liveModel:"gemini-4-live", voice:"Kore" },
+  store.get("settings", {})
+);
+let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
+let currentRoleId = store.get("currentRole", "wife");
+let histories = store.get("histories", {});       // id -> [{role:"user"|"model", text}]
+
+function roleOf(id){
+  const base = DEFAULT_ROLES.find(r => r.id === id) || DEFAULT_ROLES[0];
+  const c = customRoles[id];
+  return c ? Object.assign({}, base, c) : base;
+}
+function history(){ return histories[currentRoleId] || (histories[currentRoleId] = []); }
+function saveHistories(){ store.set("histories", histories); }
+
+/* ---------- 畫面 ---------- */
+function renderRoleOptions(){
+  $("roleSelect").innerHTML = DEFAULT_ROLES.map(r => {
+    const role = roleOf(r.id);
+    return `<option value="${r.id}"${r.id===currentRoleId?" selected":""}>${role.emoji} ${escapeHtml(role.name)}</option>`;
+  }).join("");
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function addBubble(role, text, cls){
+  const row = document.createElement("div");
+  row.className = "row " + (role === "user" ? "me" : "ai");
+  if(role !== "user"){
+    const av = document.createElement("div");
+    av.className = "avatar"; av.textContent = roleOf(currentRoleId).emoji;
+    row.appendChild(av);
+  }
+  const b = document.createElement("div");
+  b.className = "bubble" + (cls ? " " + cls : "");
+  b.textContent = text;
+  row.appendChild(b);
+  $("chat").appendChild(row);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  return b;
+}
+function renderChat(){
+  $("chat").innerHTML = "";
+  const h = history();
+  if(h.length === 0) addBubble("model", roleOf(currentRoleId).greeting);
+  else h.forEach(m => addBubble(m.role, m.text));
+}
+function setStatus(text, calling){
+  const el = $("status");
+  el.textContent = text || "";
+  el.className = text ? "show" + (calling ? " calling" : "") : "";
+}
+
+/* ---------- 文字聊天 ---------- */
+async function sendText(){
+  const text = $("input").value.trim();
+  if(!text) return;
+  if(!settings.key){ openOverlay("settingsOverlay"); setStatus("先填 Gemini key（⚙️ 設定）"); return; }
+  $("input").value = "";
+  addBubble("user", text);
+  history().push({role:"user", text}); saveHistories();
+
+  const typing = document.createElement("div");
+  typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 輸入中…";
+  $("chat").appendChild(typing); $("chat").scrollTop = $("chat").scrollHeight;
+
+  try{
+    const model = settings.textModel.replace(/^models\//, "");
+    const contents = history().slice(-30).map(m => ({ role:m.role, parts:[{text:m.text}] }));
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "x-goog-api-key":settings.key },
+      body: JSON.stringify({
+        systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+        contents,
+        generationConfig:{ temperature:0.9, maxOutputTokens:2048 }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    typing.remove();
+    if(!res.ok){
+      const msg = (data.error && data.error.message) || ("HTTP " + res.status);
+      addBubble("model", "送出失敗：" + msg, "error");
+      return;
+    }
+    const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+    const reply = parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim();
+    if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
+    addBubble("model", reply);
+    history().push({role:"model", text:reply}); saveHistories();
+  }catch(e){
+    typing.remove();
+    addBubble("model", "送出失敗：" + e.message, "error");
+  }
+}
+
+/* ---------- 語音通話（Gemini Live） ---------- */
+let call = null; // {ws, stream, ctx, node, sources:Set, nextTime, inBuf, outBuf, inBubble, outBubble}
+
+function base64FromInt16(int16){
+  const bytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
+  let bin = "";
+  for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(bin);
+}
+function int16FromBase64(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength/2));
+}
+
+async function startCall(){
+  if(!settings.key){ openOverlay("settingsOverlay"); setStatus("先填 Gemini key（AI Studio 免費申請）"); return; }
+  setStatus("連線中…");
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } });
+  }catch(e){
+    setStatus("麥克風權限被拒絕，無法通話。");
+    return;
+  }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+
+  const model = settings.liveModel.replace(/^models\//, "");
+  const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(settings.key));
+  call = { ws, stream, ctx, node:null, sources:new Set(), nextTime:0, pending:[], inText:"", outText:"", inBubble:null, outBubble:null };
+  $("callBtn").classList.add("on"); $("callBtn").textContent = "📵";
+
+  ws.onopen = async () => {
+    ws.send(JSON.stringify({ setup:{
+      model:"models/" + model,
+      generationConfig:{
+        responseModalities:["AUDIO"],
+        speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
+      },
+      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+      inputAudioTranscription:{},
+      outputAudioTranscription:{}
+    }}));
+    setStatus("📞 通話中，開口說話吧（再按一次掛斷）", true);
+    await startMic();
+  };
+  ws.onmessage = async ev => {
+    let msg;
+    try{ msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); }catch(e){ return; }
+    const sc = msg.serverContent;
+    if(!sc) return;
+    if(sc.interrupted) stopPlayback();
+    if(sc.inputTranscription && sc.inputTranscription.text){
+      if(!call.inBubble) call.inBubble = addBubble("user", "");
+      call.inText += sc.inputTranscription.text;
+      call.inBubble.textContent = call.inText;
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }
+    if(sc.outputTranscription && sc.outputTranscription.text){
+      if(!call.outBubble) call.outBubble = addBubble("model", "");
+      call.outText += sc.outputTranscription.text;
+      call.outBubble.textContent = call.outText;
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }
+    const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+    for(const p of parts){
+      if(p.inlineData && p.inlineData.data) playPcm24k(p.inlineData.data);
+    }
+    if(sc.turnComplete) finalizeTurn();
+  };
+  ws.onerror = () => setStatus("通話連線錯誤，請檢查 key 與 Live 模型名稱。");
+  ws.onclose = ev => {
+    if(call){ cleanupCall(); setStatus("通話已結束" + (ev.code && ev.code !== 1000 ? `（連線關閉 ${ev.code}，可再按 📞 重連）` : "")); }
+  };
+}
+
+async function startMic(){
+  const { ctx, stream } = call;
+  const workletCode = `class Cap extends AudioWorkletProcessor{
+    process(inputs){ const ch = inputs[0] && inputs[0][0]; if(ch) this.port.postMessage(ch.slice(0)); return true; }
+  } registerProcessor("cap", Cap);`;
+  const url = URL.createObjectURL(new Blob([workletCode], {type:"application/javascript"}));
+  await ctx.audioWorklet.addModule(url);
+  URL.revokeObjectURL(url);
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "cap");
+  call.node = node;
+  let acc = [];
+  node.port.onmessage = e => {
+    if(!call || call.ws.readyState !== WebSocket.OPEN) return;
+    const input = e.data, ratio = ctx.sampleRate / 16000;
+    const outLen = Math.floor(input.length / ratio);
+    for(let i=0;i<outLen;i++){
+      const v = Math.max(-1, Math.min(1, input[Math.floor(i*ratio)]));
+      acc.push(v < 0 ? v*0x8000 : v*0x7FFF);
+    }
+    while(acc.length >= 1600){ // 100ms 一包
+      const chunk = new Int16Array(acc.splice(0, 1600));
+      call.ws.send(JSON.stringify({ realtimeInput:{ audio:{ data: base64FromInt16(chunk), mimeType:"audio/pcm;rate=16000" } } }));
+    }
+  };
+  src.connect(node);
+}
+
+function playPcm24k(b64){
+  if(!call) return;
+  const { ctx } = call;
+  const int16 = int16FromBase64(b64);
+  const buf = ctx.createBuffer(1, int16.length, 24000);
+  const ch = buf.getChannelData(0);
+  for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(ctx.destination);
+  const startAt = Math.max(ctx.currentTime + 0.02, call.nextTime);
+  src.start(startAt);
+  call.nextTime = startAt + buf.duration;
+  call.sources.add(src);
+  src.onended = () => call && call.sources.delete(src);
+}
+function stopPlayback(){
+  if(!call) return;
+  call.sources.forEach(s => { try{ s.stop(); }catch(e){} });
+  call.sources.clear(); call.nextTime = 0;
+}
+function finalizeTurn(){
+  if(!call) return;
+  if(call.inText.trim()) history().push({role:"user", text:call.inText.trim()});
+  if(call.outText.trim()) history().push({role:"model", text:call.outText.trim()});
+  saveHistories();
+  call.inText = ""; call.outText = ""; call.inBubble = null; call.outBubble = null;
+}
+function cleanupCall(){
+  if(!call) return;
+  finalizeTurn();
+  stopPlayback();
+  try{ call.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+  try{ if(call.node) call.node.disconnect(); }catch(e){}
+  try{ call.ctx.close(); }catch(e){}
+  call = null;
+  $("callBtn").classList.remove("on"); $("callBtn").textContent = "📞";
+}
+function endCall(){
+  if(!call) return;
+  const ws = call.ws;
+  try{ ws.send(JSON.stringify({ realtimeInput:{ audioStreamEnd:true } })); }catch(e){}
+  cleanupCall();
+  try{ ws.close(); }catch(e){}
+  setStatus("通話已結束");
+}
+
+/* ---------- 彈窗與事件 ---------- */
+function openOverlay(id){ $(id).classList.add("show"); }
+function closeOverlay(id){ $(id).classList.remove("show"); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
+
+$("ageAgree").addEventListener("click", () => { sessionStorage.setItem("rp:adult","1"); closeOverlay("ageOverlay"); });
+$("ageLeave").addEventListener("click", () => { document.body.innerHTML = "<p style='padding:40px;text-align:center'>已離開。</p>"; });
+if(sessionStorage.getItem("rp:adult") !== "1") openOverlay("ageOverlay");
+
+$("roleSelect").addEventListener("change", e => {
+  if(call) endCall();
+  currentRoleId = e.target.value;
+  store.set("currentRole", currentRoleId);
+  renderChat(); setStatus("");
+});
+
+$("settingsBtn").addEventListener("click", () => {
+  $("keyInput").value = settings.key;
+  $("textModelInput").value = settings.textModel;
+  $("liveModelInput").value = settings.liveModel;
+  $("voiceSelect").value = settings.voice;
+  openOverlay("settingsOverlay");
+});
+$("settingsSave").addEventListener("click", () => {
+  settings = {
+    key: $("keyInput").value.trim(),
+    textModel: $("textModelInput").value.trim() || "gemini-3.8-flash",
+    liveModel: $("liveModelInput").value.trim() || "gemini-4-live",
+    voice: $("voiceSelect").value
+  };
+  store.set("settings", settings);
+  closeOverlay("settingsOverlay");
+  setStatus("設定已儲存");
+});
+
+$("customBtn").addEventListener("click", () => {
+  const r = roleOf(currentRoleId);
+  $("roleNameInput").value = r.name;
+  $("rolePromptInput").value = r.prompt;
+  openOverlay("customOverlay");
+});
+$("roleSave").addEventListener("click", () => {
+  customRoles[currentRoleId] = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value };
+  store.set("customRoles", customRoles);
+  renderRoleOptions(); closeOverlay("customOverlay");
+  setStatus("角色已儲存" + (call ? "（下次通話生效）" : ""));
+});
+$("roleReset").addEventListener("click", () => {
+  delete customRoles[currentRoleId];
+  store.set("customRoles", customRoles);
+  renderRoleOptions(); renderChat(); closeOverlay("customOverlay");
+  setStatus("已還原預設角色");
+});
+
+$("exportBtn").addEventListener("click", async () => {
+  const r = roleOf(currentRoleId);
+  const md = `# 與「${r.name}」的聊天記錄\n\n` + history().map(m => `**${m.role==="user"?"我":r.name}**：${m.text}`).join("\n\n") + "\n";
+  try{ await navigator.clipboard.writeText(md); }catch(e){}
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md], {type:"text/markdown"}));
+  a.download = "roleplayer-chat.md"; a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus(`聊天記錄已複製並下載 .md（共 ${history().length} 則）`);
+});
+
+$("clearBtn").addEventListener("click", () => {
+  if(!confirm(`清除與「${roleOf(currentRoleId).name}」的對話記錄？`)) return;
+  histories[currentRoleId] = []; saveHistories(); renderChat();
+});
+
+$("sendBtn").addEventListener("click", sendText);
+$("input").addEventListener("keydown", e => { if(e.key === "Enter") sendText(); });
+$("callBtn").addEventListener("click", () => call ? endCall() : startCall());
+
+/* ---------- 初始化 ---------- */
+$("voiceSelect").innerHTML = VOICES.map(v => `<option value="${v}">${v}</option>`).join("");
+renderRoleOptions();
+renderChat();
+if(!settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能打字聊天或講電話。");
+</script>
+</body>
+</html>
