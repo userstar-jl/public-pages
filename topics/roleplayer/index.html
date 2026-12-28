@@ -212,7 +212,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.7.0"; // 2026-12-28：音訊存 IndexedDB，重新整理免費重聽，可清除
+const APP_VERSION = "v1.7.1"; // 2026-12-28：音訊解鎖與 Fish 合成狀態提示，方便診斷沒聲音
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -695,10 +695,19 @@ function convertStageDirections(text){
   return tagged.replace(/(\[(?:whisper|laugh|sigh|crying|pause)\])(\s*\1)+/g, "$1").replace(/\s+/g, " ").trim();
 }
 let ttsCtx = null;
+function unlockAudio(){
+  try{
+    if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(ttsCtx.state === "suspended") ttsCtx.resume();
+  }catch(e){}
+}
 async function speakFish(taggedText){
   if(!settings.fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入");
-  const voiceId = roleOf(currentRoleId).fishVoiceId || settings.fishVoiceId;
+  let voiceId = (roleOf(currentRoleId).fishVoiceId || settings.fishVoiceId || "").trim();
+  const urlMatch = voiceId.match(/\/m\/([A-Za-z0-9_-]+)/);
+  if(urlMatch) voiceId = urlMatch[1];
   if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請在 ✏️ 自訂角色或 ⚙️ 設定填入");
+  setStatus("🐟 Fish 合成中…");
   const res = await fetch("https://api.fish.audio/v1/tts", {
     method:"POST",
     signal: AbortSignal.timeout(60000),
@@ -712,15 +721,18 @@ async function speakFish(taggedText){
   if(!res.ok){
     const detail = await res.text().catch(() => "");
     let message = "HTTP " + res.status;
-    try{ const parsed = JSON.parse(detail); message = parsed.message || parsed.error || message; }catch(e){ if(detail) message += " " + detail.slice(0,120); }
+    try{ const parsed = JSON.parse(detail); message = (parsed.message || parsed.error || message) + "（HTTP " + res.status + "）"; }catch(e){ if(detail) message += " " + detail.slice(0,120); }
     throw new Error("Fish 合成失敗：" + message);
   }
   const bytes = await res.arrayBuffer();
   if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
   await ttsCtx.resume();
   const buf = await ttsCtx.decodeAudioData(bytes.slice(0));
+  if(ttsCtx.state === "suspended") await ttsCtx.resume();
+  if(ttsCtx.state !== "running") throw new Error("Fish 音訊已合成，但瀏覽器擋住播放，請再按一次重聽");
   const src = ttsCtx.createBufferSource();
   src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  setStatus("🐟 Fish 播放中");
   return { buf, blob: new Blob([bytes], { type:"audio/mpeg" }) };
 }
 async function speakText(cleanText){
@@ -848,6 +860,7 @@ async function sendVoiceReply(text){
 }
 
 $("voiceReplyBtn").addEventListener("click", () => {
+  unlockAudio();
   settings.voiceReply = !settings.voiceReply;
   store.set("settings", settings);
   updateVoiceReplyBtn();
@@ -1034,8 +1047,8 @@ $("diceBtn").addEventListener("click", () => {
   $("input").value = line;
   $("input").focus();
 });
-$("sendBtn").addEventListener("click", () => sendText());
-$("input").addEventListener("keydown", e => { if(e.key === "Enter") sendText(); });
+$("sendBtn").addEventListener("click", () => { unlockAudio(); sendText(); });
+$("input").addEventListener("keydown", e => { if(e.key === "Enter"){ unlockAudio(); sendText(); } });
 $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
 
 /* ---------- 初始化 ---------- */
