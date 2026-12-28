@@ -200,18 +200,6 @@
 </main>
 <div class="hint">自備 Gemini／Fish API key，key 只存在你的瀏覽器，合成由瀏覽器直接連供應商。設定與 roleplayer 對話頁共用。</div>
 
-<!-- 成年確認 -->
-<div class="overlay" id="ageOverlay">
-  <div class="card">
-    <h2>使用提醒</h2>
-    <p>本服務僅供成年人使用。繼續使用即表示你已成年，並了解語音由你自己的 API key 合成。</p>
-    <div class="btns">
-      <button class="btn" id="ageLeave">未成年或不同意，離開</button>
-      <button class="btn primary" id="ageAgree">我已成年，了解並同意</button>
-    </div>
-  </div>
-</div>
-
 <!-- 設定 -->
 <div class="overlay" id="settingsOverlay">
   <div class="card">
@@ -271,7 +259,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.0.3"; // 2026-12-29：語音輸入改為輸入框內右下角小麥克風圖示
+const APP_VERSION = "v1.0.4"; // 2026-12-29：移除成年確認關卡，開頁直接進主畫面
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -782,10 +770,6 @@ function openOverlay(id){ $(id).classList.add("show"); }
 function closeOverlay(id){ $(id).classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
 
-$("ageAgree").addEventListener("click", () => { sessionStorage.setItem("rp:adult","1"); closeOverlay("ageOverlay"); });
-$("ageLeave").addEventListener("click", () => { document.body.innerHTML = "<p style='padding:40px;text-align:center'>已離開。</p>"; });
-if(sessionStorage.getItem("rp:adult") !== "1") openOverlay("ageOverlay");
-
 $("settingsBtn").addEventListener("click", () => {
   $("keyInput").value = settings.key;
   $("textModelInput").value = settings.textModel;
@@ -900,10 +884,8 @@ $("settingsSave").addEventListener("click", () => {
 let lastBackAt = 0;
 try{ window.history.pushState({ voiceStudio: true }, ""); }catch(e){}
 window.addEventListener("popstate", () => {
-  const ageOpen = $("ageOverlay").classList.contains("show");
-  const openOverlays = [...document.querySelectorAll(".overlay.show")]
-    .filter(el => el.id !== "ageOverlay");
-  if(ageOpen || openOverlays.length > 0){
+  const openOverlays = [...document.querySelectorAll(".overlay.show")];
+  if(openOverlays.length > 0){
     if(openOverlays.length > 0) openOverlays[openOverlays.length - 1].classList.remove("show");
     try{ window.history.pushState({ voiceStudio: true }, ""); }catch(e){}
     return;
