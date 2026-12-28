@@ -201,7 +201,16 @@ const DEFAULT_ROLES = [
     prompt:"你是對方的男友，陽光體貼、愛逗對方，稱呼對方「寶貝」。" + BASE_RULES }
 ];
 
-const VOICES = ["Kore","Puck","Charon","Aoede","Leda","Fenrir","Sulafat","Zephyr","Orus","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia"];
+const VOICES = [
+  ["Aoede","女聲，輕快"],["Kore","女聲，堅定"],["Leda","女聲，年輕"],["Zephyr","女聲，明亮"],
+  ["Autonoe","女聲，明亮"],["Callirrhoe","女聲，隨和"],["Despina","女聲，柔和"],["Erinome","女聲，清晰"],
+  ["Gacrux","女聲，成熟"],["Laomedeia","女聲，活潑"],["Pulcherrima","女聲，果斷"],["Sadachbia","女聲，活潑"],
+  ["Sulafat","女聲，溫暖"],["Vindemiatrix","女聲，溫柔"],["Achernar","女聲，柔軟"],["Sadaltager","女聲，博學"],
+  ["Puck","男聲，活潑"],["Charon","男聲，沉穩"],["Fenrir","男聲，熱情"],["Orus","男聲，堅定"],
+  ["Enceladus","男聲，氣聲"],["Iapetus","男聲，清晰"],["Umbriel","男聲，隨和"],["Algieba","男聲，柔滑"],
+  ["Algenib","男聲，沙啞"],["Rasalgethi","男聲，博學"],["Alnilam","男聲，堅定"],["Schedar","男聲，平穩"],
+  ["Achird","男聲，友善"],["Zubenelgenubi","男聲，隨性"]
+];
 
 let settings = Object.assign(
   { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", voice:"Kore", voiceReply:false },
@@ -658,7 +667,7 @@ $("input").addEventListener("keydown", e => { if(e.key === "Enter") sendText(); 
 $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
 
 /* ---------- 初始化 ---------- */
-$("voiceSelect").innerHTML = VOICES.map(v => `<option value="${v}">${v}</option>`).join("");
+$("voiceSelect").innerHTML = VOICES.map(([v,label]) => `<option value="${v}">${v}（${label}）</option>`).join("");
 renderRoleOptions();
 renderChat();
 updateVoiceReplyBtn();
