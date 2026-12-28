@@ -151,7 +151,7 @@
 <div id="providerBadge" style="text-align:center;font-size:.8rem;color:var(--muted);padding:4px 10px 0"></div>
 <footer>
   <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（可修改再送出）">🎲</button>
-  <input id="input" type="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
+  <input id="input" type="text" inputmode="text" enterkeyhint="send" lang="zh-Hant" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off" autocapitalize="sentences">
   <button class="round-btn" id="voiceReplyBtn" title="語音回覆：你打字，她用聲音回（開／關）">🔇</button>
   <button class="round-btn" id="sendBtn" title="送出">➤</button>
   <button class="round-btn" id="callBtn" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
@@ -245,7 +245,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.10.3"; // 2026-12-28：錯誤顯示在畫面上，返回鍵 pushState 加保護
+const APP_VERSION = "v1.10.4"; // 2026-12-28：輸入框明確指定文字鍵盤
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
