@@ -241,7 +241,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.10.0"; // 2026-12-28：RWD 調校（手機版面）
+const APP_VERSION = "v1.10.1"; // 2026-12-28：Android 返回鍵先關彈窗／掛電話，不直接跳上一頁
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1276,6 +1276,38 @@ $("diceBtn").addEventListener("click", () => {
 $("sendBtn").addEventListener("click", () => { unlockAudio(); sendText(); });
 $("input").addEventListener("keydown", e => { if(e.key === "Enter"){ unlockAudio(); sendText(); } });
 $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
+
+/* ---------- Android 返回鍵：先關彈窗／掛電話，不要直接跳上一頁 ---------- */
+let lastBackAt = 0;
+history.pushState({ roleplayer: true }, "");
+window.addEventListener("popstate", () => {
+  const ageOpen = $("ageOverlay").classList.contains("show");
+  const openOverlays = [...document.querySelectorAll(".overlay.show")]
+    .filter(el => el.id !== "ageOverlay");
+  if(ageOpen){
+    history.pushState({ roleplayer: true }, "");
+    return;
+  }
+  if(openOverlays.length > 0){
+    openOverlays[openOverlays.length - 1].classList.remove("show");
+    history.pushState({ roleplayer: true }, "");
+    return;
+  }
+  if(call){
+    endCall();
+    history.pushState({ roleplayer: true }, "");
+    setStatus("已掛斷通話。");
+    return;
+  }
+  const now = Date.now();
+  if(now - lastBackAt < 2000){
+    history.back();
+    return;
+  }
+  lastBackAt = now;
+  history.pushState({ roleplayer: true }, "");
+  setStatus("再按一次返回鍵離開。");
+});
 
 /* ---------- 初始化 ---------- */
 $("voiceSelect").innerHTML = VOICES.map(([v,label]) => `<option value="${v}">${v}（${label}）</option>`).join("");
