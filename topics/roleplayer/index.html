@@ -178,6 +178,12 @@
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
+    <label>設定備份（含自訂角色與版本紀錄，不含聊天記錄與音訊）</label>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportSettingsBtn">匯出設定（JSON）</button>
+      <button class="btn" id="importSettingsBtn">匯入設定（JSON）</button>
+      <input type="file" id="importSettingsFile" accept="application/json,.json" style="display:none">
+    </div>
     <label>已存音訊（重聽用，存在這台瀏覽器）</label>
     <p id="audioStorageInfo" style="margin:0">計算中…</p>
     <div class="btns" style="margin-top:8px">
@@ -213,7 +219,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.8.0"; // 2026-12-28：聲音匯出（單則下載＋全部 ZIP）
+const APP_VERSION = "v1.9.0"; // 2026-12-28：設定匯出／匯入（含自訂角色）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1001,6 +1007,52 @@ $("settingsBtn").addEventListener("click", () => {
   $("voiceSelect").value = settings.voice;
   refreshAudioStorageInfo();
   openOverlay("settingsOverlay");
+});
+$("exportSettingsBtn").addEventListener("click", () => {
+  const includeKeys = confirm("匯出的設定檔要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
+  const exportedSettings = { ...settings };
+  if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
+  const payload = {
+    app: "roleplayer-settings",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    includesKeys: includeKeys,
+    settings: exportedSettings,
+    customRoles,
+    roleVersions,
+    currentRole: currentRoleId
+  };
+  downloadBlob(
+    new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" }),
+    "roleplayer-settings-" + new Date().toISOString().slice(0, 10) + ".json"
+  );
+  setStatus("已匯出設定" + (includeKeys ? "（含 API key，請妥善保管這個檔案）" : "（不含 API key）") + "。");
+});
+$("importSettingsBtn").addEventListener("click", () => $("importSettingsFile").click());
+$("importSettingsFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  try{
+    const payload = JSON.parse(await file.text());
+    if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是 roleplayer 的設定檔");
+    if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
+    settings = { ...settings, ...payload.settings };
+    if(payload.customRoles && typeof payload.customRoles === "object") customRoles = payload.customRoles;
+    if(payload.roleVersions && typeof payload.roleVersions === "object") roleVersions = payload.roleVersions;
+    if(payload.currentRole && DEFAULT_ROLES.some(r => r.id === payload.currentRole)) currentRoleId = payload.currentRole;
+    store.set("settings", settings);
+    store.set("customRoles", customRoles);
+    store.set("roleVersions", roleVersions);
+    store.set("currentRole", currentRoleId);
+    renderRoleOptions();
+    renderChat();
+    updateVoiceReplyBtn();
+    closeOverlay("settingsOverlay");
+    setStatus("設定匯入完成" + (payload.includesKeys ? "" : "（此檔不含 API key，請到 ⚙️ 設定補填）") + "。");
+  }catch(err){
+    setStatus("匯入失敗：" + err.message);
+  }
 });
 $("exportAudioBtn").addEventListener("click", async () => {
   const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
