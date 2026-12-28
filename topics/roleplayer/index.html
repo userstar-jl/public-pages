@@ -76,6 +76,8 @@
   #sendBtn{background:linear-gradient(135deg,var(--accent),var(--accent2))}
   #callBtn{background:var(--green)}
   #callBtn.on{background:var(--red);animation:pulse 1.4s infinite}
+  #voiceReplyBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem;opacity:.65}
+  #voiceReplyBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
@@ -124,6 +126,7 @@
 
 <footer>
   <input id="input" type="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
+  <button class="round-btn" id="voiceReplyBtn" title="語音回覆：你打字，她用聲音回（開／關）">🔇</button>
   <button class="round-btn" id="sendBtn" title="送出">➤</button>
   <button class="round-btn" id="callBtn" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
 </footer>
@@ -201,7 +204,7 @@ const DEFAULT_ROLES = [
 const VOICES = ["Kore","Puck","Charon","Aoede","Leda","Fenrir","Sulafat","Zephyr","Orus","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia"];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", voice:"Kore" },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", voice:"Kore", voiceReply:false },
   store.get("settings", {})
 );
 let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
@@ -254,13 +257,16 @@ function setStatus(text, calling){
 }
 
 /* ---------- 文字聊天 ---------- */
-async function sendText(){
-  const text = $("input").value.trim();
+async function sendText(resendText){
+  const text = resendText || $("input").value.trim();
   if(!text) return;
   if(!settings.key){ openOverlay("settingsOverlay"); setStatus("先填 Gemini key（⚙️ 設定）"); return; }
-  $("input").value = "";
-  addBubble("user", text);
-  history().push({role:"user", text}); saveHistories();
+  if(!resendText){
+    $("input").value = "";
+    addBubble("user", text);
+    history().push({role:"user", text}); saveHistories();
+    if(settings.voiceReply){ await sendVoiceReply(text); return; }
+  }
 
   const typing = document.createElement("div");
   typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 輸入中…";
@@ -461,6 +467,119 @@ function endCall(){
   setStatus("通話已結束");
 }
 
+/* ---------- 語音回覆：打字輸入、她用聲音回 ---------- */
+let liveText = null; // {ws, ctx, sources, nextTime, outText, outBubble, gotAudio, ready, resolveReady, queue, busy}
+
+function updateVoiceReplyBtn(){
+  const b = $("voiceReplyBtn");
+  b.classList.toggle("on", !!settings.voiceReply);
+  b.textContent = settings.voiceReply ? "🔊" : "🔇";
+}
+function closeLiveText(){
+  if(!liveText) return;
+  try{ liveText.ws.close(); }catch(e){}
+  try{ liveText.ctx.close(); }catch(e){}
+  liveText = null;
+}
+function ensureLiveText(){
+  if(liveText && liveText.ws.readyState === WebSocket.OPEN) return liveText.ready;
+  closeLiveText();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  const model = settings.liveModel.replace(/^models\//, "");
+  const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(settings.key));
+  liveText = { ws, ctx, sources:new Set(), nextTime:0, outText:"", outBubble:null, gotAudio:false, queue:[], busy:false, ready:null, resolveReady:null };
+  liveText.ready = new Promise((resolve, reject) => {
+    liveText.resolveReady = resolve;
+    setTimeout(() => resolve(), 4000); // 沒等到 setupComplete 也先送
+    ws.onerror = () => reject(new Error("語音連線錯誤"));
+  });
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ setup:{
+      model:"models/" + model,
+      generationConfig:{
+        responseModalities:["AUDIO"],
+        speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
+      },
+      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+      outputAudioTranscription:{}
+    }}));
+  };
+  ws.onmessage = async ev => {
+    let msg;
+    try{ msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); }catch(e){ return; }
+    if(msg.setupComplete && liveText) liveText.resolveReady();
+    const sc = msg.serverContent;
+    if(!sc || !liveText) return;
+    if(sc.interrupted){
+      liveText.sources.forEach(src => { try{ src.stop(); }catch(e){} });
+      liveText.sources.clear(); liveText.nextTime = 0;
+    }
+    if(sc.outputTranscription && sc.outputTranscription.text){
+      if(!liveText.outBubble) liveText.outBubble = addBubble("model", "🔊 ");
+      liveText.outText += sc.outputTranscription.text;
+      liveText.outBubble.textContent = "🔊 " + liveText.outText;
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }
+    const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+    for(const part of parts){
+      if(part.inlineData && part.inlineData.data){
+        liveText.gotAudio = true;
+        const int16 = int16FromBase64(part.inlineData.data);
+        const buf = ctx.createBuffer(1, int16.length, 24000);
+        const ch = buf.getChannelData(0);
+        for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.connect(ctx.destination);
+        const startAt = Math.max(ctx.currentTime + 0.02, liveText.nextTime);
+        src.start(startAt);
+        liveText.nextTime = startAt + buf.duration;
+        liveText.sources.add(src);
+        src.onended = () => liveText && liveText.sources.delete(src);
+      }
+    }
+    if(sc.turnComplete){
+      if(liveText.outText.trim()){ history().push({role:"model", text:liveText.outText.trim()}); saveHistories(); }
+      liveText.outText = ""; liveText.outBubble = null; liveText.busy = false;
+      const next = liveText.queue.shift();
+      if(next) sendVoiceReply(next, true);
+    }
+  };
+  ws.onclose = () => { if(liveText && liveText.ws === ws) liveText = null; };
+  return liveText.ready;
+}
+
+async function sendVoiceReply(text, fromQueue){
+  // 通話中打字：直接送進通話，聲音和逐字稿走通話那條
+  if(call && call.ws.readyState === WebSocket.OPEN){
+    call.ws.send(JSON.stringify({ realtimeInput:{ text } }));
+    return;
+  }
+  const typing = document.createElement("div");
+  typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 準備用聲音回你…";
+  $("chat").appendChild(typing); $("chat").scrollTop = $("chat").scrollHeight;
+  try{
+    await ensureLiveText();
+    if(liveText.busy && !fromQueue){ liveText.queue.push(text); typing.remove(); return; }
+    liveText.busy = true; liveText.gotAudio = false;
+    liveText.ws.send(JSON.stringify({ realtimeInput:{ text } }));
+    typing.remove();
+  }catch(e){
+    typing.remove();
+    closeLiveText();
+    setStatus("語音回覆連不上，先改用文字回覆。");
+    await sendText(text);
+  }
+}
+
+$("voiceReplyBtn").addEventListener("click", () => {
+  settings.voiceReply = !settings.voiceReply;
+  store.set("settings", settings);
+  updateVoiceReplyBtn();
+  if(!settings.voiceReply) closeLiveText();
+  setStatus(settings.voiceReply ? "🔊 語音回覆開：你打字，她用聲音回。" : "🔇 語音回覆關：打字回文字。");
+});
+
 /* ---------- 彈窗與事件 ---------- */
 function openOverlay(id){ $(id).classList.add("show"); }
 function closeOverlay(id){ $(id).classList.remove("show"); }
@@ -472,6 +591,7 @@ if(sessionStorage.getItem("rp:adult") !== "1") openOverlay("ageOverlay");
 
 $("roleSelect").addEventListener("change", e => {
   if(call) endCall();
+  closeLiveText();
   currentRoleId = e.target.value;
   store.set("currentRole", currentRoleId);
   renderChat(); setStatus("");
@@ -489,9 +609,11 @@ $("settingsSave").addEventListener("click", () => {
     key: $("keyInput").value.trim(),
     textModel: $("textModelInput").value.trim() || "gemini-3.5-flash-lite",
     liveModel: $("liveModelInput").value.trim() || "gemini-4-live",
-    voice: $("voiceSelect").value
+    voice: $("voiceSelect").value,
+    voiceReply: !!settings.voiceReply
   };
   store.set("settings", settings);
+  closeLiveText();
   closeOverlay("settingsOverlay");
   setStatus("設定已儲存");
 });
@@ -531,7 +653,7 @@ $("clearBtn").addEventListener("click", () => {
   histories[currentRoleId] = []; saveHistories(); renderChat();
 });
 
-$("sendBtn").addEventListener("click", sendText);
+$("sendBtn").addEventListener("click", () => sendText());
 $("input").addEventListener("keydown", e => { if(e.key === "Enter") sendText(); });
 $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
 
@@ -539,6 +661,7 @@ $("callBtn").addEventListener("click", () => call ? endCall() : startCall());
 $("voiceSelect").innerHTML = VOICES.map(v => `<option value="${v}">${v}</option>`).join("");
 renderRoleOptions();
 renderChat();
+updateVoiceReplyBtn();
 if(!settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能打字聊天或講電話。");
 </script>
 </body>
