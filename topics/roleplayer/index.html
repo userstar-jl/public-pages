@@ -157,6 +157,21 @@
     <input id="liveModelInput" type="text" autocomplete="off">
     <label for="ttsModelInput">語音回覆合成模型（TTS）</label>
     <input id="ttsModelInput" type="text" autocomplete="off">
+    <label for="voiceProviderSelect">語音回覆供應商（🔊 打字出聲時用哪家）</label>
+    <select id="voiceProviderSelect">
+      <option value="gemini">Gemini 語音</option>
+      <option value="fish">Fish Audio 語音</option>
+    </select>
+    <label for="fishKeyInput">Fish Audio API key（用 Fish 時填，只存這台瀏覽器）</label>
+    <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
+    <label for="fishModelSelect">Fish 模型</label>
+    <select id="fishModelSelect">
+      <option value="s3-pro-free">s3-pro-free（免費）</option>
+      <option value="s3-pro">s3-pro（付費）</option>
+      <option value="drama-3">drama-3（付費，戲劇感）</option>
+    </select>
+    <label for="fishVoiceIdInput">Fish 預設聲音 ID（角色沒各自設定時用這個）</label>
+    <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
     <div class="btns">
@@ -172,6 +187,8 @@
     <h2>✏️ 自訂角色</h2>
     <label for="roleNameInput">名稱</label>
     <input id="roleNameInput" type="text" autocomplete="off">
+    <label for="roleFishVoiceInput">這個角色的 Fish 聲音 ID（留空用設定裡的預設）</label>
+    <input id="roleFishVoiceInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="rolePromptInput">角色設定（system prompt）</label>
     <textarea id="rolePromptInput"></textarea>
     <label>版本紀錄（每次儲存自動留一份，最多 20 版）</label>
@@ -186,7 +203,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.5.0"; // 2026-12-28：語音回覆改文字生成後剝除括號動作再合成語音，保證不唸出
+const APP_VERSION = "v1.6.0"; // 2026-12-28：語音回覆加 Fish Audio 供應商，括號動作轉情緒標籤
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -226,7 +243,7 @@ const VOICES = [
 ];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"" },
   store.get("settings", {})
 );
 let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
@@ -237,7 +254,7 @@ let histories = store.get("histories", {});       // id -> [{role:"user"|"model"
 function roleOf(id){
   const base = DEFAULT_ROLES.find(r => r.id === id) || DEFAULT_ROLES[0];
   const c = customRoles[id];
-  return c ? Object.assign({}, base, c) : base;
+  return c ? Object.assign({ fishVoiceId:"" }, base, c) : Object.assign({ fishVoiceId:"" }, base);
 }
 function history(){ return histories[currentRoleId] || (histories[currentRoleId] = []); }
 function saveHistories(){ store.set("histories", histories); }
@@ -585,7 +602,48 @@ function stripStageDirections(text){
     .replace(/\s+/g, " ")
     .trim();
 }
+function convertStageDirections(text){
+  const rules = [
+    [/耳邊|小聲|悄悄|氣聲|低語|耳語|輕聲/, "[whisper]"],
+    [/輕笑|偷笑|笑出聲|笑了|笑著|大笑/, "[laugh]"],
+    [/嘆氣|嘆息|嘆了/, "[sigh]"],
+    [/啜泣|哽咽|哭了|流淚/, "[crying]"],
+    [/停頓|沉默|頓了頓/, "[pause]"]
+  ];
+  const tagged = text.replace(/（([^）]*)）|\(([^)]*)\)|\*([^*]*)\*/g, (m, a, b, c) => {
+    const action = a || b || c || "";
+    for(const [pattern, tag] of rules) if(pattern.test(action)) return " " + tag + " ";
+    return "";
+  });
+  return tagged.replace(/(\[(?:whisper|laugh|sigh|crying|pause)\])(\s*\1)+/g, "$1").replace(/\s+/g, " ").trim();
+}
 let ttsCtx = null;
+async function speakFish(taggedText){
+  if(!settings.fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入");
+  const voiceId = roleOf(currentRoleId).fishVoiceId || settings.fishVoiceId;
+  if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請在 ✏️ 自訂角色或 ⚙️ 設定填入");
+  const res = await fetch("https://api.fish.audio/v1/tts", {
+    method:"POST",
+    headers:{
+      "Authorization":"Bearer " + settings.fishKey,
+      "Content-Type":"application/json",
+      "model": settings.fishModel || "s3-pro-free"
+    },
+    body: JSON.stringify({ text: taggedText, reference_id: voiceId, format:"mp3" })
+  });
+  if(!res.ok){
+    const detail = await res.text().catch(() => "");
+    let message = "HTTP " + res.status;
+    try{ const parsed = JSON.parse(detail); message = parsed.message || parsed.error || message; }catch(e){ if(detail) message += " " + detail.slice(0,120); }
+    throw new Error("Fish 合成失敗：" + message);
+  }
+  const bytes = await res.arrayBuffer();
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await ttsCtx.resume();
+  const buf = await ttsCtx.decodeAudioData(bytes);
+  const src = ttsCtx.createBufferSource();
+  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+}
 async function speakText(cleanText){
   const model = (settings.ttsModel || "gemini-3.8-flash-tts").replace(/^models\//, "");
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -645,12 +703,16 @@ async function sendVoiceReply(text){
   if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
   addBubble("model", "🔊 " + reply);
   history().push({role:"model", text:reply}); saveHistories();
-  const clean = stripStageDirections(reply);
-  if(!clean) return;
   try{
-    await speakText(clean);
+    if(settings.voiceProvider === "fish"){
+      const tagged = convertStageDirections(reply);
+      if(tagged) await speakFish(tagged);
+    }else{
+      const clean = stripStageDirections(reply);
+      if(clean) await speakText(clean);
+    }
   }catch(e){
-    setStatus("語音合成失敗（" + e.message + "），文字回覆如上。");
+    setStatus(e.message + "（文字回覆如上）");
   }
 }
 
@@ -684,6 +746,10 @@ $("settingsBtn").addEventListener("click", () => {
   $("textModelInput").value = settings.textModel;
   $("liveModelInput").value = settings.liveModel;
   $("ttsModelInput").value = settings.ttsModel || "gemini-3.8-flash-tts";
+  $("voiceProviderSelect").value = settings.voiceProvider || "gemini";
+  $("fishKeyInput").value = settings.fishKey || "";
+  $("fishModelSelect").value = settings.fishModel || "s3-pro-free";
+  $("fishVoiceIdInput").value = settings.fishVoiceId || "";
   $("voiceSelect").value = settings.voice;
   openOverlay("settingsOverlay");
 });
@@ -693,6 +759,10 @@ $("settingsSave").addEventListener("click", () => {
     textModel: $("textModelInput").value.trim() || "gemini-3.5-flash-lite",
     liveModel: $("liveModelInput").value.trim() || "gemini-4-live",
     ttsModel: $("ttsModelInput").value.trim() || "gemini-3.8-flash-tts",
+    voiceProvider: $("voiceProviderSelect").value,
+    fishKey: $("fishKeyInput").value.trim(),
+    fishModel: $("fishModelSelect").value,
+    fishVoiceId: $("fishVoiceIdInput").value.trim(),
     voice: $("voiceSelect").value,
     voiceReply: !!settings.voiceReply
   };
@@ -720,6 +790,7 @@ function renderRoleVersions(){
     if(!v) return;
     $("roleNameInput").value = v.name;
     $("rolePromptInput").value = v.prompt;
+    $("roleFishVoiceInput").value = v.fishVoiceId || "";
     setStatus("已載入該版本，確認後按儲存套用。");
   }));
   box.querySelectorAll("[data-delver]").forEach(b => b.addEventListener("click", () => {
@@ -732,17 +803,18 @@ $("customBtn").addEventListener("click", () => {
   const r = roleOf(currentRoleId);
   $("roleNameInput").value = r.name;
   $("rolePromptInput").value = r.prompt;
+  $("roleFishVoiceInput").value = r.fishVoiceId || "";
   renderRoleVersions();
   openOverlay("customOverlay");
 });
 $("roleSave").addEventListener("click", () => {
-  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value };
+  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value, fishVoiceId: $("roleFishVoiceInput").value.trim() };
   customRoles[currentRoleId] = entry;
   store.set("customRoles", customRoles);
   const versions = roleVersions[currentRoleId] || (roleVersions[currentRoleId] = []);
   const last = versions[0];
   if(!last || last.name !== entry.name || last.prompt !== entry.prompt){
-    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt });
+    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt, fishVoiceId: entry.fishVoiceId });
     roleVersions[currentRoleId] = versions.slice(0, 20);
     store.set("roleVersions", roleVersions);
   }
