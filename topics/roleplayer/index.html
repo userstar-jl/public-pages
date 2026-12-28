@@ -219,7 +219,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.9.0"; // 2026-12-28：設定匯出／匯入（含自訂角色）
+const APP_VERSION = "v1.9.1"; // 2026-12-28：聲音匯出附對應訊息文字檔
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -884,7 +884,7 @@ async function replayBubble(bubble, btn){
     }
     if(result){
       audioCache.set(bubble, result.buf);
-      if(audioId) idbPutAudio(audioId, result.blob, { role: roleOf(currentRoleId).name, text: raw.slice(0, 80), provider: settings.voiceProvider });
+      if(audioId) idbPutAudio(audioId, result.blob, { role: roleOf(currentRoleId).name, text: raw, provider: settings.voiceProvider });
     }
   }catch(e){
     setStatus(e.message);
@@ -893,6 +893,16 @@ async function replayBubble(bubble, btn){
   }
 }
 
+function messageTextFile(roleName, provider, text){
+  return [
+    "角色：" + (roleName || ""),
+    "語音供應商：" + (provider === "fish" ? "Fish Audio" : provider === "gemini" ? "Gemini" : (provider || "")),
+    "匯出時間：" + new Date().toLocaleString("zh-TW", { hour12:false }),
+    "",
+    "訊息：",
+    text || ""
+  ].join("\n");
+}
 async function exportBubble(bubble, btn){
   const raw = bubbleRawText.get(bubble) || "";
   const audioId = bubble.dataset.audioId;
@@ -918,10 +928,16 @@ async function exportBubble(bubble, btn){
       if(!result) throw new Error("合成失敗，無法匯出");
       blob = result.blob;
       audioCache.set(bubble, result.buf);
-      if(audioId) idbPutAudio(audioId, blob, { role: roleOf(currentRoleId).name, text: raw.slice(0, 80), provider: settings.voiceProvider });
+      if(audioId) idbPutAudio(audioId, blob, { role: roleOf(currentRoleId).name, text: raw, provider: settings.voiceProvider });
     }
-    downloadBlob(blob, audioFilename(roleOf(currentRoleId).name, raw, blob));
-    setStatus("已匯出音訊檔。");
+    const audioName = audioFilename(roleOf(currentRoleId).name, raw, blob);
+    const baseName = audioName.replace(/\.(mp3|wav)$/, "");
+    const zip = await makeZipBlob([
+      { name: audioName, blob },
+      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleOf(currentRoleId).name, settings.voiceProvider, raw)], { type:"text/plain;charset=utf-8" }) }
+    ]);
+    downloadBlob(zip, baseName + ".zip");
+    setStatus("已匯出音訊與對應訊息（ZIP）。");
   }catch(e){
     setStatus(e.message);
   }finally{
@@ -962,7 +978,7 @@ async function sendVoiceReply(text){
     }
     if(audioResult){
       audioCache.set(replyBubble, audioResult.buf);
-      idbPutAudio(replyId, audioResult.blob, { role: roleOf(currentRoleId).name, text: reply.slice(0, 80), provider: settings.voiceProvider });
+      idbPutAudio(replyId, audioResult.blob, { role: roleOf(currentRoleId).name, text: reply, provider: settings.voiceProvider });
     }
   }catch(e){
     setStatus(e.message + "（文字回覆如上）");
@@ -1057,16 +1073,21 @@ $("importSettingsFile").addEventListener("change", async e => {
 $("exportAudioBtn").addEventListener("click", async () => {
   const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
   if(!all || all.length === 0){ setStatus("目前沒有已存音訊可匯出。"); return; }
-  const entries = all
+  const entries = [];
+  all
     .filter(item => item.blob)
     .sort((a, b) => (a.ts || 0) - (b.ts || 0))
-    .map((item, i) => ({
-      name: String(i + 1).padStart(3, "0") + "-" + audioFilename(item.role, item.text, item.blob),
-      blob: item.blob
-    }));
+    .forEach((item, i) => {
+      const audioName = String(i + 1).padStart(3, "0") + "-" + audioFilename(item.role, item.text, item.blob);
+      entries.push({ name: audioName, blob: item.blob });
+      entries.push({
+        name: audioName.replace(/\.(mp3|wav)$/, ".txt"),
+        blob: new Blob([messageTextFile(item.role, item.provider, item.text)], { type:"text/plain;charset=utf-8" })
+      });
+    });
   const zip = await makeZipBlob(entries);
   downloadBlob(zip, "roleplayer-audio-" + new Date().toISOString().slice(0, 10) + ".zip");
-  setStatus("已匯出 " + entries.length + " 段音訊（ZIP）。");
+  setStatus("已匯出 " + (entries.length / 2) + " 段音訊與對應訊息（ZIP）。");
 });
 $("clearAudioBtn").addEventListener("click", async () => {
   if(!confirm("清除全部已存音訊？之後重聽舊回覆會重新合成、扣一次額度。")) return;
