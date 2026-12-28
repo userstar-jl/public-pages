@@ -125,6 +125,7 @@
 <div id="status"></div>
 <main id="chat"></main>
 
+<div id="providerBadge" style="text-align:center;font-size:.8rem;color:var(--muted);padding:4px 10px 0"></div>
 <footer>
   <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（可修改再送出）">🎲</button>
   <input id="input" type="text" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off">
@@ -205,7 +206,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.6.2"; // 2026-12-28：輸入框加隨機一句按鈕
+const APP_VERSION = "v1.6.3"; // 2026-12-28：顯示目前語音供應商
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -521,6 +522,12 @@ function updateVoiceReplyBtn(){
   const b = $("voiceReplyBtn");
   b.classList.toggle("on", !!settings.voiceReply);
   b.textContent = settings.voiceReply ? "🔊" : "🔇";
+  const badge = $("providerBadge");
+  if(badge){
+    if(!settings.voiceReply) badge.textContent = "語音回覆：關閉（打字回文字）";
+    else if(settings.voiceProvider === "fish") badge.textContent = "語音回覆：🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + "）";
+    else badge.textContent = "語音回覆：✨ Gemini（" + settings.voice + "）";
+  }
 }
 function closeLiveText(){
   if(!liveText) return;
@@ -706,7 +713,7 @@ async function sendVoiceReply(text){
   }
   typing.remove();
   if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
-  addBubble("model", "🔊 " + reply);
+  addBubble("model", (settings.voiceProvider === "fish" ? "🐟 Fish 🔊 " : "✨ Gemini 🔊 ") + reply);
   history().push({role:"model", text:reply}); saveHistories();
   try{
     if(settings.voiceProvider === "fish"){
@@ -773,6 +780,7 @@ $("settingsSave").addEventListener("click", () => {
   };
   store.set("settings", settings);
   closeLiveText();
+  updateVoiceReplyBtn();
   closeOverlay("settingsOverlay");
   setStatus("設定已儲存");
 });
