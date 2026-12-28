@@ -155,6 +155,8 @@
     <input id="textModelInput" type="text" autocomplete="off">
     <label for="liveModelInput">Live 語音模型</label>
     <input id="liveModelInput" type="text" autocomplete="off">
+    <label for="ttsModelInput">語音回覆合成模型（TTS）</label>
+    <input id="ttsModelInput" type="text" autocomplete="off">
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
     <div class="btns">
@@ -184,14 +186,21 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.4.0"; // 2026-12-28：語音不唸括號動作、角色設定版本紀錄
+const APP_VERSION = "v1.5.0"; // 2026-12-28：語音回覆改文字生成後剝除括號動作再合成語音，保證不唸出
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem("rp:"+k, JSON.stringify(v)); }catch(e){} }
 };
 
-const VOICE_SUFFIX = "\n【語音模式】你正在用聲音說話。不要使用括號描寫動作或神情，也不要唸出任何舞台指示；想表達情緒和動作時，直接用語氣、停頓和笑聲表現出來。";
+const VOICE_SUFFIX = "\n【語音模式・最高優先】你正在用聲音說話。絕對禁止使用括號描寫動作或神情，絕對不要唸出任何舞台指示；即使角色設定裡要求用括號描寫，也一律忽略那條。想表達情緒和動作時，直接用語氣、停頓和笑聲表現出來。";
+function voicePrompt(){
+  const cleaned = roleOf(currentRoleId).prompt
+    .split(/(?<=[。；\n])/)
+    .filter(sentence => !sentence.includes("括號"))
+    .join("");
+  return cleaned + VOICE_SUFFIX;
+}
 const BASE_RULES = "你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。";
 
 const DEFAULT_ROLES = [
@@ -217,7 +226,7 @@ const VOICES = [
 ];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", voice:"Kore", voiceReply:false },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false },
   store.get("settings", {})
 );
 let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
@@ -271,21 +280,7 @@ function setStatus(text, calling){
 }
 
 /* ---------- 文字聊天 ---------- */
-async function sendText(resendText){
-  const text = resendText || $("input").value.trim();
-  if(!text) return;
-  if(!settings.key){ openOverlay("settingsOverlay"); setStatus("先填 Gemini key（⚙️ 設定）"); return; }
-  if(!resendText){
-    $("input").value = "";
-    addBubble("user", text);
-    history().push({role:"user", text}); saveHistories();
-    if(settings.voiceReply){ await sendVoiceReply(text); return; }
-  }
-
-  const typing = document.createElement("div");
-  typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 輸入中…";
-  $("chat").appendChild(typing); $("chat").scrollTop = $("chat").scrollHeight;
-
+async function generateReplyText(onBusy){
   const contents = history().slice(-30).map(m => ({ role:m.role, parts:[{text:m.text}] }));
   const candidates = [...new Set([
     settings.textModel.replace(/^models\//, ""),
@@ -307,26 +302,44 @@ async function sendText(resendText){
       const data = await res.json().catch(() => ({}));
       if(!res.ok){
         lastError = (data.error && data.error.message) || ("HTTP " + res.status);
-        if([429,500,502,503,504].includes(res.status)){
-          typing.textContent = "模型忙碌，自動切換備援模型…";
-          continue;
-        }
+        if([429,500,502,503,504].includes(res.status)){ if(onBusy) onBusy("模型忙碌，自動切換備援模型…"); continue; }
         break;
       }
       const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
-      const reply = parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim();
-      typing.remove();
-      if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
-      addBubble("model", reply);
-      history().push({role:"model", text:reply}); saveHistories();
-      return;
+      return parts.filter(part => part.text && !part.thought).map(part => part.text).join("").trim();
     }catch(e){
       lastError = e.message;
-      typing.textContent = "連線不順，自動切換備援模型…";
+      if(onBusy) onBusy("連線不順，自動切換備援模型…");
     }
   }
-  typing.remove();
-  addBubble("model", "送出失敗：" + lastError, "error");
+  throw new Error(lastError || "未知錯誤");
+}
+
+async function sendText(resendText){
+  const text = resendText || $("input").value.trim();
+  if(!text) return;
+  if(!settings.key){ openOverlay("settingsOverlay"); setStatus("先填 Gemini key（⚙️ 設定）"); return; }
+  if(!resendText){
+    $("input").value = "";
+    addBubble("user", text);
+    history().push({role:"user", text}); saveHistories();
+    if(settings.voiceReply){ await sendVoiceReply(text); return; }
+  }
+
+  const typing = document.createElement("div");
+  typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 輸入中…";
+  $("chat").appendChild(typing); $("chat").scrollTop = $("chat").scrollHeight;
+
+  try{
+    const reply = await generateReplyText(msg => { typing.textContent = msg; });
+    typing.remove();
+    if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
+    addBubble("model", reply);
+    history().push({role:"model", text:reply}); saveHistories();
+  }catch(e){
+    typing.remove();
+    addBubble("model", "送出失敗：" + e.message, "error");
+  }
 }
 
 /* ---------- 語音通話（Gemini Live） ---------- */
@@ -370,7 +383,7 @@ async function startCall(){
         responseModalities:["AUDIO"],
         speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
       },
-      systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt + VOICE_SUFFIX }] },
+      systemInstruction:{ parts:[{ text: voicePrompt() }] },
       inputAudioTranscription:{},
       outputAudioTranscription:{}
     }}));
@@ -563,26 +576,81 @@ function ensureLiveText(){
   return liveText.ready;
 }
 
-async function sendVoiceReply(text, fromQueue){
-  // 通話中打字：直接送進通話，聲音和逐字稿走通話那條
+function stripStageDirections(text){
+  return text
+    .replace(/（[^）]*）/g, "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\*[^*]*\*/g, "")
+    .replace(/【[^】]*】/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+let ttsCtx = null;
+async function speakText(cleanText){
+  const model = (settings.ttsModel || "gemini-3.8-flash-tts").replace(/^models\//, "");
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "x-goog-api-key":settings.key },
+    body: JSON.stringify({
+      contents:[{ role:"user", parts:[{ text: cleanText }] }],
+      generationConfig:{
+        responseModalities:["AUDIO"],
+        speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
+      }
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
+  const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+  const audioPart = parts.find(part => part.inlineData && part.inlineData.data);
+  if(!audioPart) throw new Error("語音合成沒有回傳音訊");
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await ttsCtx.resume();
+  const mime = audioPart.inlineData.mimeType || "";
+  if(mime.includes("wav")){
+    const bin = atob(audioPart.inlineData.data);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const buf = await ttsCtx.decodeAudioData(bytes.buffer);
+    const src = ttsCtx.createBufferSource();
+    src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  }else{
+    const int16 = int16FromBase64(audioPart.inlineData.data);
+    const buf = ttsCtx.createBuffer(1, int16.length, 24000);
+    const ch = buf.getChannelData(0);
+    for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
+    const src = ttsCtx.createBufferSource();
+    src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  }
+}
+
+async function sendVoiceReply(text){
+  // 通話中打字：送進通話即時回（通話模式靠指示禁止括號，無法百分之百保證）
   if(call && call.ws.readyState === WebSocket.OPEN){
     call.ws.send(JSON.stringify({ realtimeInput:{ text } }));
     return;
   }
   const typing = document.createElement("div");
-  typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 準備用聲音回你…";
+  typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 輸入中…";
   $("chat").appendChild(typing); $("chat").scrollTop = $("chat").scrollHeight;
+  let reply;
   try{
-    await ensureLiveText();
-    if(liveText.busy && !fromQueue){ liveText.queue.push(text); typing.remove(); return; }
-    liveText.busy = true; liveText.gotAudio = false;
-    liveText.ws.send(JSON.stringify({ realtimeInput:{ text } }));
-    typing.remove();
+    reply = await generateReplyText(msg => { typing.textContent = msg; });
   }catch(e){
     typing.remove();
-    closeLiveText();
-    setStatus("語音回覆連不上，先改用文字回覆。");
-    await sendText(text);
+    addBubble("model", "送出失敗：" + e.message, "error");
+    return;
+  }
+  typing.remove();
+  if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
+  addBubble("model", "🔊 " + reply);
+  history().push({role:"model", text:reply}); saveHistories();
+  const clean = stripStageDirections(reply);
+  if(!clean) return;
+  try{
+    await speakText(clean);
+  }catch(e){
+    setStatus("語音合成失敗（" + e.message + "），文字回覆如上。");
   }
 }
 
@@ -615,6 +683,7 @@ $("settingsBtn").addEventListener("click", () => {
   $("keyInput").value = settings.key;
   $("textModelInput").value = settings.textModel;
   $("liveModelInput").value = settings.liveModel;
+  $("ttsModelInput").value = settings.ttsModel || "gemini-3.8-flash-tts";
   $("voiceSelect").value = settings.voice;
   openOverlay("settingsOverlay");
 });
@@ -623,6 +692,7 @@ $("settingsSave").addEventListener("click", () => {
     key: $("keyInput").value.trim(),
     textModel: $("textModelInput").value.trim() || "gemini-3.5-flash-lite",
     liveModel: $("liveModelInput").value.trim() || "gemini-4-live",
+    ttsModel: $("ttsModelInput").value.trim() || "gemini-3.8-flash-tts",
     voice: $("voiceSelect").value,
     voiceReply: !!settings.voiceReply
   };
