@@ -148,7 +148,7 @@
     <p>key 只存你的瀏覽器（localStorage），文字與通話都由瀏覽器直接連 Google，不經本站。還沒有 key 的話，到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 免費申請，不需信用卡。</p>
     <label for="keyInput">Gemini API key</label>
     <input id="keyInput" type="password" placeholder="AIza…" autocomplete="off">
-    <label for="textModelInput">文字模型</label>
+    <label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
     <input id="textModelInput" type="text" autocomplete="off">
     <label for="liveModelInput">Live 語音模型</label>
     <input id="liveModelInput" type="text" autocomplete="off">
@@ -201,7 +201,7 @@ const DEFAULT_ROLES = [
 const VOICES = ["Kore","Puck","Charon","Aoede","Leda","Fenrir","Sulafat","Zephyr","Orus","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia"];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.8-flash", liveModel:"gemini-4-live", voice:"Kore" },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", voice:"Kore" },
   store.get("settings", {})
 );
 let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
@@ -266,34 +266,47 @@ async function sendText(){
   typing.className = "typing"; typing.textContent = roleOf(currentRoleId).name + " 輸入中…";
   $("chat").appendChild(typing); $("chat").scrollTop = $("chat").scrollHeight;
 
-  try{
-    const model = settings.textModel.replace(/^models\//, "");
-    const contents = history().slice(-30).map(m => ({ role:m.role, parts:[{text:m.text}] }));
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method:"POST",
-      headers:{ "Content-Type":"application/json", "x-goog-api-key":settings.key },
-      body: JSON.stringify({
-        systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
-        contents,
-        generationConfig:{ temperature:0.9, maxOutputTokens:2048 }
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    typing.remove();
-    if(!res.ok){
-      const msg = (data.error && data.error.message) || ("HTTP " + res.status);
-      addBubble("model", "送出失敗：" + msg, "error");
+  const contents = history().slice(-30).map(m => ({ role:m.role, parts:[{text:m.text}] }));
+  const candidates = [...new Set([
+    settings.textModel.replace(/^models\//, ""),
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+  ])];
+  let lastError = "";
+  for(const model of candidates){
+    try{
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method:"POST",
+        headers:{ "Content-Type":"application/json", "x-goog-api-key":settings.key },
+        body: JSON.stringify({
+          systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+          contents,
+          generationConfig:{ temperature:0.9, maxOutputTokens:2048 }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok){
+        lastError = (data.error && data.error.message) || ("HTTP " + res.status);
+        if([429,500,502,503,504].includes(res.status)){
+          typing.textContent = "模型忙碌，自動切換備援模型…";
+          continue;
+        }
+        break;
+      }
+      const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+      const reply = parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim();
+      typing.remove();
+      if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
+      addBubble("model", reply);
+      history().push({role:"model", text:reply}); saveHistories();
       return;
+    }catch(e){
+      lastError = e.message;
+      typing.textContent = "連線不順，自動切換備援模型…";
     }
-    const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
-    const reply = parts.filter(p => p.text && !p.thought).map(p => p.text).join("").trim();
-    if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
-    addBubble("model", reply);
-    history().push({role:"model", text:reply}); saveHistories();
-  }catch(e){
-    typing.remove();
-    addBubble("model", "送出失敗：" + e.message, "error");
   }
+  typing.remove();
+  addBubble("model", "送出失敗：" + lastError, "error");
 }
 
 /* ---------- 語音通話（Gemini Live） ---------- */
@@ -474,7 +487,7 @@ $("settingsBtn").addEventListener("click", () => {
 $("settingsSave").addEventListener("click", () => {
   settings = {
     key: $("keyInput").value.trim(),
-    textModel: $("textModelInput").value.trim() || "gemini-3.8-flash",
+    textModel: $("textModelInput").value.trim() || "gemini-3.5-flash-lite",
     liveModel: $("liveModelInput").value.trim() || "gemini-4-live",
     voice: $("voiceSelect").value
   };
