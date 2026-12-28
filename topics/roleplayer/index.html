@@ -79,7 +79,7 @@
   #voiceReplyBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem;opacity:.65}
   #voiceReplyBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
   #diceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem}
-  .replay-btn{display:block;margin-top:8px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
+  .replay-btn{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
@@ -181,6 +181,7 @@
     <label>已存音訊（重聽用，存在這台瀏覽器）</label>
     <p id="audioStorageInfo" style="margin:0">計算中…</p>
     <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportAudioBtn">匯出全部已存音訊（ZIP）</button>
       <button class="btn danger" id="clearAudioBtn">清除全部已存音訊</button>
     </div>
     <div class="btns">
@@ -212,7 +213,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.7.1"; // 2026-12-28：音訊解鎖與 Fish 合成狀態提示，方便診斷沒聲音
+const APP_VERSION = "v1.8.0"; // 2026-12-28：聲音匯出（單則下載＋全部 ZIP）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -297,7 +298,7 @@ async function idbTx(mode, fn){
     tx.onerror = () => { db.close(); reject(tx.error); };
   });
 }
-const idbPutAudio = (id, blob) => idbTx("readwrite", store => store.put({ id, blob, ts: Date.now() })).catch(() => {});
+const idbPutAudio = (id, blob, meta) => idbTx("readwrite", store => store.put({ id, blob, ts: Date.now(), ...(meta || {}) })).catch(() => {});
 const idbGetAudio = id => idbTx("readonly", store => store.get(id)).catch(() => null);
 const idbClearAudio = () => idbTx("readwrite", store => store.clear());
 async function refreshAudioStorageInfo(){
@@ -308,6 +309,67 @@ async function refreshAudioStorageInfo(){
     const bytes = (all || []).reduce((sum, item) => sum + (item.blob ? item.blob.size : 0), 0);
     el.textContent = "目前存了 " + (all ? all.length : 0) + " 段，約 " + (bytes / 1024 / 1024).toFixed(2) + " MB。清除後重聽舊回覆會重新合成、扣一次額度。";
   }catch(e){ el.textContent = "無法讀取已存音訊資訊。"; }
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function audioFilename(roleName, text, blob){
+  const ext = blob && blob.type.includes("mpeg") ? "mp3" : "wav";
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const snippet = (text || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 12);
+  return "roleplayer-" + (roleName || "voice") + "-" + stamp + (snippet ? "-" + snippet : "") + "." + ext;
+}
+function bufferToWavBlob(buf){
+  const ch = buf.getChannelData(0);
+  const int16 = new Int16Array(ch.length);
+  for(let i=0;i<ch.length;i++) int16[i] = Math.max(-1, Math.min(1, ch[i])) * 32767;
+  return encodeWavBlob(int16, buf.sampleRate);
+}
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; table[n]=c; }
+  return table;
+})();
+function crc32(bytes){
+  let crc = -1;
+  for(let i=0;i<bytes.length;i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+  return (crc ^ -1) >>> 0;
+}
+async function makeZipBlob(entries){ // entries: [{name, blob}]
+  const encoder = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  for(const entry of entries){
+    const nameBytes = encoder.encode(entry.name);
+    const data = new Uint8Array(await entry.blob.arrayBuffer());
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8 檔名
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  const centralSize = central.reduce((sum, c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type:"application/zip" });
 }
 function encodeWavBlob(int16, sampleRate){
   const buffer = new ArrayBuffer(44 + int16.length * 2);
@@ -342,6 +404,12 @@ function addBubble(role, text, cls, rawText, audioId){
     replay.title = "重聽這則回覆（有快取直接播，沒有就重新合成）";
     replay.addEventListener("click", () => replayBubble(b, replay));
     b.appendChild(replay);
+    const exportBtn = document.createElement("button");
+    exportBtn.className = "replay-btn";
+    exportBtn.textContent = "⬇️ 匯出";
+    exportBtn.title = "把這則語音下載成音訊檔";
+    exportBtn.addEventListener("click", () => exportBubble(b, exportBtn));
+    b.appendChild(exportBtn);
   }
   row.appendChild(b);
   $("chat").appendChild(row);
@@ -810,12 +878,48 @@ async function replayBubble(bubble, btn){
     }
     if(result){
       audioCache.set(bubble, result.buf);
-      if(audioId) idbPutAudio(audioId, result.blob);
+      if(audioId) idbPutAudio(audioId, result.blob, { role: roleOf(currentRoleId).name, text: raw.slice(0, 80), provider: settings.voiceProvider });
     }
   }catch(e){
     setStatus(e.message);
   }finally{
     btn.disabled = false; btn.textContent = "▶️ 重聽";
+  }
+}
+
+async function exportBubble(bubble, btn){
+  const raw = bubbleRawText.get(bubble) || "";
+  const audioId = bubble.dataset.audioId;
+  btn.disabled = true; btn.textContent = "⏳ 準備中…";
+  try{
+    let blob = null;
+    if(audioId){
+      const saved = await idbGetAudio(audioId);
+      if(saved && saved.blob) blob = saved.blob;
+    }
+    if(!blob && audioCache.get(bubble)) blob = bufferToWavBlob(audioCache.get(bubble));
+    if(!blob){
+      if(!raw) throw new Error("這則回覆沒有可匯出的音訊");
+      setStatus("尚未存檔，先合成再匯出（扣一次語音額度）…");
+      let result = null;
+      if(settings.voiceProvider === "fish"){
+        const tagged = convertStageDirections(raw);
+        if(tagged) result = await speakFish(tagged);
+      }else{
+        const clean = stripStageDirections(raw);
+        if(clean) result = await speakText(clean);
+      }
+      if(!result) throw new Error("合成失敗，無法匯出");
+      blob = result.blob;
+      audioCache.set(bubble, result.buf);
+      if(audioId) idbPutAudio(audioId, blob, { role: roleOf(currentRoleId).name, text: raw.slice(0, 80), provider: settings.voiceProvider });
+    }
+    downloadBlob(blob, audioFilename(roleOf(currentRoleId).name, raw, blob));
+    setStatus("已匯出音訊檔。");
+  }catch(e){
+    setStatus(e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "⬇️ 匯出";
   }
 }
 
@@ -852,7 +956,7 @@ async function sendVoiceReply(text){
     }
     if(audioResult){
       audioCache.set(replyBubble, audioResult.buf);
-      idbPutAudio(replyId, audioResult.blob);
+      idbPutAudio(replyId, audioResult.blob, { role: roleOf(currentRoleId).name, text: reply.slice(0, 80), provider: settings.voiceProvider });
     }
   }catch(e){
     setStatus(e.message + "（文字回覆如上）");
@@ -897,6 +1001,20 @@ $("settingsBtn").addEventListener("click", () => {
   $("voiceSelect").value = settings.voice;
   refreshAudioStorageInfo();
   openOverlay("settingsOverlay");
+});
+$("exportAudioBtn").addEventListener("click", async () => {
+  const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
+  if(!all || all.length === 0){ setStatus("目前沒有已存音訊可匯出。"); return; }
+  const entries = all
+    .filter(item => item.blob)
+    .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+    .map((item, i) => ({
+      name: String(i + 1).padStart(3, "0") + "-" + audioFilename(item.role, item.text, item.blob),
+      blob: item.blob
+    }));
+  const zip = await makeZipBlob(entries);
+  downloadBlob(zip, "roleplayer-audio-" + new Date().toISOString().slice(0, 10) + ".zip");
+  setStatus("已匯出 " + entries.length + " 段音訊（ZIP）。");
 });
 $("clearAudioBtn").addEventListener("click", async () => {
   if(!confirm("清除全部已存音訊？之後重聽舊回覆會重新合成、扣一次額度。")) return;
