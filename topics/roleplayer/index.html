@@ -219,7 +219,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.9.1"; // 2026-12-28：聲音匯出附對應訊息文字檔
+const APP_VERSION = "v1.9.2"; // 2026-12-28：匯出訊息文字由聊天記錄回填，避免空白
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -900,11 +900,15 @@ function messageTextFile(roleName, provider, text){
     "匯出時間：" + new Date().toLocaleString("zh-TW", { hour12:false }),
     "",
     "訊息：",
-    text || ""
+    text || "（此音訊存檔時未記錄訊息文字，且聊天記錄中已找不到對應訊息）"
   ].join("\n");
 }
 async function exportBubble(bubble, btn){
-  const raw = bubbleRawText.get(bubble) || "";
+  let raw = bubbleRawText.get(bubble) || "";
+  if(!raw){
+    raw = (bubble.childNodes[0] && bubble.childNodes[0].textContent || "")
+      .replace(/^(🐟 Fish|✨ Gemini) 🔊 /, "").trim();
+  }
   const audioId = bubble.dataset.audioId;
   btn.disabled = true; btn.textContent = "⏳ 準備中…";
   try{
@@ -1073,16 +1077,25 @@ $("importSettingsFile").addEventListener("change", async e => {
 $("exportAudioBtn").addEventListener("click", async () => {
   const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
   if(!all || all.length === 0){ setStatus("目前沒有已存音訊可匯出。"); return; }
+  const historyById = {};
+  Object.entries(histories).forEach(([roleId, list]) => {
+    (list || []).forEach(m => {
+      if(m.id) historyById[m.id] = { text: m.text, role: (DEFAULT_ROLES.find(r => r.id === roleId) || {}).name };
+    });
+  });
   const entries = [];
   all
     .filter(item => item.blob)
     .sort((a, b) => (a.ts || 0) - (b.ts || 0))
     .forEach((item, i) => {
-      const audioName = String(i + 1).padStart(3, "0") + "-" + audioFilename(item.role, item.text, item.blob);
+      const fromHistory = historyById[item.id] || {};
+      const text = item.text || fromHistory.text || "";
+      const roleName = item.role || fromHistory.role || "";
+      const audioName = String(i + 1).padStart(3, "0") + "-" + audioFilename(roleName, text, item.blob);
       entries.push({ name: audioName, blob: item.blob });
       entries.push({
         name: audioName.replace(/\.(mp3|wav)$/, ".txt"),
-        blob: new Blob([messageTextFile(item.role, item.provider, item.text)], { type:"text/plain;charset=utf-8" })
+        blob: new Blob([messageTextFile(roleName, item.provider, text)], { type:"text/plain;charset=utf-8" })
       });
     });
   const zip = await makeZipBlob(entries);
