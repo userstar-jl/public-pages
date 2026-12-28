@@ -228,6 +228,12 @@
       <button class="btn" id="exportAudioBtn">匯出全部已存音訊（ZIP）</button>
       <button class="btn danger" id="clearAudioBtn">清除全部已存音訊</button>
     </div>
+    <label>完整備份（設定＋全部語音，一個 ZIP 匯出／匯入）</label>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportBackupBtn">完整備份匯出（設定＋語音）</button>
+      <button class="btn" id="importBackupBtn">完整備份匯入</button>
+      <input type="file" id="importBackupFile" accept="application/zip,.zip" style="display:none">
+    </div>
     <div class="btns">
       <button class="btn" data-close="settingsOverlay">取消</button>
       <button class="btn primary" id="settingsSave">儲存</button>
@@ -255,13 +261,28 @@
   </div>
 </div>
 
+<!-- 完整備份匯入確認 -->
+<div class="overlay" id="backupImportOverlay">
+  <div class="card">
+    <h2>📦 完整備份匯入</h2>
+    <p id="backupImportInfo">讀取中…</p>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="both" checked style="width:auto">參數＋語音一起匯</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="settings" style="width:auto">只匯參數（設定、自訂角色與版本紀錄）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="audio" style="width:auto">只匯語音</label>
+    <div class="btns">
+      <button class="btn" id="backupImportCancel">取消</button>
+      <button class="btn primary" id="backupImportConfirm">確定匯入</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.11.3"; // 2026-12-29：語音輸入改為輸入框內右側小麥克風圖示
+const APP_VERSION = "v1.11.4"; // 2026-12-29：完整備份包匯出／匯入（設定＋語音，可選匯入範圍）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -419,6 +440,110 @@ async function makeZipBlob(entries){ // entries: [{name, blob}]
   end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
   return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type:"application/zip" });
 }
+/* BACKUP-PURE-START：完整備份 ZIP 產生／解析（無 DOM 依賴，可獨立測試） */
+async function buildBackupZipBlob(settingsPayload, audioItems){
+  const audioMeta = [];
+  const entries = [];
+  const sorted = (audioItems || []).filter(item => item && item.blob)
+    .slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  sorted.forEach((item, i) => {
+    const ext = item.blob.type && item.blob.type.includes("mpeg") ? "mp3" : "wav";
+    const file = "audio/" + String(i + 1).padStart(4, "0") + "." + ext;
+    audioMeta.push({
+      id: item.id, file, ts: item.ts || null,
+      role: item.role || "", text: item.text || "",
+      provider: item.provider || "", type: item.blob.type || ("audio/" + ext)
+    });
+    entries.push({ name: file, blob: item.blob });
+    entries.push({
+      name: file.replace(/\.(mp3|wav)$/, ".txt"),
+      blob: new Blob([messageTextFile(item.role || "", item.provider || "", item.text || "")], { type:"text/plain;charset=utf-8" })
+    });
+  });
+  const manifest = {
+    app: "roleplayer-full-backup",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    includesKeys: !!(settingsPayload && settingsPayload.includesKeys),
+    audioCount: audioMeta.length,
+    audio: audioMeta
+  };
+  const allEntries = [
+    { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
+    { name: "settings.json", blob: new Blob([JSON.stringify(settingsPayload, null, 2)], { type:"application/json" }) },
+    ...entries
+  ];
+  return { zip: await makeZipBlob(allEntries), manifest };
+}
+async function readZipEntries(buffer){
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  let eocd = -1;
+  for(let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65536); i--){
+    if(view.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("這不是有效的 ZIP 檔");
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder("utf-8");
+  const files = new Map();
+  for(let n = 0; n < count; n++){
+    if(offset + 46 > bytes.length || view.getUint32(offset, true) !== 0x02014b50)
+      throw new Error("ZIP 目錄損壞，無法匯入");
+    const method = view.getUint16(offset + 10, true);
+    const crc = view.getUint32(offset + 16, true);
+    const compSize = view.getUint32(offset + 20, true);
+    const nameLen = view.getUint16(offset + 28, true);
+    const extraLen = view.getUint16(offset + 30, true);
+    const commentLen = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLen));
+    if(localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50)
+      throw new Error("ZIP 內容損壞，無法匯入");
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const comp = bytes.subarray(dataStart, dataStart + compSize);
+    if(comp.length !== compSize) throw new Error("ZIP 內容不完整，無法匯入");
+    let data;
+    if(method === 0){
+      data = comp.slice();
+    }else if(method === 8){
+      if(typeof DecompressionStream === "undefined")
+        throw new Error("這個瀏覽器不支援解開壓縮過的 ZIP，請改用本頁匯出的備份檔");
+      const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    }else{
+      throw new Error("不支援的 ZIP 壓縮方式（method " + method + "），請改用本頁匯出的備份檔");
+    }
+    if(crc32(data) !== crc) throw new Error("ZIP 檔案校驗失敗（" + name + "），檔案可能損壞");
+    files.set(name, data);
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+async function parseBackupZip(buffer){
+  const files = await readZipEntries(buffer);
+  const manifestBytes = files.get("manifest.json");
+  const settingsBytes = files.get("settings.json");
+  if(!manifestBytes || !settingsBytes) throw new Error("這不是完整備份包（缺 manifest.json 或 settings.json）");
+  let manifest, settingsPayload;
+  try{
+    manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+    settingsPayload = JSON.parse(new TextDecoder("utf-8").decode(settingsBytes));
+  }catch(e){ throw new Error("備份包內的設定資料損壞，無法匯入"); }
+  if(!manifest || manifest.app !== "roleplayer-full-backup" || !Array.isArray(manifest.audio))
+    throw new Error("這不是 roleplayer 完整備份包");
+  if(!settingsPayload || settingsPayload.app !== "roleplayer-settings" || !settingsPayload.settings)
+    throw new Error("備份包內的設定格式不對，無法匯入");
+  const audio = manifest.audio.map(meta => {
+    const data = files.get(meta.file);
+    if(!meta.id || !data) throw new Error("備份包缺音訊檔（" + (meta.file || "?") + "），無法匯入");
+    return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
+  });
+  return { manifest, settingsPayload, audio };
+}
+/* BACKUP-PURE-END */
 function encodeWavBlob(int16, sampleRate){
   const buffer = new ArrayBuffer(44 + int16.length * 2);
   const view = new DataView(buffer);
@@ -1180,6 +1305,112 @@ $("clearAudioBtn").addEventListener("click", async () => {
   audioCache = new WeakMap();
   refreshAudioStorageInfo();
   setStatus("已清除全部已存音訊。");
+});
+function buildSettingsPayload(includeKeys){
+  const exportedSettings = { ...settings };
+  if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
+  return {
+    app: "roleplayer-settings", version: 1,
+    exportedAt: new Date().toISOString(), includesKeys: includeKeys,
+    settings: exportedSettings, customRoles, roleVersions, currentRole: currentRoleId
+  };
+}
+function applySettingsPayload(payload){
+  settings = { ...settings, ...payload.settings };
+  if(payload.customRoles && typeof payload.customRoles === "object") customRoles = payload.customRoles;
+  if(payload.roleVersions && typeof payload.roleVersions === "object") roleVersions = payload.roleVersions;
+  if(payload.currentRole && DEFAULT_ROLES.some(r => r.id === payload.currentRole)) currentRoleId = payload.currentRole;
+  store.set("settings", settings);
+  store.set("customRoles", customRoles);
+  store.set("roleVersions", roleVersions);
+  store.set("currentRole", currentRoleId);
+  renderRoleOptions();
+  renderChat();
+  updateVoiceReplyBtn();
+}
+/* ---------- 完整備份匯出／匯入（設定＋全部語音） ---------- */
+let pendingBackup = null;
+function collectBackupAudio(all){
+  const known = {};
+  const storedHistories = store.get("histories", {});
+  Object.entries(storedHistories || {}).forEach(([roleId, list]) => {
+    (list || []).forEach(m => {
+      if(m.id) known[m.id] = { text: m.text || "", role: (typeof DEFAULT_ROLES !== "undefined" ? (DEFAULT_ROLES.find(r => r.id === roleId) || {}).name : "") || "" };
+    });
+  });
+  if(typeof items !== "undefined") items.forEach(item => { known[item.id] = { text: item.text || "", role: "語音產生器" }; });
+  return (all || []).filter(item => item.blob).map(item => {
+    const k = known[item.id] || {};
+    return { ...item, text: item.text || k.text || "", role: item.role || k.role || "" };
+  });
+}
+$("exportBackupBtn").addEventListener("click", async () => {
+  const includeKeys = confirm("完整備份要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
+  try{
+    const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
+    const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), collectBackupAudio(all));
+    downloadBlob(zip, "roleplayer-full-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
+    setStatus("已匯出完整備份（設定＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
+  }catch(err){
+    setStatus("完整備份匯出失敗：" + err.message);
+  }
+});
+$("importBackupBtn").addEventListener("click", () => $("importBackupFile").click());
+$("importBackupFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  try{
+    pendingBackup = await parseBackupZip(await file.arrayBuffer());
+    $("backupImportInfo").textContent =
+      "這個備份包有 " + pendingBackup.audio.length + " 段語音，設定" +
+      (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
+      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存音訊（同 id 已存在的跳過）。請選匯入方式：";
+    document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
+    openOverlay("backupImportOverlay");
+  }catch(err){
+    pendingBackup = null;
+    setStatus("完整備份匯入失敗：" + err.message + "（未改動任何資料）");
+  }
+});
+$("backupImportCancel").addEventListener("click", () => {
+  pendingBackup = null;
+  closeOverlay("backupImportOverlay");
+  setStatus("已取消完整備份匯入，未改動任何資料。");
+});
+$("backupImportConfirm").addEventListener("click", async () => {
+  if(!pendingBackup){ closeOverlay("backupImportOverlay"); return; }
+  const mode = (document.querySelector('input[name="backupImportMode"]:checked') || {}).value || "both";
+  const backup = pendingBackup;
+  pendingBackup = null;
+  closeOverlay("backupImportOverlay");
+  try{
+    const parts = [];
+    if(mode === "both" || mode === "settings"){
+      applySettingsPayload(backup.settingsPayload);
+      parts.push("參數已還原" + (backup.manifest.includesKeys ? "（含 API key）" : "（不含 API key，請到 ⚙️ 設定補填）"));
+    }
+    if(mode === "both" || mode === "audio"){
+      const existing = await idbTx("readonly", store => store.getAll()).catch(() => []);
+      const existingIds = new Set((existing || []).map(item => item.id));
+      let added = 0, skipped = 0;
+      for(const item of backup.audio){
+        if(existingIds.has(item.id)){ skipped++; continue; }
+        await idbTx("readwrite", store => store.put({
+          id: item.id, blob: item.blob, ts: item.ts || Date.now(),
+          role: item.role || "", text: item.text || "", provider: item.provider || ""
+        }));
+        existingIds.add(item.id);
+        added++;
+      }
+      parts.push("語音新增 " + added + " 段、跳過 " + skipped + " 段（同 id 已存在）");
+      refreshAudioStorageInfo();
+    }
+    closeOverlay("settingsOverlay");
+    setStatus("完整備份匯入完成：" + parts.join("；") + "。");
+  }catch(err){
+    setStatus("完整備份匯入失敗：" + err.message);
+  }
 });
 $("settingsSave").addEventListener("click", () => {
   settings = {
