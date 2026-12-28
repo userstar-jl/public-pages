@@ -91,10 +91,10 @@
   .replay-btn{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
   .replay-btn:disabled{opacity:.45;cursor:default}
   .bubble.playing{outline:2px solid var(--accent2);box-shadow:0 0 0 4px rgba(236,72,153,.25)}
-  #playAllBar{max-width:820px;width:100%;margin:0 auto;padding:6px 14px 0;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
-  .playall-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 16px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}
+  #playAllBar{display:inline-flex;gap:6px;align-items:center;flex:0 0 auto}
+  .playall-btn{flex:0 0 auto;width:46px;height:46px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:1.1rem;cursor:pointer;display:grid;place-items:center}
   .playall-btn:disabled{opacity:.45;cursor:default}
-  #playAllProgress{color:var(--muted);font-size:.85rem}
+  #playAllProgress{color:var(--muted);font-size:.8rem;white-space:nowrap}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
@@ -133,7 +133,7 @@
     footer .input-wrap{flex:1 1 100%;order:-1} /* 手機：輸入框佔滿一列，按鈕群組換到下一行 */
     #input{padding:11px 44px 11px 13px;font-size:16px} /* 16px 避免 iOS 聚焦自動放大 */
     .round-btn{width:44px;height:44px;font-size:1.1rem}
-    #voiceReplyBtn,#diceBtn{width:40px;height:40px;font-size:1rem}
+    #voiceReplyBtn,#diceBtn,.playall-btn{width:40px;height:40px;font-size:1rem}
     .stt-btn{width:32px;height:32px;font-size:1rem}
     .hint{display:none}
     .overlay{padding:10px}
@@ -146,7 +146,7 @@
     .logo{display:none}
     #roleSelect{max-width:none;flex:1;margin-left:0}
     .round-btn{width:42px;height:42px}
-    #voiceReplyBtn,#diceBtn{width:38px;height:38px}
+    #voiceReplyBtn,#diceBtn,.playall-btn{width:38px;height:38px}
     .stt-btn{width:30px;height:30px;font-size:.95rem}
     .bubble{max-width:88%}
   }
@@ -167,18 +167,18 @@
 <main id="chat"></main>
 
 <div id="providerBadge" style="text-align:center;font-size:.8rem;color:var(--muted);padding:4px 10px 0"></div>
-<div id="playAllBar">
-  <button class="playall-btn" id="playAllBtn" title="依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）">▶️ 連續播放</button>
-  <button class="playall-btn" id="playAllPauseBtn" style="display:none">⏸️ 暫停</button>
-  <button class="playall-btn" id="playAllStopBtn" style="display:none">⏹️ 停止</button>
-  <span id="playAllProgress"></span>
-</div>
 <footer>
   <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（可修改再送出）">🎲</button>
   <div class="input-wrap">
     <input id="input" type="text" inputmode="text" enterkeyhint="send" lang="zh-Hant" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off" autocapitalize="sentences">
     <button class="stt-btn" id="sttBtn" aria-label="語音輸入" data-title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按送出" title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按送出">🎙️</button>
   </div>
+  <span id="playAllBar">
+    <button class="playall-btn" id="playAllBtn" aria-label="連續播放" title="連續播放：依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）">▶️</button>
+    <button class="playall-btn" id="playAllPauseBtn" aria-label="暫停" title="暫停" style="display:none">⏸️</button>
+    <button class="playall-btn" id="playAllStopBtn" aria-label="停止" title="停止" style="display:none">⏹️</button>
+    <span id="playAllProgress"></span>
+  </span>
   <button class="round-btn" id="voiceReplyBtn" title="語音回覆：你打字，她用聲音回（開／關）">🔇</button>
   <button class="round-btn" id="sendBtn" title="送出">➤</button>
   <button class="round-btn" id="callBtn" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
@@ -293,7 +293,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.11.5"; // 2026-12-29：連續播放目前角色已存語音（可暫停／停止）
+const APP_VERSION = "v1.11.6"; // 2026-12-29：連續播放按鈕移到輸入框下方按鈕區、改純圖示
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1121,7 +1121,9 @@ function updatePlayAllUi(){
   $("playAllBtn").disabled = active || playAllCollecting;
   $("playAllPauseBtn").style.display = active ? "" : "none";
   $("playAllStopBtn").style.display = active ? "" : "none";
-  $("playAllPauseBtn").textContent = active && playAll.paused ? "▶️ 繼續" : "⏸️ 暫停";
+  $("playAllPauseBtn").textContent = active && playAll.paused ? "▶️" : "⏸️";
+  $("playAllPauseBtn").title = active && playAll.paused ? "繼續" : "暫停";
+  $("playAllPauseBtn").setAttribute("aria-label", active && playAll.paused ? "繼續" : "暫停");
   $("playAllProgress").textContent = active
     ? "第 " + (playAll.index + 1) + " / " + playAll.queue.length + " 段" + (playAll.paused ? "（已暫停）" : "")
     : "";
