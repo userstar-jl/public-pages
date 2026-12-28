@@ -178,6 +178,11 @@
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
+    <label>已存音訊（重聽用，存在這台瀏覽器）</label>
+    <p id="audioStorageInfo" style="margin:0">計算中…</p>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn danger" id="clearAudioBtn">清除全部已存音訊</button>
+    </div>
     <div class="btns">
       <button class="btn" data-close="settingsOverlay">取消</button>
       <button class="btn primary" id="settingsSave">儲存</button>
@@ -207,7 +212,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v1.6.4"; // 2026-12-28：回覆可重聽
+const APP_VERSION = "v1.7.0"; // 2026-12-28：音訊存 IndexedDB，重新整理免費重聽，可清除
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -272,9 +277,52 @@ function renderRoleOptions(){
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-const audioCache = new WeakMap(); // bubble -> AudioBuffer（重聽用，不重複扣額度）
+let audioCache = new WeakMap(); // bubble -> AudioBuffer（重聽用，不重複扣額度）
+function newId(){ return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2)); }
+/* 音訊存 IndexedDB：重新整理後重聽不重新合成、不扣額度 */
+function idbOpen(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("roleplayer-audio", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("audio", { keyPath:"id" });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbTx(mode, fn){
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("audio", mode);
+    const req = fn(tx.objectStore("audio"));
+    tx.oncomplete = () => { db.close(); resolve(req && req.result); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+const idbPutAudio = (id, blob) => idbTx("readwrite", store => store.put({ id, blob, ts: Date.now() })).catch(() => {});
+const idbGetAudio = id => idbTx("readonly", store => store.get(id)).catch(() => null);
+const idbClearAudio = () => idbTx("readwrite", store => store.clear());
+async function refreshAudioStorageInfo(){
+  const el = $("audioStorageInfo");
+  if(!el) return;
+  try{
+    const all = await idbTx("readonly", store => store.getAll());
+    const bytes = (all || []).reduce((sum, item) => sum + (item.blob ? item.blob.size : 0), 0);
+    el.textContent = "目前存了 " + (all ? all.length : 0) + " 段，約 " + (bytes / 1024 / 1024).toFixed(2) + " MB。清除後重聽舊回覆會重新合成、扣一次額度。";
+  }catch(e){ el.textContent = "無法讀取已存音訊資訊。"; }
+}
+function encodeWavBlob(int16, sampleRate){
+  const buffer = new ArrayBuffer(44 + int16.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, str) => { for(let i=0;i<str.length;i++) view.setUint8(offset+i, str.charCodeAt(i)); };
+  writeStr(0, "RIFF"); view.setUint32(4, 36 + int16.length * 2, true); writeStr(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, "data");
+  view.setUint32(40, int16.length * 2, true);
+  for(let i=0;i<int16.length;i++) view.setInt16(44 + i * 2, int16[i], true);
+  return new Blob([buffer], { type:"audio/wav" });
+}
 const bubbleRawText = new WeakMap(); // bubble -> 原始回覆文字（重新合成用）
-function addBubble(role, text, cls, rawText){
+function addBubble(role, text, cls, rawText, audioId){
   const row = document.createElement("div");
   row.className = "row " + (role === "user" ? "me" : "ai");
   if(role !== "user"){
@@ -287,6 +335,7 @@ function addBubble(role, text, cls, rawText){
   b.textContent = text;
   if(role === "model" && cls !== "error" && (rawText || text)){
     bubbleRawText.set(b, rawText || text);
+    if(audioId) b.dataset.audioId = audioId;
     const replay = document.createElement("button");
     replay.className = "replay-btn";
     replay.textContent = "▶️ 重聽";
@@ -303,7 +352,12 @@ function renderChat(){
   $("chat").innerHTML = "";
   const h = history();
   if(h.length === 0) addBubble("model", roleOf(currentRoleId).greeting);
-  else h.forEach(m => addBubble(m.role, m.text, null, m.role === "model" ? m.text : null));
+  else{
+    let changed = false;
+    h.forEach(m => { if(m.role === "model" && !m.id){ m.id = newId(); changed = true; } });
+    if(changed) saveHistories();
+    h.forEach(m => addBubble(m.role, m.text, null, m.role === "model" ? m.text : null, m.id));
+  }
 }
 function setStatus(text, calling){
   const el = $("status");
@@ -367,8 +421,9 @@ async function sendText(resendText){
     const reply = await generateReplyText(msg => { typing.textContent = msg; });
     typing.remove();
     if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
-    addBubble("model", reply, null, reply);
-    history().push({role:"model", text:reply}); saveHistories();
+    const replyId = newId();
+    addBubble("model", reply, null, reply, replyId);
+    history().push({role:"model", text:reply, id:replyId}); saveHistories();
   }catch(e){
     typing.remove();
     addBubble("model", "送出失敗：" + e.message, "error");
@@ -504,7 +559,7 @@ function stopPlayback(){
 function finalizeTurn(){
   if(!call) return;
   if(call.inText.trim()) history().push({role:"user", text:call.inText.trim()});
-  if(call.outText.trim()) history().push({role:"model", text:call.outText.trim()});
+  if(call.outText.trim()) history().push({role:"model", text:call.outText.trim(), id:newId()});
   saveHistories();
   call.inText = ""; call.outText = ""; call.inBubble = null; call.outBubble = null;
 }
@@ -605,7 +660,7 @@ function ensureLiveText(){
       }
     }
     if(sc.turnComplete){
-      if(liveText.outText.trim()){ history().push({role:"model", text:liveText.outText.trim()}); saveHistories(); }
+      if(liveText.outText.trim()){ history().push({role:"model", text:liveText.outText.trim(), id:newId()}); saveHistories(); }
       liveText.outText = ""; liveText.outBubble = null; liveText.busy = false;
       const next = liveText.queue.shift();
       if(next) sendVoiceReply(next, true);
@@ -663,10 +718,10 @@ async function speakFish(taggedText){
   const bytes = await res.arrayBuffer();
   if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
   await ttsCtx.resume();
-  const buf = await ttsCtx.decodeAudioData(bytes);
+  const buf = await ttsCtx.decodeAudioData(bytes.slice(0));
   const src = ttsCtx.createBufferSource();
   src.buffer = buf; src.connect(ttsCtx.destination); src.start();
-  return buf;
+  return { buf, blob: new Blob([bytes], { type:"audio/mpeg" }) };
 }
 async function speakText(cleanText){
   const model = (settings.ttsModel || "gemini-3.8-flash-tts").replace(/^models\//, "");
@@ -694,10 +749,10 @@ async function speakText(cleanText){
     const bin = atob(audioPart.inlineData.data);
     const bytes = new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-    const buf = await ttsCtx.decodeAudioData(bytes.buffer);
+    const buf = await ttsCtx.decodeAudioData(bytes.buffer.slice(0));
     const src = ttsCtx.createBufferSource();
     src.buffer = buf; src.connect(ttsCtx.destination); src.start();
-    return buf;
+    return { buf, blob: new Blob([bytes], { type:"audio/wav" }) };
   }else{
     const int16 = int16FromBase64(audioPart.inlineData.data);
     const buf = ttsCtx.createBuffer(1, int16.length, 24000);
@@ -705,31 +760,46 @@ async function speakText(cleanText){
     for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
     const src = ttsCtx.createBufferSource();
     src.buffer = buf; src.connect(ttsCtx.destination); src.start();
-    return buf;
+    return { buf, blob: encodeWavBlob(int16, 24000) };
   }
+}
+async function playAudioBuffer(buf){
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await ttsCtx.resume();
+  const src = ttsCtx.createBufferSource();
+  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
 }
 async function replayBubble(bubble, btn){
   const cached = audioCache.get(bubble);
-  if(cached){
-    if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
-    await ttsCtx.resume();
-    const src = ttsCtx.createBufferSource();
-    src.buffer = cached; src.connect(ttsCtx.destination); src.start();
-    return;
+  if(cached){ await playAudioBuffer(cached); return; }
+  const audioId = bubble.dataset.audioId;
+  if(audioId){
+    const saved = await idbGetAudio(audioId);
+    if(saved && saved.blob){
+      if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await ttsCtx.resume();
+      const buf = await ttsCtx.decodeAudioData(await saved.blob.arrayBuffer());
+      audioCache.set(bubble, buf);
+      await playAudioBuffer(buf);
+      return;
+    }
   }
   const raw = bubbleRawText.get(bubble) || "";
   if(!raw) return;
   btn.disabled = true; btn.textContent = "⏳ 合成中…";
   try{
-    let buf = null;
+    let result = null;
     if(settings.voiceProvider === "fish"){
       const tagged = convertStageDirections(raw);
-      if(tagged) buf = await speakFish(tagged);
+      if(tagged) result = await speakFish(tagged);
     }else{
       const clean = stripStageDirections(raw);
-      if(clean) buf = await speakText(clean);
+      if(clean) result = await speakText(clean);
     }
-    if(buf) audioCache.set(bubble, buf);
+    if(result){
+      audioCache.set(bubble, result.buf);
+      if(audioId) idbPutAudio(audioId, result.blob);
+    }
   }catch(e){
     setStatus(e.message);
   }finally{
@@ -756,18 +826,22 @@ async function sendVoiceReply(text){
   }
   typing.remove();
   if(!reply){ addBubble("model", "（沒有收到回覆，可能是內容被模型擋下了）", "error"); return; }
-  const replyBubble = addBubble("model", (settings.voiceProvider === "fish" ? "🐟 Fish 🔊 " : "✨ Gemini 🔊 ") + reply, null, reply);
-  history().push({role:"model", text:reply}); saveHistories();
+  const replyId = newId();
+  const replyBubble = addBubble("model", (settings.voiceProvider === "fish" ? "🐟 Fish 🔊 " : "✨ Gemini 🔊 ") + reply, null, reply, replyId);
+  history().push({role:"model", text:reply, id:replyId}); saveHistories();
   try{
-    let audioBuf = null;
+    let audioResult = null;
     if(settings.voiceProvider === "fish"){
       const tagged = convertStageDirections(reply);
-      if(tagged) audioBuf = await speakFish(tagged);
+      if(tagged) audioResult = await speakFish(tagged);
     }else{
       const clean = stripStageDirections(reply);
-      if(clean) audioBuf = await speakText(clean);
+      if(clean) audioResult = await speakText(clean);
     }
-    if(audioBuf) audioCache.set(replyBubble, audioBuf);
+    if(audioResult){
+      audioCache.set(replyBubble, audioResult.buf);
+      idbPutAudio(replyId, audioResult.blob);
+    }
   }catch(e){
     setStatus(e.message + "（文字回覆如上）");
   }
@@ -808,7 +882,15 @@ $("settingsBtn").addEventListener("click", () => {
   $("fishModelSelect").value = settings.fishModel || "s3-pro-free";
   $("fishVoiceIdInput").value = settings.fishVoiceId || "";
   $("voiceSelect").value = settings.voice;
+  refreshAudioStorageInfo();
   openOverlay("settingsOverlay");
+});
+$("clearAudioBtn").addEventListener("click", async () => {
+  if(!confirm("清除全部已存音訊？之後重聽舊回覆會重新合成、扣一次額度。")) return;
+  await idbClearAudio();
+  audioCache = new WeakMap();
+  refreshAudioStorageInfo();
+  setStatus("已清除全部已存音訊。");
 });
 $("settingsSave").addEventListener("click", () => {
   settings = {
