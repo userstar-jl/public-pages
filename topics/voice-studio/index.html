@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>語音產生器 — 打字直接產生語音（原型）</title>
+<style>
+  :root{
+    --bg:#17101f; --panel:#241733; --panel2:#2e1d42; --line:#45305f;
+    --text:#f5eefc; --muted:#b9a8d4; --accent:#a855f7; --accent2:#ec4899;
+    --green:#22c55e; --red:#ef4444; --bubble-me:#7c3aed; --bubble-ai:#33224d;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;height:100dvh}
+  body{
+    margin:0;color:var(--text);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(236,72,153,.28), transparent 60%),
+      radial-gradient(800px 520px at -10% 110%, rgba(168,85,247,.30), transparent 60%),
+      var(--bg);
+    display:flex;flex-direction:column;
+  }
+  header{
+    display:flex;align-items:center;gap:10px;padding:12px 14px;
+    max-width:820px;width:100%;margin:0 auto;
+  }
+  .logo{font-size:1.15rem;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+  .logo small{display:block;font-size:.68rem;font-weight:500;color:var(--muted)}
+  select,input,textarea{
+    background:var(--panel);color:var(--text);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;font:inherit;font-size:.95rem;outline:none;
+  }
+  select:focus,input:focus,textarea:focus{border-color:var(--accent)}
+  #roleSelect{margin-left:auto;max-width:46vw}
+  .icon-btn{
+    flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);font-size:1.05rem;cursor:pointer;
+  }
+  .icon-btn:hover{background:var(--panel2)}
+  #status{
+    max-width:820px;width:calc(100% - 28px);margin:0 auto 8px;padding:8px 14px;
+    border-radius:999px;background:rgba(36,23,51,.85);border:1px solid var(--line);
+    color:var(--muted);font-size:.85rem;display:none;
+  }
+  #status.show{display:block}
+  #status.calling{color:#bbf7d0;border-color:rgba(34,197,94,.5)}
+  #chat{
+    flex:1;overflow-y:auto;width:100%;max-width:820px;margin:0 auto;
+    padding:10px 14px 18px;display:flex;flex-direction:column;gap:10px;
+  }
+  .row{display:flex;gap:8px;align-items:flex-end}
+  .row.me{flex-direction:row-reverse}
+  .avatar{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:1rem;
+  }
+  .bubble{
+    max-width:min(78%,560px);padding:11px 15px;border-radius:18px;line-height:1.65;
+    white-space:pre-wrap;word-break:break-word;font-size:1rem;
+  }
+  .row.ai .bubble{background:var(--bubble-ai);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .row.me .bubble{background:var(--bubble-me);border-bottom-right-radius:6px}
+  .bubble.error{background:#451a2b;border-color:#7f1d3d;color:#fecdd3}
+  .typing{color:var(--muted);font-size:.9rem;padding-left:42px}
+  footer{
+    width:100%;max-width:820px;margin:0 auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  }
+  #input{flex:1 1 180px;min-width:0;border-radius:999px;padding:13px 18px}
+  .stt-btn{
+    flex:0 0 auto;height:46px;padding:0 16px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--accent);background:var(--panel);color:var(--text);
+    font:inherit;font-size:.95rem;font-weight:700;display:flex;align-items:center;gap:6px;
+  }
+  .stt-btn:hover{background:var(--panel2)}
+  .stt-btn.listening{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1.4s infinite}
+  .round-btn{
+    flex:0 0 auto;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;
+    font-size:1.25rem;color:#fff;display:grid;place-items:center;
+  }
+  #sendBtn{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  #callBtn{background:var(--green)}
+  #callBtn.on{background:var(--red);animation:pulse 1.4s infinite}
+  #voiceReplyBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem;opacity:.65}
+  #voiceReplyBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
+  #diceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem}
+  .replay-btn{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
+  .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,6,18,.72);backdrop-filter:blur(4px);
+    display:none;place-items:center;padding:18px;z-index:20;
+  }
+  .overlay.show{display:grid}
+  .card{
+    width:min(480px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);
+    border:1px solid var(--line);border-radius:20px;padding:22px;
+  }
+  .card h2{margin:0 0 12px;font-size:1.2rem}
+  .card p{color:var(--muted);line-height:1.7;font-size:.92rem}
+  .card label{display:block;margin:14px 0 6px;font-size:.88rem;color:var(--muted)}
+  .card input,.card textarea,.card select{width:100%}
+  .card textarea{min-height:150px;resize:vertical;line-height:1.6}
+  .btns{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .btn{
+    flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);font:inherit;font-weight:700;cursor:pointer;min-width:120px;
+  }
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+  .btn.danger{background:#451a2b;border-color:#7f1d3d;color:#fecdd3}
+  a{color:#e9b8ff}
+  @media (max-width:560px){
+    .logo{font-size:.98rem}
+    .logo small{display:none}
+    .icon-btn{width:34px;height:34px;font-size:.95rem}
+    header{gap:6px;padding:9px 10px}
+    #roleSelect{max-width:36vw;padding:8px 9px;font-size:.88rem}
+    #chat{padding:8px 10px 14px;gap:8px}
+    .avatar{width:30px;height:30px;font-size:.9rem}
+    .bubble{max-width:86%;padding:10px 12px;font-size:.96rem;line-height:1.6}
+    .typing{padding-left:38px}
+    footer{gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+    #input{padding:11px 13px;font-size:16px} /* 16px 避免 iOS 聚焦自動放大 */
+    .round-btn{width:44px;height:44px;font-size:1.1rem}
+    #voiceReplyBtn,#diceBtn{width:40px;height:40px;font-size:1rem}
+    .stt-btn{height:40px;padding:0 12px;font-size:.88rem}
+    .hint{display:none}
+    .overlay{padding:10px}
+    .card{padding:16px;max-height:92dvh;border-radius:16px}
+    .card input,.card textarea,.card select{font-size:16px}
+    .btn{min-width:0;flex:1 1 42%;padding:11px 10px}
+    #status{width:calc(100% - 20px);font-size:.8rem}
+  }
+  @media (max-width:380px){
+    .logo{display:none}
+    #roleSelect{max-width:none;flex:1;margin-left:0}
+    .round-btn{width:42px;height:42px}
+    #voiceReplyBtn,#diceBtn{width:38px;height:38px}
+    .stt-btn{height:38px;padding:0 10px;font-size:.85rem}
+    .bubble{max-width:88%}
+  }
+
+  main{flex:1;overflow-y:auto;width:100%;max-width:820px;margin:0 auto;padding:10px 14px 18px}
+  .panel{background:rgba(36,23,51,.85);border:1px solid var(--line);border-radius:20px;padding:18px}
+  .panel label{display:block;margin:0 0 8px;font-size:.9rem;color:var(--muted)}
+  #textInput{width:100%;min-height:130px;resize:vertical;line-height:1.7;font-size:1.05rem}
+  .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .actions .btn{flex:0 1 auto}
+  #generateBtn{flex:1 1 180px;font-size:1.05rem;padding:14px}
+  #charCount{color:var(--muted);font-size:.82rem;margin-left:auto}
+  h2.section{font-size:1.05rem;margin:26px 0 12px}
+  .item{background:var(--bubble-ai);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin-bottom:10px}
+  .item .meta{font-size:.78rem;color:var(--muted);margin-bottom:5px}
+  .item .text{white-space:pre-wrap;word-break:break-word;line-height:1.65}
+  .empty{color:var(--muted);text-align:center;padding:26px 0}
+  .switch-row{display:flex;align-items:flex-start;gap:10px;margin-top:16px}
+  .switch-row input{width:auto;margin-top:4px;transform:scale(1.25)}
+  .switch-row label{margin:0}
+  @media (max-width:560px){
+    main{padding:8px 10px 14px}
+    .panel{padding:14px;border-radius:16px}
+    #textInput{font-size:16px;min-height:110px}
+    .actions{gap:8px}
+    #generateBtn{flex:1 1 100%;order:-1}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎙️ 語音產生器<small>打一段文字，直接產生語音 · 原型 <span id="appVersion"></span></small></div>
+  <a href="../roleplayer/" style="margin-left:auto;color:var(--muted);font-size:.88rem;text-decoration:none">🎭 對話頁</a>
+  <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
+</header>
+
+<div id="status"></div>
+<main>
+  <div class="panel">
+    <label for="textInput">要唸的文字（打什麼唸什麼；括號處理可在 ⚙️ 設定打開）</label>
+    <textarea id="textInput" inputmode="text" lang="zh-Hant" placeholder="在這裡打一段文字，或按 🎙️ 語音輸入用講的…" autocomplete="off" autocapitalize="sentences"></textarea>
+    <div id="providerBadge" style="font-size:.82rem;color:var(--muted);margin-top:10px"></div>
+    <div class="actions">
+      <button class="stt-btn" id="sttBtn" title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按產生語音">🎙️ 語音輸入</button>
+      <button class="btn" id="clearTextBtn">清除文字</button>
+      <button class="btn primary" id="generateBtn">🔊 產生語音</button>
+      <span id="charCount">0 字</span>
+    </div>
+  </div>
+
+  <h2 class="section">產生紀錄</h2>
+  <div id="items"></div>
+</main>
+<div class="hint">自備 Gemini／Fish API key，key 只存在你的瀏覽器，合成由瀏覽器直接連供應商。設定與 roleplayer 對話頁共用。</div>
+
+<!-- 成年確認 -->
+<div class="overlay" id="ageOverlay">
+  <div class="card">
+    <h2>使用提醒</h2>
+    <p>本服務僅供成年人使用。繼續使用即表示你已成年，並了解語音由你自己的 API key 合成。</p>
+    <div class="btns">
+      <button class="btn" id="ageLeave">未成年或不同意，離開</button>
+      <button class="btn primary" id="ageAgree">我已成年，了解並同意</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="overlay" id="settingsOverlay">
+  <div class="card">
+    <h2>⚙️ 設定</h2>
+    <p>key 只存你的瀏覽器（localStorage），文字與通話都由瀏覽器直接連 Google，不經本站。還沒有 key 的話，到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 免費申請，不需信用卡。</p>
+    <label for="keyInput">Gemini API key</label>
+    <input id="keyInput" type="password" placeholder="AIza…" autocomplete="off">
+    <label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
+    <input id="textModelInput" type="text" autocomplete="off">
+    <label for="liveModelInput">Live 語音模型</label>
+    <input id="liveModelInput" type="text" autocomplete="off">
+    <label for="ttsModelInput">語音回覆合成模型（TTS）</label>
+    <input id="ttsModelInput" type="text" autocomplete="off">
+    <label for="voiceProviderSelect">語音供應商（產生語音時用哪家）</label>
+    <select id="voiceProviderSelect">
+      <option value="gemini">Gemini 語音</option>
+      <option value="fish">Fish Audio 語音</option>
+    </select>
+    <label for="fishKeyInput">Fish Audio API key（用 Fish 時填，只存這台瀏覽器）</label>
+    <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
+    <label for="fishModelSelect">Fish 模型</label>
+    <select id="fishModelSelect">
+      <option value="s3-pro-free">s3-pro-free（免費）</option>
+      <option value="s3-pro">s3-pro（付費）</option>
+      <option value="drama-3">drama-3（付費，戲劇感）</option>
+    </select>
+    <label for="fishVoiceIdInput">Fish 聲音 ID</label>
+    <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
+    <label for="voiceSelect">語音</label>
+    <select id="voiceSelect"></select>
+    <div class="switch-row">
+      <input type="checkbox" id="bracketToggle">
+      <label for="bracketToggle">括號動作處理（預設關閉＝打什麼唸什麼）<br>打開後：Fish 把括號動作轉成情緒標籤（輕笑→[laugh]、耳邊小聲→[whisper] 等），Gemini 剝除括號動作不唸。</label>
+    </div>
+    <label>設定備份（含自訂角色與版本紀錄，不含聊天記錄與音訊）</label>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportSettingsBtn">匯出設定（JSON）</button>
+      <button class="btn" id="importSettingsBtn">匯入設定（JSON）</button>
+      <input type="file" id="importSettingsFile" accept="application/json,.json" style="display:none">
+    </div>
+    <label>已存音訊（重聽用，存在這台瀏覽器）</label>
+    <p id="audioStorageInfo" style="margin:0">計算中…</p>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportAudioBtn">匯出全部已存音訊（ZIP）</button>
+      <button class="btn danger" id="clearAudioBtn">清除全部已存音訊</button>
+    </div>
+    <div class="btns">
+      <button class="btn" data-close="settingsOverlay">取消</button>
+      <button class="btn primary" id="settingsSave">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+window.addEventListener("error", e => {
+  const el = document.getElementById("status");
+  if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
+});
+const APP_VERSION = "v1.0.0"; // 2026-12-29：非對話式文字轉語音，與 roleplayer 共用設定
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("rp:"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+const VOICES = [
+  ["Aoede","女聲，輕快"],["Kore","女聲，堅定"],["Leda","女聲，年輕"],["Zephyr","女聲，明亮"],
+  ["Autonoe","女聲，明亮"],["Callirrhoe","女聲，隨和"],["Despina","女聲，柔和"],["Erinome","女聲，清晰"],
+  ["Gacrux","女聲，成熟"],["Laomedeia","女聲，活潑"],["Pulcherrima","女聲，果斷"],["Sadachbia","女聲，活潑"],
+  ["Sulafat","女聲，溫暖"],["Vindemiatrix","女聲，溫柔"],["Achernar","女聲，柔軟"],["Sadaltager","女聲，博學"],
+  ["Puck","男聲，活潑"],["Charon","男聲，沉穩"],["Fenrir","男聲，熱情"],["Orus","男聲，堅定"],
+  ["Enceladus","男聲，氣聲"],["Iapetus","男聲，清晰"],["Umbriel","男聲，隨和"],["Algieba","男聲，柔滑"],
+  ["Algenib","男聲，沙啞"],["Rasalgethi","男聲，博學"],["Alnilam","男聲，堅定"],["Schedar","男聲，平穩"],
+  ["Achird","男聲，友善"],["Zubenelgenubi","男聲，隨性"]
+];
+
+let settings = Object.assign(
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", bracketProcessing:false },
+  store.get("settings", {})
+);
+let items = store.get("voiceStudioItems", []); // [{id, text, provider, ts}]
+function saveItems(){ store.set("voiceStudioItems", items); }
+
+function setStatus(text, calling){
+  const el = $("status");
+  el.textContent = text || "";
+  el.className = text ? "show" + (calling ? " calling" : "") : "";
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let audioCache = new Map(); // item id -> AudioBuffer（重聽用，不重複扣額度）
+function newId(){ return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2)); }
+/* 音訊存 IndexedDB（與 roleplayer 共用同一個資料庫）：重新整理後重聽不重新合成、不扣額度 */
+function idbOpen(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("roleplayer-audio", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("audio", { keyPath:"id" });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbTx(mode, fn){
+  const db = await idbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("audio", mode);
+    const req = fn(tx.objectStore("audio"));
+    tx.oncomplete = () => { db.close(); resolve(req && req.result); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+const idbPutAudio = (id, blob, meta) => idbTx("readwrite", store => store.put({ id, blob, ts: Date.now(), ...(meta || {}) })).catch(() => {});
+const idbGetAudio = id => idbTx("readonly", store => store.get(id)).catch(() => null);
+const idbClearAudio = () => idbTx("readwrite", store => store.clear());
+const idbDeleteAudio = id => idbTx("readwrite", store => store.delete(id)).catch(() => {});
+async function refreshAudioStorageInfo(){
+  const el = $("audioStorageInfo");
+  if(!el) return;
+  try{
+    const all = await idbTx("readonly", store => store.getAll());
+    const bytes = (all || []).reduce((sum, item) => sum + (item.blob ? item.blob.size : 0), 0);
+    el.textContent = "目前存了 " + (all ? all.length : 0) + " 段，約 " + (bytes / 1024 / 1024).toFixed(2) + " MB。清除後重聽舊回覆會重新合成、扣一次額度。";
+  }catch(e){ el.textContent = "無法讀取已存音訊資訊。"; }
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function audioFilename(roleName, text, blob){
+  const ext = blob && blob.type.includes("mpeg") ? "mp3" : "wav";
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const snippet = (text || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 12);
+  return "voice-studio-" + (roleName || "voice") + "-" + stamp + (snippet ? "-" + snippet : "") + "." + ext;
+}
+function bufferToWavBlob(buf){
+  const ch = buf.getChannelData(0);
+  const int16 = new Int16Array(ch.length);
+  for(let i=0;i<ch.length;i++) int16[i] = Math.max(-1, Math.min(1, ch[i])) * 32767;
+  return encodeWavBlob(int16, buf.sampleRate);
+}
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; table[n]=c; }
+  return table;
+})();
+function crc32(bytes){
+  let crc = -1;
+  for(let i=0;i<bytes.length;i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+  return (crc ^ -1) >>> 0;
+}
+async function makeZipBlob(entries){ // entries: [{name, blob}]
+  const encoder = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  for(const entry of entries){
+    const nameBytes = encoder.encode(entry.name);
+    const data = new Uint8Array(await entry.blob.arrayBuffer());
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8 檔名
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  const centralSize = central.reduce((sum, c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type:"application/zip" });
+}
+function encodeWavBlob(int16, sampleRate){
+  const buffer = new ArrayBuffer(44 + int16.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, str) => { for(let i=0;i<str.length;i++) view.setUint8(offset+i, str.charCodeAt(i)); };
+  writeStr(0, "RIFF"); view.setUint32(4, 36 + int16.length * 2, true); writeStr(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, "data");
+  view.setUint32(40, int16.length * 2, true);
+  for(let i=0;i<int16.length;i++) view.setInt16(44 + i * 2, int16[i], true);
+  return new Blob([buffer], { type:"audio/wav" });
+}
+
+/* 括號處理：開關關閉＝原封不動；打開＝Fish 轉情緒標籤、Gemini 剝除 */
+function stripStageDirections(text){
+  return text
+    .replace(/（[^）]*）/g, "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\*[^*]*\*/g, "")
+    .replace(/【[^】]*】/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function convertStageDirections(text){
+  const rules = [
+    [/耳邊|小聲|悄悄|氣聲|低語|耳語|輕聲/, "[whisper]"],
+    [/輕笑|偷笑|笑出聲|笑了|笑著|大笑/, "[laugh]"],
+    [/嘆氣|嘆息|嘆了/, "[sigh]"],
+    [/啜泣|哽咽|哭了|流淚/, "[crying]"],
+    [/停頓|沉默|頓了頓/, "[pause]"]
+  ];
+  const tagged = text.replace(/（([^）]*)）|\(([^)]*)\)|\*([^*]*)\*/g, (m, a, b, c) => {
+    const action = a || b || c || "";
+    for(const [pattern, tag] of rules) if(pattern.test(action)) return " " + tag + " ";
+    return "";
+  });
+  return tagged.replace(/(\[(?:whisper|laugh|sigh|crying|pause)\])(\s*\1)+/g, "$1").replace(/\s+/g, " ").trim();
+}
+function processTextForSpeech(text, provider, bracketOn){
+  if(!bracketOn) return text;
+  return provider === "fish" ? convertStageDirections(text) : stripStageDirections(text);
+}
+let ttsCtx = null;
+function unlockAudio(){
+  try{
+    if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(ttsCtx.state === "suspended") ttsCtx.resume();
+  }catch(e){}
+}
+async function speakFish(taggedText){
+  if(!settings.fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入");
+  let voiceId = (settings.fishVoiceId || "").trim();
+  const urlMatch = voiceId.match(/\/m\/([A-Za-z0-9_-]+)/);
+  if(urlMatch) voiceId = urlMatch[1];
+  if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請到 ⚙️ 設定填入");
+  setStatus("🐟 Fish 合成中…");
+  const res = await fetch("https://api.fish.audio/v1/tts", {
+    method:"POST",
+    signal: AbortSignal.timeout(60000),
+    headers:{
+      "Authorization":"Bearer " + settings.fishKey,
+      "Content-Type":"application/json",
+      "model": settings.fishModel || "s3-pro-free"
+    },
+    body: JSON.stringify({ text: taggedText, reference_id: voiceId, format:"mp3" })
+  });
+  if(!res.ok){
+    const detail = await res.text().catch(() => "");
+    let message = "HTTP " + res.status;
+    try{ const parsed = JSON.parse(detail); message = (parsed.message || parsed.error || message) + "（HTTP " + res.status + "）"; }catch(e){ if(detail) message += " " + detail.slice(0,120); }
+    throw new Error("Fish 合成失敗：" + message);
+  }
+  const bytes = await res.arrayBuffer();
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await ttsCtx.resume();
+  const buf = await ttsCtx.decodeAudioData(bytes.slice(0));
+  if(ttsCtx.state === "suspended") await ttsCtx.resume();
+  if(ttsCtx.state !== "running") throw new Error("Fish 音訊已合成，但瀏覽器擋住播放，請再按一次重聽");
+  const src = ttsCtx.createBufferSource();
+  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  setStatus("🐟 Fish 播放中");
+  return { buf, blob: new Blob([bytes], { type:"audio/mpeg" }) };
+}
+async function speakText(cleanText){
+  const model = (settings.ttsModel || "gemini-3.8-flash-tts").replace(/^models\//, "");
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method:"POST",
+    signal: AbortSignal.timeout(60000),
+    headers:{ "Content-Type":"application/json", "x-goog-api-key":settings.key },
+    body: JSON.stringify({
+      contents:[{ role:"user", parts:[{ text: cleanText }] }],
+      generationConfig:{
+        responseModalities:["AUDIO"],
+        speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: settings.voice } } }
+      }
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
+  const parts = (((data.candidates||[])[0]||{}).content||{}).parts || [];
+  const audioPart = parts.find(part => part.inlineData && part.inlineData.data);
+  if(!audioPart) throw new Error("語音合成沒有回傳音訊");
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await ttsCtx.resume();
+  const mime = audioPart.inlineData.mimeType || "";
+  if(mime.includes("wav")){
+    const bin = atob(audioPart.inlineData.data);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    const buf = await ttsCtx.decodeAudioData(bytes.buffer.slice(0));
+    const src = ttsCtx.createBufferSource();
+    src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+    return { buf, blob: new Blob([bytes], { type:"audio/wav" }) };
+  }else{
+    const int16 = int16FromBase64(audioPart.inlineData.data);
+    const buf = ttsCtx.createBuffer(1, int16.length, 24000);
+    const ch = buf.getChannelData(0);
+    for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
+    const src = ttsCtx.createBufferSource();
+    src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+    return { buf, blob: encodeWavBlob(int16, 24000) };
+  }
+}
+async function playAudioBuffer(buf){
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await ttsCtx.resume();
+  const src = ttsCtx.createBufferSource();
+  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+}
+
+async function synthesize(text){
+  const provider = settings.voiceProvider === "fish" ? "fish" : "gemini";
+  const spoken = processTextForSpeech(text, provider, !!settings.bracketProcessing);
+  if(!spoken) throw new Error("處理後沒有可唸的文字（括號動作被全部剝除了）");
+  return provider === "fish" ? speakFish(spoken) : speakText(spoken);
+}
+function providerLabel(provider){
+  return provider === "fish" ? "🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + "）" : "✨ Gemini（" + settings.voice + "）";
+}
+function updateProviderBadge(){
+  $("providerBadge").textContent = "目前聲音：" + providerLabel(settings.voiceProvider)
+    + "　括號處理：" + (settings.bracketProcessing ? "開" : "關（打什麼唸什麼）")
+    + "（切換請到 ⚙️ 設定）";
+}
+
+/* ---------- 產生紀錄 ---------- */
+function renderItems(){
+  const box = $("items");
+  if(items.length === 0){
+    box.innerHTML = '<div class="empty">還沒有產生過語音。打一段文字，按「🔊 產生語音」試試。</div>';
+    return;
+  }
+  box.innerHTML = "";
+  items.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = (item.provider === "fish" ? "🐟 Fish 🔊 " : "✨ Gemini 🔊 ")
+      + new Date(item.ts).toLocaleString("zh-TW", { hour12:false });
+    const text = document.createElement("div");
+    text.className = "text";
+    text.textContent = item.text;
+    const replay = document.createElement("button");
+    replay.className = "replay-btn"; replay.textContent = "▶️ 重聽";
+    replay.title = "重聽這段語音（有存檔直接播，沒有就重新合成）";
+    replay.addEventListener("click", () => replayItem(item, replay));
+    const exp = document.createElement("button");
+    exp.className = "replay-btn"; exp.textContent = "⬇️ 匯出";
+    exp.title = "把這段語音下載成音訊檔（ZIP，附訊息文字檔）";
+    exp.addEventListener("click", () => exportItem(item, exp));
+    const del = document.createElement("button");
+    del.className = "replay-btn"; del.textContent = "🗑️ 刪除";
+    del.title = "刪除這筆紀錄與已存音訊";
+    del.addEventListener("click", async () => {
+      if(!confirm("刪除這筆產生紀錄與已存音訊？")) return;
+      items = items.filter(x => x.id !== item.id);
+      saveItems();
+      audioCache.delete(item.id);
+      await idbDeleteAudio(item.id);
+      renderItems();
+      setStatus("已刪除。");
+    });
+    div.append(meta, text, replay, exp, del);
+    box.appendChild(div);
+  });
+}
+async function replayItem(item, btn){
+  unlockAudio();
+  const cached = audioCache.get(item.id);
+  if(cached){ await playAudioBuffer(cached); return; }
+  const saved = await idbGetAudio(item.id);
+  if(saved && saved.blob){
+    if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await ttsCtx.resume();
+    const buf = await ttsCtx.decodeAudioData(await saved.blob.arrayBuffer());
+    audioCache.set(item.id, buf);
+    await playAudioBuffer(buf);
+    return;
+  }
+  btn.disabled = true; btn.textContent = "⏳ 合成中…";
+  try{
+    const result = await synthesize(item.text);
+    audioCache.set(item.id, result.buf);
+    idbPutAudio(item.id, result.blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider });
+  }catch(e){
+    setStatus(e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "▶️ 重聽";
+  }
+}
+function messageTextFile(roleName, provider, text){
+  return [
+    "角色：" + (roleName || ""),
+    "語音供應商：" + (provider === "fish" ? "Fish Audio" : provider === "gemini" ? "Gemini" : (provider || "")),
+    "匯出時間：" + new Date().toLocaleString("zh-TW", { hour12:false }),
+    "",
+    "訊息：",
+    text || "（此音訊存檔時未記錄訊息文字，且聊天記錄中已找不到對應訊息）"
+  ].join("\n");
+}
+async function exportItem(item, btn){
+  btn.disabled = true; btn.textContent = "⏳ 準備中…";
+  try{
+    let blob = null;
+    const saved = await idbGetAudio(item.id);
+    if(saved && saved.blob) blob = saved.blob;
+    if(!blob && audioCache.get(item.id)) blob = bufferToWavBlob(audioCache.get(item.id));
+    if(!blob){
+      setStatus("尚未存檔，先合成再匯出（扣一次語音額度）…");
+      const result = await synthesize(item.text);
+      blob = result.blob;
+      audioCache.set(item.id, result.buf);
+      idbPutAudio(item.id, blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider });
+    }
+    const audioName = audioFilename("語音產生器", item.text, blob);
+    const baseName = audioName.replace(/\.(mp3|wav)$/, "");
+    const zip = await makeZipBlob([
+      { name: audioName, blob },
+      { name: baseName + ".txt", blob: new Blob([messageTextFile("語音產生器", item.provider, item.text)], { type:"text/plain;charset=utf-8" }) }
+    ]);
+    downloadBlob(zip, baseName + ".zip");
+    setStatus("已匯出音訊與對應訊息（ZIP）。");
+  }catch(e){
+    setStatus(e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "⬇️ 匯出";
+  }
+}
+
+/* ---------- 產生語音 ---------- */
+$("generateBtn").addEventListener("click", async () => {
+  unlockAudio();
+  const text = $("textInput").value.trim();
+  if(!text){ setStatus("先打一段文字，或按 🎙️ 語音輸入用講的。"); $("textInput").focus(); return; }
+  if(settings.voiceProvider === "fish"){
+    if(!settings.fishKey){ openOverlay("settingsOverlay"); setStatus("先填 Fish Audio API key（⚙️ 設定）"); return; }
+    if(!settings.fishVoiceId){ openOverlay("settingsOverlay"); setStatus("先填 Fish 聲音 ID（⚙️ 設定）"); return; }
+  }else if(!settings.key){
+    openOverlay("settingsOverlay"); setStatus("先填 Gemini key（⚙️ 設定）"); return;
+  }
+  const btn = $("generateBtn");
+  btn.disabled = true; btn.textContent = "⏳ 合成中…";
+  try{
+    const result = await synthesize(text);
+    const item = { id: newId(), text, provider: settings.voiceProvider, ts: Date.now() };
+    items.unshift(item);
+    saveItems();
+    audioCache.set(item.id, result.buf);
+    idbPutAudio(item.id, result.blob, { role:"語音產生器", text, provider: item.provider });
+    renderItems();
+    setStatus("產生完成，正在播放。下面紀錄可以重聽或匯出。");
+  }catch(e){
+    setStatus(e.message + "（文字還在輸入框，沒有遺失）");
+  }finally{
+    btn.disabled = false; btn.textContent = "🔊 產生語音";
+  }
+});
+$("clearTextBtn").addEventListener("click", () => {
+  $("textInput").value = "";
+  updateCharCount();
+  $("textInput").focus();
+});
+function updateCharCount(){ $("charCount").textContent = $("textInput").value.length + " 字"; }
+$("textInput").addEventListener("input", updateCharCount);
+
+/* ---------- 語音轉文字輸入 ---------- */
+function setupSpeechInput(btn, inputEl){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    btn.addEventListener("click", () => setStatus("這個瀏覽器不支援語音轉文字，請改用 Chrome，或直接打字。"));
+    return;
+  }
+  let rec = null, listening = false, baseText = "";
+  function stopUi(){
+    listening = false;
+    btn.classList.remove("listening");
+    btn.textContent = "🎙️ 語音輸入";
+  }
+  btn.addEventListener("click", () => {
+    if(listening){ try{ rec.stop(); }catch(e){} return; }
+    rec = new SR();
+    rec.lang = "zh-TW";
+    rec.interimResults = true;
+    rec.continuous = false;
+    baseText = inputEl.value ? inputEl.value.replace(/\s+$/, "") + " " : "";
+    rec.onresult = e => {
+      let finalText = "", interimText = "";
+      for(let i = 0; i < e.results.length; i++){
+        if(e.results[i].isFinal) finalText += e.results[i][0].transcript;
+        else interimText += e.results[i][0].transcript;
+      }
+      inputEl.value = baseText + finalText + interimText;
+    };
+    rec.onerror = e => {
+      stopUi();
+      if(e.error === "not-allowed" || e.error === "service-not-allowed") setStatus("麥克風權限被拒絕，無法語音輸入。請在瀏覽器設定允許麥克風。");
+      else if(e.error === "no-speech") setStatus("沒有聽到聲音，請再按一次語音輸入。");
+      else if(e.error !== "aborted") setStatus("語音輸入失敗：" + e.error);
+    };
+    rec.onend = () => {
+      stopUi();
+      inputEl.focus();
+      if(inputEl.value.trim()) setStatus("已填入輸入框，確認沒錯再按送出。");
+    };
+    try{
+      rec.start();
+      listening = true;
+      btn.classList.add("listening");
+      btn.textContent = "🔴 聆聽中…再按停止";
+      setStatus("聆聽中…講完會自動填入輸入框。");
+    }catch(e){
+      stopUi();
+      setStatus("語音輸入啟動失敗：" + e.message);
+    }
+  });
+}
+setupSpeechInput($("sttBtn"), $("textInput"));
+$("sttBtn").addEventListener("click", () => setTimeout(updateCharCount, 300));
+
+/* ---------- 彈窗與事件 ---------- */
+function openOverlay(id){ $(id).classList.add("show"); }
+function closeOverlay(id){ $(id).classList.remove("show"); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
+
+$("ageAgree").addEventListener("click", () => { sessionStorage.setItem("rp:adult","1"); closeOverlay("ageOverlay"); });
+$("ageLeave").addEventListener("click", () => { document.body.innerHTML = "<p style='padding:40px;text-align:center'>已離開。</p>"; });
+if(sessionStorage.getItem("rp:adult") !== "1") openOverlay("ageOverlay");
+
+$("settingsBtn").addEventListener("click", () => {
+  $("keyInput").value = settings.key;
+  $("textModelInput").value = settings.textModel;
+  $("liveModelInput").value = settings.liveModel;
+  $("ttsModelInput").value = settings.ttsModel || "gemini-3.8-flash-tts";
+  $("voiceProviderSelect").value = settings.voiceProvider || "gemini";
+  $("fishKeyInput").value = settings.fishKey || "";
+  $("fishModelSelect").value = settings.fishModel || "s3-pro-free";
+  $("fishVoiceIdInput").value = settings.fishVoiceId || "";
+  $("voiceSelect").value = settings.voice;
+  $("bracketToggle").checked = !!settings.bracketProcessing;
+  refreshAudioStorageInfo();
+  openOverlay("settingsOverlay");
+});
+$("exportSettingsBtn").addEventListener("click", () => {
+  const includeKeys = confirm("匯出的設定檔要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
+  const exportedSettings = { ...settings };
+  if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
+  const payload = {
+    app: "roleplayer-settings",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    includesKeys: includeKeys,
+    settings: exportedSettings,
+    customRoles: store.get("customRoles", {}),
+    roleVersions: store.get("roleVersions", {}),
+    currentRole: store.get("currentRole", "wife")
+  };
+  downloadBlob(
+    new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" }),
+    "roleplayer-settings-" + new Date().toISOString().slice(0, 10) + ".json"
+  );
+  setStatus("已匯出設定" + (includeKeys ? "（含 API key，請妥善保管這個檔案）" : "（不含 API key）") + "。");
+});
+$("importSettingsBtn").addEventListener("click", () => $("importSettingsFile").click());
+$("importSettingsFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  try{
+    const payload = JSON.parse(await file.text());
+    if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是 roleplayer 的設定檔");
+    if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
+    settings = { ...settings, ...payload.settings };
+    store.set("settings", settings);
+    if(payload.customRoles && typeof payload.customRoles === "object") store.set("customRoles", payload.customRoles);
+    if(payload.roleVersions && typeof payload.roleVersions === "object") store.set("roleVersions", payload.roleVersions);
+    if(payload.currentRole) store.set("currentRole", payload.currentRole);
+    updateProviderBadge();
+    closeOverlay("settingsOverlay");
+    setStatus("設定匯入完成" + (payload.includesKeys ? "" : "（此檔不含 API key，請到 ⚙️ 設定補填）") + "。");
+  }catch(err){
+    setStatus("匯入失敗：" + err.message);
+  }
+});
+$("exportAudioBtn").addEventListener("click", async () => {
+  const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
+  if(!all || all.length === 0){ setStatus("目前沒有已存音訊可匯出。"); return; }
+  const textById = {};
+  items.forEach(item => { textById[item.id] = { text:item.text, role:"語音產生器" }; });
+  const histories = store.get("histories", {});
+  Object.values(histories).forEach(list => {
+    (list || []).forEach(m => { if(m.id && !textById[m.id]) textById[m.id] = { text:m.text, role:"" }; });
+  });
+  const entries = [];
+  all
+    .filter(item => item.blob)
+    .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+    .forEach((item, i) => {
+      const known = textById[item.id] || {};
+      const text = item.text || known.text || "";
+      const roleName = item.role || known.role || "";
+      const audioName = String(i + 1).padStart(3, "0") + "-" + audioFilename(roleName, text, item.blob);
+      entries.push({ name: audioName, blob: item.blob });
+      entries.push({
+        name: audioName.replace(/\.(mp3|wav)$/, ".txt"),
+        blob: new Blob([messageTextFile(roleName, item.provider, text)], { type:"text/plain;charset=utf-8" })
+      });
+    });
+  const zip = await makeZipBlob(entries);
+  downloadBlob(zip, "voice-studio-audio-" + new Date().toISOString().slice(0, 10) + ".zip");
+  setStatus("已匯出 " + (entries.length / 2) + " 段音訊與對應訊息（ZIP）。");
+});
+$("clearAudioBtn").addEventListener("click", async () => {
+  if(!confirm("清除全部已存音訊？這會連 roleplayer 對話頁存的音訊一起清掉，之後重聽會重新合成、扣一次額度。")) return;
+  await idbClearAudio();
+  audioCache = new Map();
+  refreshAudioStorageInfo();
+  setStatus("已清除全部已存音訊。");
+});
+$("settingsSave").addEventListener("click", () => {
+  settings = {
+    ...settings,
+    key: $("keyInput").value.trim(),
+    textModel: $("textModelInput").value.trim() || "gemini-3.5-flash-lite",
+    liveModel: $("liveModelInput").value.trim() || "gemini-4-live",
+    ttsModel: $("ttsModelInput").value.trim() || "gemini-3.8-flash-tts",
+    voiceProvider: $("voiceProviderSelect").value,
+    fishKey: $("fishKeyInput").value.trim(),
+    fishModel: $("fishModelSelect").value,
+    fishVoiceId: $("fishVoiceIdInput").value.trim(),
+    voice: $("voiceSelect").value,
+    bracketProcessing: $("bracketToggle").checked
+  };
+  store.set("settings", settings);
+  updateProviderBadge();
+  closeOverlay("settingsOverlay");
+  setStatus("設定已儲存");
+});
+
+/* ---------- Android 返回鍵：先關彈窗，不要直接跳上一頁 ---------- */
+let lastBackAt = 0;
+try{ window.history.pushState({ voiceStudio: true }, ""); }catch(e){}
+window.addEventListener("popstate", () => {
+  const ageOpen = $("ageOverlay").classList.contains("show");
+  const openOverlays = [...document.querySelectorAll(".overlay.show")]
+    .filter(el => el.id !== "ageOverlay");
+  if(ageOpen || openOverlays.length > 0){
+    if(openOverlays.length > 0) openOverlays[openOverlays.length - 1].classList.remove("show");
+    try{ window.history.pushState({ voiceStudio: true }, ""); }catch(e){}
+    return;
+  }
+  const now = Date.now();
+  if(now - lastBackAt < 2000){
+    window.history.back();
+    return;
+  }
+  lastBackAt = now;
+  try{ window.history.pushState({ voiceStudio: true }, ""); }catch(e){}
+  setStatus("再按一次返回鍵離開。");
+});
+
+/* ---------- 初始化 ---------- */
+$("voiceSelect").innerHTML = VOICES.map(([v,label]) => `<option value="${v}">${v}（${label}）</option>`).join("");
+renderItems();
+updateProviderBadge();
+updateCharCount();
+$("appVersion").textContent = APP_VERSION;
+if(settings.voiceProvider === "fish" && !settings.fishKey) setStatus("目前供應商是 Fish，先到 ⚙️ 設定填 Fish key 與聲音 ID。");
+else if(settings.voiceProvider !== "fish" && !settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能產生語音。");
+</script>
+</body>
+</html>
