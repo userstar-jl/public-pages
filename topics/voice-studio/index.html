@@ -87,6 +87,7 @@
   #voiceReplyBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
   #diceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem}
   .replay-btn{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
+  .replay-btn:disabled{opacity:.45;cursor:default}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
@@ -265,7 +266,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.0.0"; // 2026-12-29：非對話式文字轉語音，與 roleplayer 共用設定
+const APP_VERSION = "v1.0.1"; // 2026-12-29：非對話式文字轉語音；重聽播放時鎖定其他重聽按鈕
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -517,8 +518,27 @@ async function playAudioBuffer(buf){
   if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
   await ttsCtx.resume();
   const src = ttsCtx.createBufferSource();
-  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  src.buffer = buf; src.connect(ttsCtx.destination);
+  await new Promise(resolve => {
+    src.onended = resolve;
+    setTimeout(resolve, buf.duration * 1000 + 1500);
+    src.start();
+  });
 }
+/* 重聽鎖定：一段播放時鎖住其他重聽按鈕，避免多段重疊播放 */
+let replayBusy = false;
+function lockReplayButtons(activeBtn, label){
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = true; });
+  if(activeBtn) activeBtn.textContent = label || "🔊 播放中…";
+}
+function unlockReplayButtons(activeBtn){
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = false; });
+  if(activeBtn) activeBtn.textContent = "▶️ 重聽";
+}
+function waitPlayback(buf){
+  return new Promise(resolve => setTimeout(resolve, Math.max(0, (buf ? buf.duration : 0) * 1000)));
+}
+
 
 async function synthesize(text){
   const provider = settings.voiceProvider === "fish" ? "fish" : "gemini";
@@ -554,7 +574,7 @@ function renderItems(){
     text.className = "text";
     text.textContent = item.text;
     const replay = document.createElement("button");
-    replay.className = "replay-btn"; replay.textContent = "▶️ 重聽";
+    replay.className = "replay-btn"; replay.dataset.kind = "replay"; replay.textContent = "▶️ 重聽";
     replay.title = "重聽這段語音（有存檔直接播，沒有就重新合成）";
     replay.addEventListener("click", () => replayItem(item, replay));
     const exp = document.createElement("button");
@@ -578,27 +598,38 @@ function renderItems(){
   });
 }
 async function replayItem(item, btn){
+  if(replayBusy) return;
+  replayBusy = true;
   unlockAudio();
-  const cached = audioCache.get(item.id);
-  if(cached){ await playAudioBuffer(cached); return; }
-  const saved = await idbGetAudio(item.id);
-  if(saved && saved.blob){
-    if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
-    await ttsCtx.resume();
-    const buf = await ttsCtx.decodeAudioData(await saved.blob.arrayBuffer());
-    audioCache.set(item.id, buf);
-    await playAudioBuffer(buf);
-    return;
-  }
-  btn.disabled = true; btn.textContent = "⏳ 合成中…";
+  lockReplayButtons(btn, "⏳ 準備中…");
   try{
+    const cached = audioCache.get(item.id);
+    if(cached){
+      lockReplayButtons(btn, "🔊 播放中…");
+      await playAudioBuffer(cached);
+      return;
+    }
+    const saved = await idbGetAudio(item.id);
+    if(saved && saved.blob){
+      if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await ttsCtx.resume();
+      const buf = await ttsCtx.decodeAudioData(await saved.blob.arrayBuffer());
+      audioCache.set(item.id, buf);
+      lockReplayButtons(btn, "🔊 播放中…");
+      await playAudioBuffer(buf);
+      return;
+    }
+    lockReplayButtons(btn, "⏳ 合成中…");
     const result = await synthesize(item.text);
     audioCache.set(item.id, result.buf);
     idbPutAudio(item.id, result.blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider });
+    lockReplayButtons(btn, "🔊 播放中…");
+    await waitPlayback(result.buf);
   }catch(e){
     setStatus(e.message);
   }finally{
-    btn.disabled = false; btn.textContent = "▶️ 重聽";
+    replayBusy = false;
+    unlockReplayButtons(btn);
   }
 }
 function messageTextFile(roleName, provider, text){
@@ -653,6 +684,8 @@ $("generateBtn").addEventListener("click", async () => {
   }
   const btn = $("generateBtn");
   btn.disabled = true; btn.textContent = "⏳ 合成中…";
+  replayBusy = true;
+  lockReplayButtons(null);
   try{
     const result = await synthesize(text);
     const item = { id: newId(), text, provider: settings.voiceProvider, ts: Date.now() };
@@ -661,10 +694,15 @@ $("generateBtn").addEventListener("click", async () => {
     audioCache.set(item.id, result.buf);
     idbPutAudio(item.id, result.blob, { role:"語音產生器", text, provider: item.provider });
     renderItems();
-    setStatus("產生完成，正在播放。下面紀錄可以重聽或匯出。");
+    lockReplayButtons(null);
+    btn.textContent = "🔊 播放中…";
+    setStatus("產生完成，正在播放。播完後下面紀錄可以重聽或匯出。");
+    await waitPlayback(result.buf);
   }catch(e){
     setStatus(e.message + "（文字還在輸入框，沒有遺失）");
   }finally{
+    replayBusy = false;
+    unlockReplayButtons(null);
     btn.disabled = false; btn.textContent = "🔊 產生語音";
   }
 });

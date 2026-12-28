@@ -87,6 +87,7 @@
   #voiceReplyBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
   #diceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem}
   .replay-btn{display:inline-block;margin-top:8px;margin-right:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.8rem;cursor:pointer}
+  .replay-btn:disabled{opacity:.45;cursor:default}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
@@ -255,7 +256,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.11.0"; // 2026-12-29：輸入框旁加語音轉文字按鈕（🎙️ 語音輸入）
+const APP_VERSION = "v1.11.1"; // 2026-12-29：語音轉文字按鈕；重聽播放時鎖定其他重聽按鈕
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -442,6 +443,7 @@ function addBubble(role, text, cls, rawText, audioId){
     if(audioId) b.dataset.audioId = audioId;
     const replay = document.createElement("button");
     replay.className = "replay-btn";
+    replay.dataset.kind = "replay";
     replay.textContent = "▶️ 重聽";
     replay.title = "重聽這則回覆（有快取直接播，沒有就重新合成）";
     replay.addEventListener("click", () => replayBubble(b, replay));
@@ -889,27 +891,54 @@ async function playAudioBuffer(buf){
   if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
   await ttsCtx.resume();
   const src = ttsCtx.createBufferSource();
-  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  src.buffer = buf; src.connect(ttsCtx.destination);
+  await new Promise(resolve => {
+    src.onended = resolve;
+    setTimeout(resolve, buf.duration * 1000 + 1500);
+    src.start();
+  });
 }
+/* 重聽鎖定：一段播放時鎖住其他重聽按鈕，避免多段重疊播放 */
+let replayBusy = false;
+function lockReplayButtons(activeBtn, label){
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = true; });
+  if(activeBtn) activeBtn.textContent = label || "🔊 播放中…";
+}
+function unlockReplayButtons(activeBtn){
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = false; });
+  if(activeBtn) activeBtn.textContent = "▶️ 重聽";
+}
+function waitPlayback(buf){
+  return new Promise(resolve => setTimeout(resolve, Math.max(0, (buf ? buf.duration : 0) * 1000)));
+}
+
 async function replayBubble(bubble, btn){
-  const cached = audioCache.get(bubble);
-  if(cached){ await playAudioBuffer(cached); return; }
-  const audioId = bubble.dataset.audioId;
-  if(audioId){
-    const saved = await idbGetAudio(audioId);
-    if(saved && saved.blob){
-      if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
-      await ttsCtx.resume();
-      const buf = await ttsCtx.decodeAudioData(await saved.blob.arrayBuffer());
-      audioCache.set(bubble, buf);
-      await playAudioBuffer(buf);
+  if(replayBusy) return;
+  replayBusy = true;
+  lockReplayButtons(btn, "⏳ 準備中…");
+  try{
+    const cached = audioCache.get(bubble);
+    if(cached){
+      lockReplayButtons(btn, "🔊 播放中…");
+      await playAudioBuffer(cached);
       return;
     }
-  }
-  const raw = bubbleRawText.get(bubble) || "";
-  if(!raw) return;
-  btn.disabled = true; btn.textContent = "⏳ 合成中…";
-  try{
+    const audioId = bubble.dataset.audioId;
+    if(audioId){
+      const saved = await idbGetAudio(audioId);
+      if(saved && saved.blob){
+        if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+        await ttsCtx.resume();
+        const buf = await ttsCtx.decodeAudioData(await saved.blob.arrayBuffer());
+        audioCache.set(bubble, buf);
+        lockReplayButtons(btn, "🔊 播放中…");
+        await playAudioBuffer(buf);
+        return;
+      }
+    }
+    const raw = bubbleRawText.get(bubble) || "";
+    if(!raw) return;
+    lockReplayButtons(btn, "⏳ 合成中…");
     let result = null;
     if(settings.voiceProvider === "fish"){
       const tagged = convertStageDirections(raw);
@@ -921,14 +950,16 @@ async function replayBubble(bubble, btn){
     if(result){
       audioCache.set(bubble, result.buf);
       if(audioId) idbPutAudio(audioId, result.blob, { role: roleOf(currentRoleId).name, text: raw, provider: settings.voiceProvider });
+      lockReplayButtons(btn, "🔊 播放中…");
+      await waitPlayback(result.buf);
     }
   }catch(e){
     setStatus(e.message);
   }finally{
-    btn.disabled = false; btn.textContent = "▶️ 重聽";
+    replayBusy = false;
+    unlockReplayButtons(btn);
   }
 }
-
 function messageTextFile(roleName, provider, text){
   return [
     "角色：" + (roleName || ""),
