@@ -97,9 +97,18 @@
   }
   .overlay.show{display:grid}
   .card{
-    width:min(480px,100%);max-height:88vh;overflow-y:auto;background:var(--panel);
+    width:min(480px,100%);max-height:88vh;max-height:88dvh;overflow-y:auto;background:var(--panel);
     border:1px solid var(--line);border-radius:20px;padding:22px;
   }
+  /* 設定彈窗：標題與底部按鈕固定，只有中間內容捲動 */
+  .settings-card{display:flex;flex-direction:column;padding:0;overflow:hidden}
+  .card-head{flex:0 0 auto;padding:22px 22px 0}
+  .card-head h2{margin:0}
+  .card-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 22px 18px;-webkit-overflow-scrolling:touch}
+  .card-foot{flex:0 0 auto;padding:0 22px 22px;border-top:1px solid var(--line);background:var(--panel)}
+  .card-foot .btns{margin-top:14px}
+  details.advanced{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  details.advanced summary{cursor:pointer;font-weight:700;padding:2px 0}
   .card h2{margin:0 0 12px;font-size:1.2rem}
   .card p{color:var(--muted);line-height:1.7;font-size:.92rem}
   .card label{display:block;margin:14px 0 6px;font-size:.88rem;color:var(--muted)}
@@ -131,6 +140,10 @@
     .hint{display:none}
     .overlay{padding:10px}
     .card{padding:16px;max-height:92dvh;border-radius:16px}
+    .settings-card{padding:0}
+    .card-head{padding:16px 16px 0}
+    .card-body{padding:4px 16px 14px}
+    .card-foot{padding:0 16px 16px}
     .card input,.card textarea,.card select{font-size:16px}
     .btn{min-width:0;flex:1 1 42%;padding:11px 10px}
     #status{width:calc(100% - 20px);font-size:.8rem}
@@ -202,17 +215,12 @@
 
 <!-- 設定 -->
 <div class="overlay" id="settingsOverlay">
-  <div class="card">
-    <h2>⚙️ 設定</h2>
+  <div class="card settings-card">
+    <div class="card-head"><h2>⚙️ 設定</h2></div>
+    <div class="card-body">
     <p>key 只存你的瀏覽器（localStorage），文字與通話都由瀏覽器直接連 Google，不經本站。還沒有 key 的話，到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> 免費申請，不需信用卡。</p>
     <label for="keyInput">Gemini API key</label>
     <input id="keyInput" type="password" placeholder="AIza…" autocomplete="off">
-    <label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
-    <input id="textModelInput" type="text" autocomplete="off">
-    <label for="liveModelInput">Live 語音模型</label>
-    <input id="liveModelInput" type="text" autocomplete="off">
-    <label for="ttsModelInput">語音回覆合成模型（TTS）</label>
-    <input id="ttsModelInput" type="text" autocomplete="off">
     <label for="voiceProviderSelect">語音供應商（產生語音時用哪家）</label>
     <select id="voiceProviderSelect">
       <option value="gemini">Gemini 語音</option>
@@ -220,12 +228,6 @@
     </select>
     <label for="fishKeyInput">Fish Audio API key（用 Fish 時填，只存這台瀏覽器）</label>
     <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
-    <label for="fishModelSelect">Fish 模型</label>
-    <select id="fishModelSelect">
-      <option value="s3-pro-free">s3-pro-free（免費）</option>
-      <option value="s3-pro">s3-pro（付費）</option>
-      <option value="drama-3">drama-3（付費，戲劇感）</option>
-    </select>
     <label for="fishVoiceIdInput">Fish 聲音 ID</label>
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="voiceSelect">語音</label>
@@ -234,6 +236,19 @@
       <input type="checkbox" id="bracketToggle">
       <label for="bracketToggle">括號動作處理（預設關閉＝打什麼唸什麼）<br>打開後：Fish 把括號動作轉成情緒標籤（輕笑→[laugh]、耳邊小聲→[whisper] 等），Gemini 剝除括號動作不唸。</label>
     </div>
+    
+    <details class="advanced"><summary>進階設定（模型名稱、備份與已存音訊）</summary><label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
+    <input id="textModelInput" type="text" autocomplete="off">
+    <label for="liveModelInput">Live 語音模型</label>
+    <input id="liveModelInput" type="text" autocomplete="off">
+    <label for="ttsModelInput">語音回覆合成模型（TTS）</label>
+    <input id="ttsModelInput" type="text" autocomplete="off">
+    <label for="fishModelSelect">Fish 模型</label>
+    <select id="fishModelSelect">
+      <option value="s3-pro-free">s3-pro-free（免費）</option>
+      <option value="s3-pro">s3-pro（付費）</option>
+      <option value="drama-3">drama-3（付費，戲劇感）</option>
+    </select>
     <label>設定備份（含自訂角色與版本紀錄，不含聊天記錄與音訊）</label>
     <div class="btns" style="margin-top:8px">
       <button class="btn" id="exportSettingsBtn">匯出設定（JSON）</button>
@@ -252,10 +267,15 @@
       <button class="btn" id="importBackupBtn">完整備份匯入</button>
       <input type="file" id="importBackupFile" accept="application/zip,.zip" style="display:none">
     </div>
+        </details>
+    </div>
+    <div class="card-foot">
     <div class="btns">
       <button class="btn" data-close="settingsOverlay">取消</button>
       <button class="btn primary" id="settingsSave">儲存</button>
     </div>
+    </div>
+  
   </div>
 </div>
 
