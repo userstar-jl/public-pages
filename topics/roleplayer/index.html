@@ -168,6 +168,7 @@
 
   /* 已存語音清單彈窗（在設定彈窗之上） */
   #audioListOverlay{z-index:30}
+  #editAudioOverlay{z-index:40}
   .audio-list-item{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
   .audio-list-meta{font-size:.8rem;color:var(--muted);margin-bottom:5px;line-height:1.6}
   .audio-list-text{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:.95rem}
@@ -242,7 +243,7 @@
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
     
-    <details class="advanced"><summary>進階設定（模型名稱、備份與已存音訊）</summary><label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
+    <details class="advanced"><summary>進階設定（模型名稱、備份與已存語音）</summary><label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
     <input id="textModelInput" type="text" autocomplete="off">
     <label for="liveModelInput">Live 語音模型</label>
     <input id="liveModelInput" type="text" autocomplete="off">
@@ -260,12 +261,12 @@
       <button class="btn" id="importSettingsBtn">匯入設定（JSON）</button>
       <input type="file" id="importSettingsFile" accept="application/json,.json" style="display:none">
     </div>
-    <label>已存音訊（重聽用，存在這台瀏覽器）</label>
+    <label>已存語音（重聽用，存在這台瀏覽器）</label>
     <p id="audioStorageInfo" style="margin:0">計算中…</p>
     <div class="btns" style="margin-top:8px">
       <button class="btn" id="viewAudioListBtn">查看清單</button>
-      <button class="btn" id="exportAudioBtn">匯出全部已存音訊（ZIP）</button>
-      <button class="btn danger" id="clearAudioBtn">清除全部已存音訊</button>
+      <button class="btn" id="exportAudioBtn">匯出全部已存語音（ZIP）</button>
+      <button class="btn danger" id="clearAudioBtn">清除全部已存語音</button>
     </div>
     <label>完整備份（設定＋全部語音，一個 ZIP 匯出／匯入）</label>
     <div class="btns" style="margin-top:8px">
@@ -345,13 +346,28 @@
   </div>
 </div>
 
+<!-- 修改對話 -->
+<div class="overlay" id="editAudioOverlay">
+  <div class="card settings-card">
+    <div class="card-head"><h2>✏️ 修改對話</h2><p id="editAudioInfo" style="margin:6px 0 0">改完按儲存，會自動用目前供應商與聲音重新合成語音。</p></div>
+    <div class="card-body">
+      <label for="editAudioText">對話文字</label>
+      <textarea id="editAudioText" lang="zh-Hant" autocomplete="off"></textarea>
+    </div>
+    <div class="card-foot"><div class="btns">
+      <button class="btn" id="editAudioCancel">取消</button>
+      <button class="btn primary" id="editAudioSave" data-kind="replay" data-restore-label="儲存並重新合成">儲存並重新合成</button>
+    </div></div>
+  </div>
+</div>
+
 <script>
 "use strict";
 window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.14.0"; // 2026-12-29：與語音產生器全部獨立（各自設定與語音池，備份互不相容）
+const APP_VERSION = "v1.15.0"; // 2026-12-29：與語音產生器全部獨立（各自設定與語音池，備份互不相容）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -447,7 +463,7 @@ async function refreshAudioStorageInfo(){
     const all = await idbTx("readonly", store => store.getAll());
     const bytes = (all || []).reduce((sum, item) => sum + (item.blob ? item.blob.size : 0), 0);
     el.textContent = "目前存了 " + (all ? all.length : 0) + " 段，約 " + (bytes / 1024 / 1024).toFixed(2) + " MB。清除後重聽舊回覆會重新合成、扣一次額度。";
-  }catch(e){ el.textContent = "無法讀取已存音訊資訊。"; }
+  }catch(e){ el.textContent = "無法讀取已存語音資訊。"; }
 }
 function downloadBlob(blob, filename){
   const url = URL.createObjectURL(blob);
@@ -1105,9 +1121,9 @@ function unlockAudio(){
     if(ttsCtx.state === "suspended") ttsCtx.resume();
   }catch(e){}
 }
-async function speakFish(taggedText){
+async function speakFish(taggedText, roleId){
   if(!settings.fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入");
-  let voiceId = (roleOf(currentRoleId).fishVoiceId || settings.fishVoiceId || "").trim();
+  let voiceId = (roleOf(roleId || currentRoleId).fishVoiceId || settings.fishVoiceId || "").trim();
   const urlMatch = voiceId.match(/\/m\/([A-Za-z0-9_-]+)/);
   if(urlMatch) voiceId = urlMatch[1];
   if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請在 ✏️ 自訂角色或 ⚙️ 設定填入");
@@ -1223,6 +1239,7 @@ function stopActivePlayback(){
 function lockReplayButtons(activeBtn, label){
   const playing = !!(activeBtn && label && label.includes("播放中"));
   document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = !(playing && b === activeBtn); });
+  document.querySelectorAll('[data-kind="audio-action"]').forEach(b => { b.disabled = true; });
   if(activeBtn){
     activePlaybackBtn = activeBtn;
     if(!activeBtn.dataset.restoreTitle) activeBtn.dataset.restoreTitle = activeBtn.title || "";
@@ -1232,6 +1249,7 @@ function lockReplayButtons(activeBtn, label){
 }
 function unlockReplayButtons(activeBtn){
   document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = false; });
+  document.querySelectorAll('[data-kind="audio-action"]').forEach(b => { if(!b.dataset.orphanDisabled) b.disabled = false; });
   if(activeBtn){
     activeBtn.textContent = activeBtn.dataset.restoreLabel || "▶️ 重聽";
     if(activeBtn.dataset.restoreTitle) activeBtn.title = activeBtn.dataset.restoreTitle;
@@ -1583,6 +1601,7 @@ document.querySelectorAll(".overlay").forEach(ov => {
     downOnBackdrop = false;
     if(ov.id === "backupImportOverlay") $("backupImportCancel").click(); // 沿用原取消路徑（清 pendingBackup＋狀態訊息）
     else if(ov.id === "archiveOpenOverlay") $("archiveOpenCancel").click(); // 沿用原取消路徑（清 pendingArchive＋狀態訊息）
+    else if(ov.id === "editAudioOverlay") $("editAudioCancel").click(); // 合成中不關閉
     else closeOverlay(ov.id);
   });
 });
@@ -1624,6 +1643,27 @@ function audioProviderLabel(provider){
   return provider ? String(provider) : "供應商未知";
 }
 /* AUDIO-LIST-PURE-END */
+/* AUDIO-EDIT-PURE-START：清單刪除／修改對話的資料操作（無 DOM 依賴，可獨立測試） */
+function findMessageLocation(allHistories, id){
+  for(const [roleId, list] of Object.entries(allHistories || {})){
+    const index = (list || []).findIndex(m => m && m.id === id);
+    if(index >= 0) return { roleId, index, message: list[index] };
+  }
+  return null;
+}
+function removeMessageById(allHistories, id){
+  const loc = findMessageLocation(allHistories, id);
+  if(!loc) return null;
+  const removed = allHistories[loc.roleId].splice(loc.index, 1)[0];
+  return { ...loc, message: removed };
+}
+function updateMessageTextById(allHistories, id, text){
+  const loc = findMessageLocation(allHistories, id);
+  if(!loc) return null;
+  loc.message.text = text;
+  return loc;
+}
+/* AUDIO-EDIT-PURE-END */
 function audioListKnownById(){
   const known = {};
   const storedHistories = (typeof histories !== "undefined") ? histories : store.get("histories", {});
@@ -1631,7 +1671,7 @@ function audioListKnownById(){
   const defaultNames = { wife:"AI 老婆", husband:"AI 老公", girlfriend:"AI 女友", boyfriend:"AI 男友" };
   Object.entries(storedHistories || {}).forEach(([roleId, list]) => {
     const roleName = (storedCustom[roleId] && storedCustom[roleId].name) || defaultNames[roleId] || "";
-    (list || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: roleName }; });
+    (list || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: roleName, roleId }; });
   });
   return known;
 }
@@ -1679,10 +1719,23 @@ async function renderAudioList(){
     exp.title = "把這段語音下載成 ZIP（音訊＋同名訊息文字檔）";
     exp.addEventListener("click", () => exportStoredAudio(item, roleName, text, exp));
     const del = document.createElement("button");
-    del.className = "replay-btn"; del.textContent = "🗑️ 刪除";
-    del.title = "刪除這段已存語音";
+    del.className = "replay-btn"; del.dataset.kind = "audio-action"; del.textContent = "🗑️ 刪除語音";
+    del.title = "只刪除這段已存語音，對話文字保留";
     del.addEventListener("click", () => deleteStoredAudio(item, roleName, text));
-    div.append(meta, textEl, play, exp, del);
+    const delChat = document.createElement("button");
+    delChat.className = "replay-btn"; delChat.dataset.kind = "audio-action"; delChat.textContent = "🗑️ 刪除對話";
+    if(k.roleId){
+      delChat.title = "刪除這則對話文字，連同它的語音一起刪";
+      delChat.addEventListener("click", () => deleteStoredDialogue(item, roleName, text));
+    }else{
+      delChat.disabled = true; delChat.dataset.orphanDisabled = "1";
+      delChat.title = "找不到對應對話（可能是匯入的語音），只能刪除語音";
+    }
+    const edit = document.createElement("button");
+    edit.className = "replay-btn"; edit.dataset.kind = "audio-action"; edit.textContent = "✏️ 修改對話";
+    edit.title = k.roleId ? "修改這則對話文字，存檔後自動重新合成語音" : "找不到對應對話，可修改這段語音的文字並重新合成";
+    edit.addEventListener("click", () => openEditDialogue(item, roleName, text, k.roleId || null));
+    div.append(meta, textEl, play, exp, edit, del, delChat);
     box.appendChild(div);
   });
 }
@@ -1728,7 +1781,7 @@ async function exportStoredAudio(item, roleName, text, btn){
 async function deleteStoredAudio(item, roleName, text){
   if(replayBusy){ setStatus("正在播放，請先等播完或停止，再刪除。"); return; }
   const label = (roleName || "來源未知") + (text ? "：「" + text.slice(0, 30) + (text.length > 30 ? "…" : "") + "」" : "");
-  if(!confirm("刪除這段已存語音？\n" + label + "\n\n刪除後聊天泡泡或產生紀錄還在，但重聽會重新合成、扣一次額度。")) return;
+  if(!confirm("只刪除這段已存語音？\n" + label + "\n\n對話文字會保留；之後按重聽會重新合成、扣一次額度。")) return;
   await idbDeleteAudio(item.id);
   if(typeof audioCache !== "undefined" && audioCache && typeof audioCache.delete === "function"){
     try{ audioCache.delete(item.id); }catch(e){}
@@ -1740,6 +1793,94 @@ async function deleteStoredAudio(item, roleName, text){
   refreshAudioStorageInfo();
   setStatus("已刪除這段已存語音。");
 }
+
+async function deleteStoredDialogue(item, roleName, text){
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再刪除對話。"); return; }
+  const loc = findMessageLocation(histories, item.id);
+  if(!loc){ setStatus("找不到對應對話，只能用「刪除語音」刪這段語音。"); return; }
+  const shownText = loc.message.text || text || "";
+  const label = (roleName || "來源未知") + (shownText ? "：「" + shownText.slice(0, 30) + (shownText.length > 30 ? "…" : "") + "」" : "");
+  if(!confirm("刪除這則對話？\n" + label + "\n\n對話文字和它的語音會一起刪除，無法復原。")) return;
+  removeMessageById(histories, item.id);
+  saveHistories();
+  await idbDeleteAudio(item.id);
+  document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+    if(b.dataset.audioId === item.id) audioCache.delete(b);
+  });
+  if(loc.roleId === currentRoleId) renderChat();
+  await renderAudioList();
+  refreshAudioStorageInfo();
+  setStatus("已刪除這則對話與它的語音。");
+}
+let pendingEdit = null;
+let editSaving = false;
+function openEditDialogue(item, roleName, text, roleId){
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再修改對話。"); return; }
+  pendingEdit = { item, roleName, roleId };
+  $("editAudioText").value = text || "";
+  $("editAudioInfo").textContent = roleId
+    ? "改完按儲存，會更新對話文字，並自動用目前供應商與聲音重新合成語音取代舊語音。"
+    : "找不到對應對話；改完按儲存，會更新這段語音的文字，並自動重新合成取代舊語音。";
+  openOverlay("editAudioOverlay");
+  setTimeout(() => $("editAudioText").focus(), 50);
+}
+$("editAudioCancel").addEventListener("click", () => {
+  if(editSaving){ setStatus("正在重新合成，請等完成或按停止播放後再關閉。"); return; }
+  pendingEdit = null;
+  closeOverlay("editAudioOverlay");
+});
+async function synthesizeForRole(text, roleId){
+  if(settings.voiceProvider === "fish"){
+    const tagged = convertStageDirections(text);
+    if(!tagged) throw new Error("括號動作處理後沒有可唸的文字");
+    return speakFish(tagged, roleId || currentRoleId);
+  }
+  const clean = stripStageDirections(text);
+  if(!clean) throw new Error("括號動作處理後沒有可唸的文字");
+  return speakText(clean);
+}
+$("editAudioSave").addEventListener("click", async () => {
+  const btn = $("editAudioSave");
+  if(editSaving){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
+  if(!pendingEdit) return;
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再修改對話。"); return; }
+  const newText = $("editAudioText").value.trim();
+  if(!newText){ setStatus("對話文字不能空白。"); $("editAudioText").focus(); return; }
+  const { item, roleName, roleId } = pendingEdit;
+  const loc = roleId ? updateMessageTextById(histories, item.id, newText) : null;
+  if(loc){
+    saveHistories();
+    if(loc.roleId === currentRoleId) renderChat();
+  }
+  editSaving = true;
+  replayBusy = true;
+  unlockAudio();
+  lockReplayButtons(btn, "⏳ 合成中…");
+  $("editAudioCancel").disabled = true;
+  try{
+    const result = await synthesizeForRole(newText, roleId);
+    await idbTx("readwrite", store => store.put({ id: item.id, blob: result.blob, ts: Date.now(), role: roleName || roleOf(roleId || currentRoleId).name, text: newText, provider: settings.voiceProvider }));
+    document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+      if(b.dataset.audioId === item.id) audioCache.set(b, result.buf);
+    });
+    lockReplayButtons(btn, "🔊 播放中…");
+    await waitPlayback(result.buf);
+    pendingEdit = null;
+    closeOverlay("editAudioOverlay");
+    await renderAudioList();
+    refreshAudioStorageInfo();
+    setStatus("對話已修改，語音已用目前供應商重新合成。");
+  }catch(e){
+    $("editAudioInfo").textContent = "重新合成失敗：" + e.message + "。文字修改已保留，舊語音未刪除（唸的仍是舊內容），修正後可再按儲存重試。";
+    setStatus("重新合成失敗：" + e.message + "（文字修改已保留，舊語音未刪除）");
+    if(loc) await renderAudioList();
+  }finally{
+    editSaving = false;
+    replayBusy = false;
+    $("editAudioCancel").disabled = false;
+    unlockReplayButtons(btn);
+  }
+});
 $("viewAudioListBtn").addEventListener("click", () => {
   openOverlay("audioListOverlay");
   renderAudioList();
@@ -1807,7 +1948,7 @@ $("importSettingsFile").addEventListener("change", async e => {
 });
 $("exportAudioBtn").addEventListener("click", async () => {
   const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
-  if(!all || all.length === 0){ setStatus("目前沒有已存音訊可匯出。"); return; }
+  if(!all || all.length === 0){ setStatus("目前沒有已存語音可匯出。"); return; }
   const historyById = {};
   Object.entries(histories).forEach(([roleId, list]) => {
     (list || []).forEach(m => {
@@ -1834,11 +1975,11 @@ $("exportAudioBtn").addEventListener("click", async () => {
   setStatus("已匯出 " + (entries.length / 2) + " 段音訊與對應訊息（ZIP）。");
 });
 $("clearAudioBtn").addEventListener("click", async () => {
-  if(!confirm("清除全部已存音訊？之後重聽舊回覆會重新合成、扣一次額度。")) return;
+  if(!confirm("清除全部已存語音？之後重聽舊回覆會重新合成、扣一次額度。")) return;
   await idbClearAudio();
   audioCache = new WeakMap();
   refreshAudioStorageInfo();
-  setStatus("已清除全部已存音訊。");
+  setStatus("已清除全部已存語音。");
 });
 function buildSettingsPayload(includeKeys){
   const exportedSettings = { ...settings };
@@ -1898,7 +2039,7 @@ $("importBackupFile").addEventListener("change", async e => {
     $("backupImportInfo").textContent =
       "這個備份包有 " + pendingBackup.audio.length + " 段語音，設定" +
       (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
-      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存音訊（同 id 已存在的跳過）。" +
+      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存語音（同 id 已存在的跳過）。" +
       (pendingBackup.manifest.legacy ? "注意：這是拆分前的舊備份包，裡面可能混有語音產生器的語音，匯入後會全部進到 roleplayer。" : "") +
       "請選匯入方式：";
     document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
