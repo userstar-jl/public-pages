@@ -351,7 +351,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.13.1"; // 2026-12-29：下載聊天記錄改為存檔／開啟（存檔含語音，開啟取代目前對話）
+const APP_VERSION = "v1.13.2"; // 2026-12-29：存檔檔名加入訊息與語音數量
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -2028,7 +2028,7 @@ $("saveArchiveBtn").addEventListener("click", async () => {
     const { zip, manifest } = await buildChatArchiveZipBlob(roleInfo, messages, all);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
     const safeName = (r.name || "role").replace(/[\\/:*?"<>|\s]+/g, "");
-    downloadBlob(zip, "roleplayer-存檔-" + safeName + "-" + stamp + ".zip");
+    downloadBlob(zip, "roleplayer-存檔-" + safeName + "-" + manifest.messageCount + "則訊息-" + manifest.audioCount + "段語音-" + stamp + ".zip");
     setStatus("已存檔「" + r.name + "」的對話（" + manifest.messageCount + " 則訊息、" + manifest.audioCount + " 段語音）。之後按 📂 開啟就能載入。");
   }catch(err){
     setStatus("存檔失敗：" + err.message);
