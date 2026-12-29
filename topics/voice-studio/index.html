@@ -196,8 +196,7 @@
 
 <header>
   <div class="logo">🎙️ 語音產生器<small>打一段文字，直接產生語音 · 原型 <span id="appVersion"></span></small></div>
-  <a href="../roleplayer/" style="margin-left:auto;color:var(--muted);font-size:.88rem;text-decoration:none">🎭 對話頁</a>
-  <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
+  <button class="icon-btn" id="settingsBtn" title="設定" style="margin-left:auto">⚙️</button>
 </header>
 
 <div id="status"></div>
@@ -219,7 +218,7 @@
   <h2 class="section">產生紀錄</h2>
   <div id="items"></div>
 </main>
-<div class="hint">自備 Gemini／Fish API key，key 只存在你的瀏覽器，合成由瀏覽器直接連供應商。設定與 roleplayer 對話頁共用。</div>
+<div class="hint">自備 Gemini／Fish API key，key 只存在你的瀏覽器，合成由瀏覽器直接連供應商。</div>
 
 <!-- 設定 -->
 <div class="overlay" id="settingsOverlay">
@@ -322,7 +321,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.1.0"; // 2026-12-29：已存語音清單（查看／播放／匯出／刪除，完整匯入後看得到）
+const APP_VERSION = "v1.1.1"; // 2026-12-29：移除連到對話頁的連結與文字引導
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -540,7 +539,7 @@ async function parseBackupZip(buffer){
     settingsPayload = JSON.parse(new TextDecoder("utf-8").decode(settingsBytes));
   }catch(e){ throw new Error("備份包內的設定資料損壞，無法匯入"); }
   if(!manifest || manifest.app !== "roleplayer-full-backup" || !Array.isArray(manifest.audio))
-    throw new Error("這不是 roleplayer 完整備份包");
+    throw new Error("這不是完整備份包");
   if(!settingsPayload || settingsPayload.app !== "roleplayer-settings" || !settingsPayload.settings)
     throw new Error("備份包內的設定格式不對，無法匯入");
   const audio = manifest.audio.map(meta => {
@@ -1138,7 +1137,7 @@ $("importSettingsFile").addEventListener("change", async e => {
   if(!file) return;
   try{
     const payload = JSON.parse(await file.text());
-    if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是 roleplayer 的設定檔");
+    if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是設定檔");
     if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
     settings = { ...settings, ...payload.settings };
     store.set("settings", settings);
@@ -1181,7 +1180,7 @@ $("exportAudioBtn").addEventListener("click", async () => {
   setStatus("已匯出 " + (entries.length / 2) + " 段音訊與對應訊息（ZIP）。");
 });
 $("clearAudioBtn").addEventListener("click", async () => {
-  if(!confirm("清除全部已存音訊？這會連 roleplayer 對話頁存的音訊一起清掉，之後重聽會重新合成、扣一次額度。")) return;
+  if(!confirm("清除全部已存音訊？清除後重聽會重新合成、扣一次額度。")) return;
   await idbClearAudio();
   audioCache = new Map();
   refreshAudioStorageInfo();
