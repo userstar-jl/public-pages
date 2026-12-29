@@ -93,6 +93,8 @@
   .bubble.playing{outline:2px solid var(--accent2);box-shadow:0 0 0 4px rgba(236,72,153,.25)}
   #playAllBar{display:inline-flex;gap:6px;align-items:center;flex:0 0 auto}
   .playall-btn{flex:0 0 auto;width:46px;height:46px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:1.1rem;cursor:pointer;display:grid;place-items:center}
+  .playall-btn:hover{background:var(--panel2)}
+  .playall-btn svg{width:20px;height:20px;display:block;fill:currentColor}
   .playall-btn:disabled{opacity:.45;cursor:default}
   #playAllProgress{color:var(--muted);font-size:.8rem;white-space:nowrap}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
@@ -187,9 +189,9 @@
     <button class="stt-btn" id="sttBtn" aria-label="語音輸入" data-title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按送出" title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按送出">🎙️</button>
   </div>
   <span id="playAllBar">
-    <button class="playall-btn" id="playAllBtn" aria-label="連續播放" title="連續播放：依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）">⏩</button>
-    <button class="playall-btn" id="playAllPauseBtn" aria-label="暫停" title="暫停" style="display:none">⏸️</button>
-    <button class="playall-btn" id="playAllStopBtn" aria-label="停止" title="停止" style="display:none">⏹️</button>
+    <button class="playall-btn" id="playAllBtn" aria-label="連續播放" title="連續播放：依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5.5v13l8-6.5zM12.5 5.5v13l8-6.5z"/></svg></button>
+    <button class="playall-btn" id="playAllPauseBtn" aria-label="暫停" title="暫停" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="playall-btn" id="playAllStopBtn" aria-label="停止" title="停止" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
     <span id="playAllProgress"></span>
   </span>
   <button class="round-btn" id="voiceReplyBtn" title="語音回覆：你打字，她用聲音回（開／關）">🔇</button>
@@ -313,7 +315,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.11.8"; // 2026-12-29：彈窗點空白處自動關閉（成年確認除外）
+const APP_VERSION = "v1.11.9"; // 2026-12-29：連續播放圖示改 inline SVG，與其他圓形按鈕同風格
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1141,7 +1143,9 @@ function updatePlayAllUi(){
   $("playAllBtn").disabled = active || playAllCollecting;
   $("playAllPauseBtn").style.display = active ? "" : "none";
   $("playAllStopBtn").style.display = active ? "" : "none";
-  $("playAllPauseBtn").textContent = active && playAll.paused ? "▶️" : "⏸️";
+  $("playAllPauseBtn").innerHTML = active && playAll.paused
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   $("playAllPauseBtn").title = active && playAll.paused ? "繼續" : "暫停";
   $("playAllPauseBtn").setAttribute("aria-label", active && playAll.paused ? "繼續" : "暫停");
   $("playAllProgress").textContent = active
