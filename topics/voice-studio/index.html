@@ -321,11 +321,27 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.1.2"; // 2026-12-29：移除連到對話頁的連結與文字引導
+const APP_VERSION = "v1.2.0"; // 2026-12-29：與 roleplayer 全部獨立（vs: 前綴＋voice-studio-audio），舊資料複製一份過來
 const $ = id => document.getElementById(id);
+/* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
+let migrationError = "";
+(function migrateLocalStorage(){
+  try{
+    if(localStorage.getItem("vs:migratedFromRp") !== null) return;
+    const keys = ["settings","voiceStudioItems","customRoles","roleVersions","currentRole"];
+    const ownEmpty = keys.every(k => localStorage.getItem("vs:"+k) === null);
+    if(ownEmpty){
+      keys.forEach(k => {
+        const v = localStorage.getItem("rp:"+k);
+        if(v !== null) localStorage.setItem("vs:"+k, v);
+      });
+    }
+    localStorage.setItem("vs:migratedFromRp", JSON.stringify({ at: new Date().toISOString(), copied: ownEmpty }));
+  }catch(e){ migrationError = "舊資料複製失敗：" + e.message + "（舊資料未刪除，重新整理會再試）"; }
+})();
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem("rp:"+k, JSON.stringify(v)); }catch(e){} }
+  get(k, d){ try{ const v = localStorage.getItem("vs:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("vs:"+k, JSON.stringify(v)); }catch(e){} }
 };
 
 const VOICES = [
@@ -354,10 +370,10 @@ function setStatus(text, calling){
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 let audioCache = new Map(); // item id -> AudioBuffer（重聽用，不重複扣額度）
 function newId(){ return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2)); }
-/* 音訊存 IndexedDB（與 roleplayer 共用同一個資料庫）：重新整理後重聽不重新合成、不扣額度 */
+/* 音訊存自己的 IndexedDB（voice-studio-audio，不與 roleplayer 共用）：重新整理後重聽不重新合成、不扣額度 */
 function idbOpen(){
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open("roleplayer-audio", 1);
+    const req = indexedDB.open("voice-studio-audio", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("audio", { keyPath:"id" });
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -376,6 +392,45 @@ const idbPutAudio = (id, blob, meta) => idbTx("readwrite", store => store.put({ 
 const idbGetAudio = id => idbTx("readonly", store => store.get(id)).catch(() => null);
 const idbClearAudio = () => idbTx("readwrite", store => store.clear());
 const idbDeleteAudio = id => idbTx("readwrite", store => store.delete(id)).catch(() => {});
+/* 舊語音池複製：第一次開啟把舊共用資料庫 roleplayer-audio 全部複製一份過來，只做一次；失敗不刪舊資料、下次再試 */
+const audioMigrationReady = (async () => {
+  try{
+    if(localStorage.getItem("vs:audioMigratedFromRp") !== null) return;
+    if(indexedDB.databases){
+      const dbs = await indexedDB.databases().catch(() => null);
+      if(dbs && !dbs.some(d => d.name === "roleplayer-audio")){
+        localStorage.setItem("vs:audioMigratedFromRp", JSON.stringify({ at: new Date().toISOString(), copied: 0 }));
+        return;
+      }
+    }
+    const oldItems = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("roleplayer-audio", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("audio", { keyPath:"id" });
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        if(!db.objectStoreNames.contains("audio")){ db.close(); resolve([]); return; }
+        const tx = db.transaction("audio", "readonly");
+        const getReq = tx.objectStore("audio").getAll();
+        tx.oncomplete = () => { db.close(); resolve(getReq.result || []); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      };
+    });
+    const existing = await idbTx("readonly", store => store.getAll()).catch(() => []);
+    const existingIds = new Set((existing || []).map(item => item.id));
+    let copied = 0;
+    for(const item of oldItems){
+      if(!item || !item.id || existingIds.has(item.id)) continue;
+      await idbTx("readwrite", store => store.put(item));
+      copied++;
+    }
+    localStorage.setItem("vs:audioMigratedFromRp", JSON.stringify({ at: new Date().toISOString(), copied }));
+    if(copied > 0) setStatus("已把舊的 " + copied + " 段語音複製到語音產生器自己的儲存，之後兩邊獨立。");
+  }catch(e){
+    migrationError = "舊語音複製失敗：" + e.message + "（舊資料未刪除，重新整理會再試）";
+    setStatus(migrationError);
+  }
+})();
 async function refreshAudioStorageInfo(){
   const el = $("audioStorageInfo");
   if(!el) return;
@@ -467,8 +522,9 @@ async function buildBackupZipBlob(settingsPayload, audioItems){
     });
   });
   const manifest = {
-    app: "roleplayer-full-backup",
-    version: 1,
+    app: "voice-studio-full-backup",
+    source: "voice-studio",
+    version: 2,
     exportedAt: new Date().toISOString(),
     includesKeys: !!(settingsPayload && settingsPayload.includesKeys),
     audioCount: audioMeta.length,
@@ -538,10 +594,16 @@ async function parseBackupZip(buffer){
     manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
     settingsPayload = JSON.parse(new TextDecoder("utf-8").decode(settingsBytes));
   }catch(e){ throw new Error("備份包內的設定資料損壞，無法匯入"); }
-  if(!manifest || manifest.app !== "roleplayer-full-backup" || !Array.isArray(manifest.audio))
-    throw new Error("這不是完整備份包");
-  if(!settingsPayload || settingsPayload.app !== "roleplayer-settings" || !settingsPayload.settings)
+  const isLegacyBackup = manifest && manifest.app === "roleplayer-full-backup" && !manifest.source;
+  if(manifest && manifest.source && manifest.source !== "voice-studio")
+    throw new Error("這是 roleplayer 的完整備份包，語音產生器已與它獨立，不能匯入這裡");
+  if(!manifest || (manifest.app !== "voice-studio-full-backup" && !isLegacyBackup) || !Array.isArray(manifest.audio))
+    throw new Error("這不是語音產生器的完整備份包");
+  if(settingsPayload && settingsPayload.source && settingsPayload.source !== "voice-studio")
+    throw new Error("備份包內是 roleplayer 的設定，不能匯入語音產生器");
+  if(!settingsPayload || (settingsPayload.app !== "voice-studio-settings" && settingsPayload.app !== "roleplayer-settings") || !settingsPayload.settings)
     throw new Error("備份包內的設定格式不對，無法匯入");
+  manifest.legacy = !!isLegacyBackup;
   const audio = manifest.audio.map(meta => {
     const data = files.get(meta.file);
     if(!meta.id || !data) throw new Error("備份包缺音訊檔（" + (meta.file || "?") + "），無法匯入");
@@ -1027,18 +1089,11 @@ function audioProviderLabel(provider){
 /* AUDIO-LIST-PURE-END */
 function audioListKnownById(){
   const known = {};
-  const storedHistories = (typeof histories !== "undefined") ? histories : store.get("histories", {});
-  const storedCustom = (typeof customRoles !== "undefined") ? customRoles : store.get("customRoles", {});
-  const defaultNames = { wife:"AI 老婆", husband:"AI 老公", girlfriend:"AI 女友", boyfriend:"AI 男友" };
-  Object.entries(storedHistories || {}).forEach(([roleId, list]) => {
-    const roleName = (storedCustom[roleId] && storedCustom[roleId].name) || defaultNames[roleId] || "";
-    (list || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: roleName }; });
-  });
-  const studioItems = (typeof items !== "undefined") ? items : store.get("voiceStudioItems", []);
-  (studioItems || []).forEach(item => { if(item.id) known[item.id] = { text: item.text || "", role: "語音產生器" }; });
+  (items || []).forEach(item => { if(item.id) known[item.id] = { text: item.text || "", role: "語音產生器" }; });
   return known;
 }
 async function renderAudioList(){
+  await audioMigrationReady;
   const box = $("audioListItems");
   const info = $("audioListInfo");
   box.innerHTML = "";
@@ -1052,7 +1107,7 @@ async function renderAudioList(){
   if(sorted.length === 0){
     const empty = document.createElement("div");
     empty.className = "audio-list-empty";
-    empty.textContent = "目前沒有已存語音。用 🔊 語音回覆或語音產生器產生後，或完整備份匯入語音後，就會出現在這裡。";
+    empty.textContent = "目前沒有已存語音。產生語音後，或完整備份匯入語音後，就會出現在這裡。";
     box.appendChild(empty);
     return;
   }
@@ -1167,7 +1222,7 @@ $("exportSettingsBtn").addEventListener("click", () => {
   const exportedSettings = { ...settings };
   if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
   const payload = {
-    app: "roleplayer-settings",
+    app: "voice-studio-settings", source: "voice-studio",
     version: 1,
     exportedAt: new Date().toISOString(),
     includesKeys: includeKeys,
@@ -1178,7 +1233,7 @@ $("exportSettingsBtn").addEventListener("click", () => {
   };
   downloadBlob(
     new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" }),
-    "roleplayer-settings-" + new Date().toISOString().slice(0, 10) + ".json"
+    "voice-studio-settings-" + new Date().toISOString().slice(0, 10) + ".json"
   );
   setStatus("已匯出設定" + (includeKeys ? "（含 API key，請妥善保管這個檔案）" : "（不含 API key）") + "。");
 });
@@ -1189,7 +1244,8 @@ $("importSettingsFile").addEventListener("change", async e => {
   if(!file) return;
   try{
     const payload = JSON.parse(await file.text());
-    if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是設定檔");
+    if(payload.source && payload.source !== "voice-studio") throw new Error("這是 roleplayer 的設定檔，語音產生器已與它獨立，不能匯入");
+    if((payload.app !== "voice-studio-settings" && payload.app !== "roleplayer-settings") || !payload.settings) throw new Error("這不是語音產生器的設定檔");
     if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
     settings = { ...settings, ...payload.settings };
     store.set("settings", settings);
@@ -1204,14 +1260,11 @@ $("importSettingsFile").addEventListener("change", async e => {
   }
 });
 $("exportAudioBtn").addEventListener("click", async () => {
+  await audioMigrationReady;
   const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
   if(!all || all.length === 0){ setStatus("目前沒有已存音訊可匯出。"); return; }
   const textById = {};
   items.forEach(item => { textById[item.id] = { text:item.text, role:"語音產生器" }; });
-  const histories = store.get("histories", {});
-  Object.values(histories).forEach(list => {
-    (list || []).forEach(m => { if(m.id && !textById[m.id]) textById[m.id] = { text:m.text, role:"" }; });
-  });
   const entries = [];
   all
     .filter(item => item.blob)
@@ -1242,7 +1295,7 @@ function buildSettingsPayload(includeKeys){
   const exportedSettings = { ...settings };
   if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
   return {
-    app: "roleplayer-settings", version: 1,
+    app: "voice-studio-settings", source: "voice-studio", version: 2,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
     settings: exportedSettings,
     customRoles: store.get("customRoles", {}),
@@ -1262,24 +1315,19 @@ function applySettingsPayload(payload){
 let pendingBackup = null;
 function collectBackupAudio(all){
   const known = {};
-  const storedHistories = store.get("histories", {});
-  Object.entries(storedHistories || {}).forEach(([roleId, list]) => {
-    (list || []).forEach(m => {
-      if(m.id) known[m.id] = { text: m.text || "", role: (typeof DEFAULT_ROLES !== "undefined" ? (DEFAULT_ROLES.find(r => r.id === roleId) || {}).name : "") || "" };
-    });
-  });
-  if(typeof items !== "undefined") items.forEach(item => { known[item.id] = { text: item.text || "", role: "語音產生器" }; });
+  items.forEach(item => { known[item.id] = { text: item.text || "", role: "語音產生器" }; });
   return (all || []).filter(item => item.blob).map(item => {
     const k = known[item.id] || {};
     return { ...item, text: item.text || k.text || "", role: item.role || k.role || "" };
   });
 }
 $("exportBackupBtn").addEventListener("click", async () => {
+  await audioMigrationReady;
   const includeKeys = confirm("完整備份要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
   try{
     const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
     const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), collectBackupAudio(all));
-    downloadBlob(zip, "roleplayer-full-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
+    downloadBlob(zip, "voice-studio-full-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
     setStatus("已匯出完整備份（設定＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
   }catch(err){
     setStatus("完整備份匯出失敗：" + err.message);
@@ -1295,7 +1343,9 @@ $("importBackupFile").addEventListener("change", async e => {
     $("backupImportInfo").textContent =
       "這個備份包有 " + pendingBackup.audio.length + " 段語音，設定" +
       (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
-      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存音訊（同 id 已存在的跳過）。請選匯入方式：";
+      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存音訊（同 id 已存在的跳過）。" +
+      (pendingBackup.manifest.legacy ? "注意：這是拆分前的舊備份包，裡面可能混有 roleplayer 的語音，匯入後會全部進到語音產生器。" : "") +
+      "請選匯入方式：";
     document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
     openOverlay("backupImportOverlay");
   }catch(err){
@@ -1388,6 +1438,7 @@ renderItems();
 updateProviderBadge();
 updateCharCount();
 $("appVersion").textContent = APP_VERSION;
+if(migrationError) setStatus(migrationError);
 if(settings.voiceProvider === "fish" && !settings.fishKey) setStatus("目前供應商是 Fish，先到 ⚙️ 設定填 Fish key 與聲音 ID。");
 else if(settings.voiceProvider !== "fish" && !settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能產生語音。");
 </script>

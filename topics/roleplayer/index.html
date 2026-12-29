@@ -351,7 +351,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.13.2"; // 2026-12-29：存檔檔名加入訊息與語音數量
+const APP_VERSION = "v1.14.0"; // 2026-12-29：與語音產生器全部獨立（各自設定與語音池，備份互不相容）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -532,7 +532,8 @@ async function buildBackupZipBlob(settingsPayload, audioItems){
   });
   const manifest = {
     app: "roleplayer-full-backup",
-    version: 1,
+    source: "roleplayer",
+    version: 2,
     exportedAt: new Date().toISOString(),
     includesKeys: !!(settingsPayload && settingsPayload.includesKeys),
     audioCount: audioMeta.length,
@@ -602,10 +603,16 @@ async function parseBackupZip(buffer){
     manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
     settingsPayload = JSON.parse(new TextDecoder("utf-8").decode(settingsBytes));
   }catch(e){ throw new Error("備份包內的設定資料損壞，無法匯入"); }
+  const isLegacyBackup = manifest && manifest.app === "roleplayer-full-backup" && !manifest.source;
+  if(manifest && manifest.source && manifest.source !== "roleplayer")
+    throw new Error("這是語音產生器的完整備份包，roleplayer 已與它獨立，不能匯入這裡");
   if(!manifest || manifest.app !== "roleplayer-full-backup" || !Array.isArray(manifest.audio))
-    throw new Error("這不是 roleplayer 完整備份包");
+    throw new Error("這不是 roleplayer 的完整備份包");
+  if(settingsPayload && settingsPayload.source && settingsPayload.source !== "roleplayer")
+    throw new Error("備份包內是語音產生器的設定，不能匯入 roleplayer");
   if(!settingsPayload || settingsPayload.app !== "roleplayer-settings" || !settingsPayload.settings)
     throw new Error("備份包內的設定格式不對，無法匯入");
+  manifest.legacy = !!isLegacyBackup;
   const audio = manifest.audio.map(meta => {
     const data = files.get(meta.file);
     if(!meta.id || !data) throw new Error("備份包缺音訊檔（" + (meta.file || "?") + "），無法匯入");
@@ -1626,8 +1633,6 @@ function audioListKnownById(){
     const roleName = (storedCustom[roleId] && storedCustom[roleId].name) || defaultNames[roleId] || "";
     (list || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: roleName }; });
   });
-  const studioItems = (typeof items !== "undefined") ? items : store.get("voiceStudioItems", []);
-  (studioItems || []).forEach(item => { if(item.id) known[item.id] = { text: item.text || "", role: "語音產生器" }; });
   return known;
 }
 async function renderAudioList(){
@@ -1644,7 +1649,7 @@ async function renderAudioList(){
   if(sorted.length === 0){
     const empty = document.createElement("div");
     empty.className = "audio-list-empty";
-    empty.textContent = "目前沒有已存語音。用 🔊 語音回覆或語音產生器產生後，或完整備份匯入語音後，就會出現在這裡。";
+    empty.textContent = "目前沒有已存語音。用 🔊 語音回覆產生後，或完整備份匯入語音後，就會出現在這裡。";
     box.appendChild(empty);
     return;
   }
@@ -1758,8 +1763,8 @@ $("exportSettingsBtn").addEventListener("click", () => {
   const exportedSettings = { ...settings };
   if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
   const payload = {
-    app: "roleplayer-settings",
-    version: 1,
+    app: "roleplayer-settings", source: "roleplayer",
+    version: 2,
     exportedAt: new Date().toISOString(),
     includesKeys: includeKeys,
     settings: exportedSettings,
@@ -1780,6 +1785,7 @@ $("importSettingsFile").addEventListener("change", async e => {
   if(!file) return;
   try{
     const payload = JSON.parse(await file.text());
+    if(payload.source && payload.source !== "roleplayer") throw new Error("這是語音產生器的設定檔，roleplayer 已與它獨立，不能匯入");
     if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是 roleplayer 的設定檔");
     if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
     settings = { ...settings, ...payload.settings };
@@ -1838,7 +1844,7 @@ function buildSettingsPayload(includeKeys){
   const exportedSettings = { ...settings };
   if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
   return {
-    app: "roleplayer-settings", version: 1,
+    app: "roleplayer-settings", source: "roleplayer", version: 2,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
     settings: exportedSettings, customRoles, roleVersions, currentRole: currentRoleId
   };
@@ -1866,7 +1872,6 @@ function collectBackupAudio(all){
       if(m.id) known[m.id] = { text: m.text || "", role: (typeof DEFAULT_ROLES !== "undefined" ? (DEFAULT_ROLES.find(r => r.id === roleId) || {}).name : "") || "" };
     });
   });
-  if(typeof items !== "undefined") items.forEach(item => { known[item.id] = { text: item.text || "", role: "語音產生器" }; });
   return (all || []).filter(item => item.blob).map(item => {
     const k = known[item.id] || {};
     return { ...item, text: item.text || k.text || "", role: item.role || k.role || "" };
@@ -1893,7 +1898,9 @@ $("importBackupFile").addEventListener("change", async e => {
     $("backupImportInfo").textContent =
       "這個備份包有 " + pendingBackup.audio.length + " 段語音，設定" +
       (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
-      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存音訊（同 id 已存在的跳過）。請選匯入方式：";
+      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存音訊（同 id 已存在的跳過）。" +
+      (pendingBackup.manifest.legacy ? "注意：這是拆分前的舊備份包，裡面可能混有語音產生器的語音，匯入後會全部進到 roleplayer。" : "") +
+      "請選匯入方式：";
     document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
     openOverlay("backupImportOverlay");
   }catch(err){
