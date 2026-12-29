@@ -351,7 +351,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.13.0"; // 2026-12-29：下載聊天記錄改為存檔／開啟（存檔含語音，開啟取代目前對話）
+const APP_VERSION = "v1.13.1"; // 2026-12-29：下載聊天記錄改為存檔／開啟（存檔含語音，開啟取代目前對話）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1128,7 +1128,7 @@ async function speakFish(taggedText){
   if(ttsCtx.state === "suspended") await ttsCtx.resume();
   if(ttsCtx.state !== "running") throw new Error("Fish 音訊已合成，但瀏覽器擋住播放，請再按一次重聽");
   const src = ttsCtx.createBufferSource();
-  src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+  src.buffer = buf; src.connect(ttsCtx.destination); registerPlaybackSource(src); src.start();
   setStatus("🐟 Fish 播放中");
   return { buf, blob: new Blob([bytes], { type:"audio/mpeg" }) };
 }
@@ -1160,7 +1160,7 @@ async function speakText(cleanText){
     for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
     const buf = await ttsCtx.decodeAudioData(bytes.buffer.slice(0));
     const src = ttsCtx.createBufferSource();
-    src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+    src.buffer = buf; src.connect(ttsCtx.destination); registerPlaybackSource(src); src.start();
     return { buf, blob: new Blob([bytes], { type:"audio/wav" }) };
   }else{
     const int16 = int16FromBase64(audioPart.inlineData.data);
@@ -1168,7 +1168,7 @@ async function speakText(cleanText){
     const ch = buf.getChannelData(0);
     for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
     const src = ttsCtx.createBufferSource();
-    src.buffer = buf; src.connect(ttsCtx.destination); src.start();
+    src.buffer = buf; src.connect(ttsCtx.destination); registerPlaybackSource(src); src.start();
     return { buf, blob: encodeWavBlob(int16, 24000) };
   }
 }
@@ -1177,28 +1177,74 @@ async function playAudioBuffer(buf){
   await ttsCtx.resume();
   const src = ttsCtx.createBufferSource();
   src.buffer = buf; src.connect(ttsCtx.destination);
+  registerPlaybackSource(src);
   await new Promise(resolve => {
-    src.onended = resolve;
-    setTimeout(resolve, buf.duration * 1000 + 1500);
+    activePlaybackResolve = resolve;
+    activePlaybackTimer = setTimeout(() => {
+      activePlaybackTimer = null;
+      if(activePlaybackResolve === resolve) activePlaybackResolve = null;
+      resolve();
+    }, buf.duration * 1000 + 1500);
+    src.onended = () => {
+      if(activePlaybackSrc === src) activePlaybackSrc = null;
+      if(activePlaybackTimer){ clearTimeout(activePlaybackTimer); activePlaybackTimer = null; }
+      if(activePlaybackResolve === resolve) activePlaybackResolve = null;
+      resolve();
+    };
     src.start();
   });
 }
-/* 重聽鎖定：一段播放時鎖住其他重聽按鈕，避免多段重疊播放 */
+/* 重聽鎖定：一段播放時鎖住其他重聽按鈕，避免多段重疊播放。
+   正在播的那顆不鎖、顯示「⏹️ 停止」，再按一次立即停止；播完自動還原。 */
 let replayBusy = false;
+let activePlaybackBtn = null; // 正在播放的那顆按鈕（可再按停止）
+let activePlaybackSrc = null; // 正在播放的 AudioBufferSourceNode
+let activePlaybackResolve = null;
+let activePlaybackTimer = null;
+function registerPlaybackSource(src){ activePlaybackSrc = src; }
+function stopActivePlayback(){
+  if(activePlaybackSrc){
+    const src = activePlaybackSrc;
+    activePlaybackSrc = null;
+    try{ src.onended = null; }catch(e){}
+    try{ src.stop(); }catch(e){}
+  }
+  if(activePlaybackTimer){ clearTimeout(activePlaybackTimer); activePlaybackTimer = null; }
+  if(activePlaybackResolve){ const r = activePlaybackResolve; activePlaybackResolve = null; r(); }
+  setStatus("⏹️ 已停止播放。");
+}
 function lockReplayButtons(activeBtn, label){
-  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = true; });
-  if(activeBtn) activeBtn.textContent = label || "🔊 播放中…";
+  const playing = !!(activeBtn && label && label.includes("播放中"));
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = !(playing && b === activeBtn); });
+  if(activeBtn){
+    activePlaybackBtn = activeBtn;
+    if(!activeBtn.dataset.restoreTitle) activeBtn.dataset.restoreTitle = activeBtn.title || "";
+    activeBtn.textContent = playing ? "⏹️ 停止" : (label || "🔊 播放中…");
+    if(playing) activeBtn.title = "停止播放（再按一次）";
+  }
 }
 function unlockReplayButtons(activeBtn){
   document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = false; });
-  if(activeBtn) activeBtn.textContent = activeBtn.dataset.restoreLabel || "▶️ 重聽";
+  if(activeBtn){
+    activeBtn.textContent = activeBtn.dataset.restoreLabel || "▶️ 重聽";
+    if(activeBtn.dataset.restoreTitle) activeBtn.title = activeBtn.dataset.restoreTitle;
+  }
+  activePlaybackBtn = null;
+  activePlaybackSrc = null;
 }
 function waitPlayback(buf){
-  return new Promise(resolve => setTimeout(resolve, Math.max(0, (buf ? buf.duration : 0) * 1000)));
+  return new Promise(resolve => {
+    activePlaybackResolve = resolve;
+    activePlaybackTimer = setTimeout(() => {
+      activePlaybackTimer = null;
+      if(activePlaybackResolve === resolve) activePlaybackResolve = null;
+      resolve();
+    }, Math.max(0, (buf ? buf.duration : 0) * 1000));
+  });
 }
 
 async function replayBubble(bubble, btn){
-  if(replayBusy) return;
+  if(replayBusy){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
   replayBusy = true;
   lockReplayButtons(btn, "⏳ 準備中…");
   try{
@@ -1261,7 +1307,12 @@ let playAll = null; // {queue, index, paused, stopped, src, buf, offset, started
 let playAllCollecting = false;
 function updatePlayAllUi(){
   const active = !!playAll;
-  $("playAllBtn").disabled = active || playAllCollecting;
+  $("playAllBtn").disabled = playAllCollecting;
+  $("playAllBtn").innerHTML = active
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5.5v13l8-6.5zM12.5 5.5v13l8-6.5z"/></svg>';
+  $("playAllBtn").title = active ? "停止連續播放（再按一次）" : "連續播放：依序播放目前這個角色已存的語音（沒有已存音訊的訊息會跳過，不重新合成）";
+  $("playAllBtn").setAttribute("aria-label", active ? "停止連續播放" : "連續播放");
   $("playAllPauseBtn").style.display = active ? "" : "none";
   $("playAllStopBtn").style.display = active ? "" : "none";
   $("playAllPauseBtn").innerHTML = active && playAll.paused
@@ -1319,7 +1370,8 @@ async function playAllSegment(item){
   });
 }
 async function startPlayAll(){
-  if(playAll || playAllCollecting || replayBusy) return;
+  if(playAll){ stopPlayAll(); return; } // 播放中（或暫停中）再按一次連續播放＝停止
+  if(playAllCollecting || replayBusy) return;
   unlockAudio();
   playAllCollecting = true;
   updatePlayAllUi();
@@ -1358,7 +1410,7 @@ async function startPlayAll(){
       bubble.classList.add("playing");
       if(bubble.scrollIntoView) bubble.scrollIntoView({ behavior:"smooth", block:"center" });
       updatePlayAllUi();
-      setStatus("⏩ 連續播放中：第 " + (i + 1) + " / " + queue.length + " 段（可暫停或停止）");
+      setStatus("⏩ 連續播放中：第 " + (i + 1) + " / " + queue.length + " 段（再按一次連續播放可停止）");
       await playAllSegment(queue[i]);
     }
     if(!playAll.stopped) setStatus("⏩ 連續播放完畢，共 " + queue.length + " 段。");
@@ -1473,6 +1525,9 @@ async function sendVoiceReply(text){
   const replyId = newId();
   const replyBubble = addBubble("model", (settings.voiceProvider === "fish" ? "🐟 Fish 🔊 " : "✨ Gemini 🔊 ") + reply, null, reply, replyId);
   history().push({role:"model", text:reply, id:replyId}); saveHistories();
+  const replyReplayBtn = replyBubble.querySelector('[data-kind="replay"]');
+  const lockReplyBtn = !replayBusy; // 已有其他播放時不搶鎖，避免解鎖別人的播放
+  if(lockReplyBtn){ replayBusy = true; lockReplayButtons(replyReplayBtn, "⏳ 合成中…"); }
   try{
     let audioResult = null;
     if(settings.voiceProvider === "fish"){
@@ -1485,9 +1540,15 @@ async function sendVoiceReply(text){
     if(audioResult){
       audioCache.set(replyBubble, audioResult.buf);
       idbPutAudio(replyId, audioResult.blob, { role: roleOf(currentRoleId).name, text: reply, provider: settings.voiceProvider });
+      if(lockReplyBtn){
+        lockReplayButtons(replyReplayBtn, "🔊 播放中…");
+        await waitPlayback(audioResult.buf);
+      }
     }
   }catch(e){
     setStatus(e.message + "（文字回覆如上）");
+  }finally{
+    if(lockReplyBtn){ replayBusy = false; unlockReplayButtons(replyReplayBtn); }
   }
 }
 
@@ -1621,7 +1682,7 @@ async function renderAudioList(){
   });
 }
 async function playStoredAudio(item, btn){
-  if(replayBusy) return;
+  if(replayBusy){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
   replayBusy = true;
   unlockAudio();
   lockReplayButtons(btn, "⏳ 準備中…");
