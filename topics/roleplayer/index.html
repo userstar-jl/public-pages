@@ -135,7 +135,7 @@
     .logo small{display:none}
     .icon-btn{width:34px;height:34px;font-size:.95rem}
     header{gap:6px;padding:9px 10px}
-    #roleSelect{max-width:36vw;padding:8px 9px;font-size:.88rem}
+    #roleSelect{max-width:30vw;padding:8px 9px;font-size:.88rem}
     #chat{padding:8px 10px 14px;gap:8px}
     .avatar{width:30px;height:30px;font-size:.9rem}
     .bubble{max-width:86%;padding:10px 12px;font-size:.96rem;line-height:1.6}
@@ -182,7 +182,9 @@
   <select id="roleSelect" aria-label="選擇角色"></select>
   <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
   <button class="icon-btn" id="customBtn" title="自訂角色">✏️</button>
-  <button class="icon-btn" id="exportBtn" title="聊天記錄">📋</button>
+  <button class="icon-btn" id="saveArchiveBtn" aria-label="存檔" title="存檔：把目前角色的對話與語音存成一個存檔包下載">💾</button>
+  <button class="icon-btn" id="openArchiveBtn" aria-label="開啟存檔" title="開啟：選之前存的存檔包，載入並取代目前對話">📂</button>
+  <input type="file" id="openArchiveFile" accept="application/zip,.zip" style="display:none">
   <button class="icon-btn" id="clearBtn" title="清除對話">🗑️</button>
 </header>
 
@@ -318,6 +320,18 @@
   </div>
 </div>
 
+<!-- 開啟存檔確認 -->
+<div class="overlay" id="archiveOpenOverlay">
+  <div class="card">
+    <h2>📂 開啟存檔</h2>
+    <p id="archiveOpenInfo">讀取中…</p>
+    <div class="btns">
+      <button class="btn" id="archiveOpenCancel">取消</button>
+      <button class="btn primary" id="archiveOpenConfirm">確定開啟並取代</button>
+    </div>
+  </div>
+</div>
+
 <!-- 已存語音清單 -->
 <div class="overlay" id="audioListOverlay">
   <div class="card settings-card">
@@ -337,7 +351,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.12.0"; // 2026-12-29：已存語音清單（查看／播放／匯出／刪除，完整匯入後看得到）
+const APP_VERSION = "v1.13.0"; // 2026-12-29：下載聊天記錄改為存檔／開啟（存檔含語音，開啟取代目前對話）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -600,6 +614,90 @@ async function parseBackupZip(buffer){
   return { manifest, settingsPayload, audio };
 }
 /* BACKUP-PURE-END */
+/* ARCHIVE-PURE-START：對話存檔包產生／解析／套用（無 DOM 依賴，可獨立測試） */
+function sanitizeArchiveMessages(messages){
+  if(!Array.isArray(messages)) throw new Error("存檔內的對話格式不對，無法開啟");
+  return messages.map(m => {
+    if(!m || (m.role !== "user" && m.role !== "model") || typeof m.text !== "string")
+      throw new Error("存檔內的對話格式不對，無法開啟");
+    const out = { role: m.role, text: m.text };
+    if(m.id) out.id = String(m.id);
+    return out;
+  });
+}
+async function buildChatArchiveZipBlob(roleInfo, messages, audioItems){
+  const cleanMessages = sanitizeArchiveMessages(messages);
+  const messageIds = new Set(cleanMessages.map(m => m.id).filter(Boolean));
+  const audioMeta = [];
+  const entries = [];
+  const sorted = (audioItems || []).filter(item => item && item.blob && messageIds.has(item.id))
+    .slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  sorted.forEach((item, i) => {
+    const ext = item.blob.type && item.blob.type.includes("mpeg") ? "mp3" : "wav";
+    const file = "audio/" + String(i + 1).padStart(4, "0") + "." + ext;
+    const msg = cleanMessages.find(m => m.id === item.id) || {};
+    audioMeta.push({
+      id: item.id, file, ts: item.ts || null,
+      role: item.role || roleInfo.name || "", text: item.text || msg.text || "",
+      provider: item.provider || "", type: item.blob.type || ("audio/" + ext)
+    });
+    entries.push({ name: file, blob: item.blob });
+    entries.push({
+      name: file.replace(/\.(mp3|wav)$/, ".txt"),
+      blob: new Blob([messageTextFile(item.role || roleInfo.name || "", item.provider || "", item.text || msg.text || "")], { type:"text/plain;charset=utf-8" })
+    });
+  });
+  const manifest = {
+    app: "roleplayer-chat-archive",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    role: { id: roleInfo.id, name: roleInfo.name || "", emoji: roleInfo.emoji || "",
+            custom: roleInfo.custom || null },
+    messageCount: cleanMessages.length,
+    audioCount: audioMeta.length,
+    audio: audioMeta
+  };
+  const chatPayload = { app: "roleplayer-chat-archive", version: 1, role: manifest.role, messages: cleanMessages };
+  const allEntries = [
+    { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
+    { name: "chat.json", blob: new Blob([JSON.stringify(chatPayload, null, 2)], { type:"application/json" }) },
+    ...entries
+  ];
+  return { zip: await makeZipBlob(allEntries), manifest };
+}
+async function parseChatArchiveZip(buffer){
+  const files = await readZipEntries(buffer);
+  const manifestBytes = files.get("manifest.json");
+  const chatBytes = files.get("chat.json");
+  if(!manifestBytes || !chatBytes) throw new Error("這不是對話存檔包（缺 manifest.json 或 chat.json）");
+  let manifest, chatPayload;
+  try{
+    manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+    chatPayload = JSON.parse(new TextDecoder("utf-8").decode(chatBytes));
+  }catch(e){ throw new Error("存檔包內的對話資料損壞，無法開啟"); }
+  if(!manifest || manifest.app !== "roleplayer-chat-archive" || !manifest.role || !manifest.role.id || !Array.isArray(manifest.audio))
+    throw new Error("這不是 roleplayer 對話存檔包");
+  if(!chatPayload || chatPayload.app !== "roleplayer-chat-archive")
+    throw new Error("存檔包內的對話格式不對，無法開啟");
+  const messages = sanitizeArchiveMessages(chatPayload.messages);
+  const audio = manifest.audio.map(meta => {
+    const data = files.get(meta.file);
+    if(!meta.id || !data) throw new Error("存檔包缺音訊檔（" + (meta.file || "?") + "），無法開啟");
+    return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
+  });
+  return { manifest, messages, audio };
+}
+/* 把存檔套用到狀態（純函式）：取代該角色對話、還原存檔時的角色設定、切換到該角色 */
+function applyArchiveToState(archive, state){
+  const roleId = archive.manifest.role.id;
+  const histories = { ...(state.histories || {}) };
+  histories[roleId] = archive.messages.map(m => ({ ...m }));
+  const customRoles = { ...(state.customRoles || {}) };
+  if(archive.manifest.role.custom) customRoles[roleId] = { ...archive.manifest.role.custom };
+  else delete customRoles[roleId];
+  return { histories, customRoles, currentRoleId: roleId };
+}
+/* ARCHIVE-PURE-END */
 function encodeWavBlob(int16, sampleRate){
   const buffer = new ArrayBuffer(44 + int16.length * 2);
   const view = new DataView(buffer);
@@ -1416,6 +1514,7 @@ document.querySelectorAll(".overlay").forEach(ov => {
     if(e.target !== ov || !downOnBackdrop) return;
     downOnBackdrop = false;
     if(ov.id === "backupImportOverlay") $("backupImportCancel").click(); // 沿用原取消路徑（清 pendingBackup＋狀態訊息）
+    else if(ov.id === "archiveOpenOverlay") $("archiveOpenCancel").click(); // 沿用原取消路徑（清 pendingArchive＋狀態訊息）
     else closeOverlay(ov.id);
   });
 });
@@ -1857,15 +1956,92 @@ $("roleReset").addEventListener("click", () => {
   setStatus("已還原預設角色");
 });
 
-$("exportBtn").addEventListener("click", async () => {
+/* ---------- 對話存檔／開啟（存檔含語音，開啟取代目前對話） ---------- */
+$("saveArchiveBtn").addEventListener("click", async () => {
   const r = roleOf(currentRoleId);
-  const md = `# 與「${r.name}」的聊天記錄\n\n` + history().map(m => `**${m.role==="user"?"我":r.name}**：${m.text}`).join("\n\n") + "\n";
-  try{ await navigator.clipboard.writeText(md); }catch(e){}
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([md], {type:"text/markdown"}));
-  a.download = "roleplayer-chat.md"; a.click();
-  URL.revokeObjectURL(a.href);
-  setStatus(`聊天記錄已複製並下載 .md（共 ${history().length} 則）`);
+  const messages = history();
+  if(messages.length === 0){ setStatus("目前這個角色還沒有對話，沒有東西可存檔。"); return; }
+  try{
+    const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
+    const roleInfo = { id: currentRoleId, name: r.name, emoji: r.emoji, custom: customRoles[currentRoleId] || null };
+    const { zip, manifest } = await buildChatArchiveZipBlob(roleInfo, messages, all);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    const safeName = (r.name || "role").replace(/[\\/:*?"<>|\s]+/g, "");
+    downloadBlob(zip, "roleplayer-存檔-" + safeName + "-" + stamp + ".zip");
+    setStatus("已存檔「" + r.name + "」的對話（" + manifest.messageCount + " 則訊息、" + manifest.audioCount + " 段語音）。之後按 📂 開啟就能載入。");
+  }catch(err){
+    setStatus("存檔失敗：" + err.message);
+  }
+});
+let pendingArchive = null;
+$("openArchiveBtn").addEventListener("click", () => $("openArchiveFile").click());
+$("openArchiveFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  try{
+    const archive = await parseChatArchiveZip(await file.arrayBuffer());
+    if(!DEFAULT_ROLES.some(r => r.id === archive.manifest.role.id))
+      throw new Error("存檔的角色（" + archive.manifest.role.id + "）在這裡不存在，無法開啟");
+    pendingArchive = archive;
+    const roleName = archive.manifest.role.name || roleOf(archive.manifest.role.id).name;
+    const existingCount = (histories[archive.manifest.role.id] || []).length;
+    const savedAt = archive.manifest.exportedAt
+      ? new Date(archive.manifest.exportedAt).toLocaleString("zh-TW", { hour12:false }) : "未知時間";
+    $("archiveOpenInfo").textContent =
+      "這個存檔是「" + roleName + "」在 " + savedAt + " 存的對話，共 " + archive.messages.length +
+      " 則訊息、" + archive.audio.length + " 段語音。確定開啟後，會切換到「" + roleName +
+      "」，並取代他目前的對話（現有 " + existingCount + " 則會被覆蓋），角色設定也會還原成存檔當時的" +
+      (archive.manifest.role.custom ? "自訂設定（覆蓋目前的自訂設定）" : "預設設定（目前的自訂設定會被移除）") +
+      "；語音會寫回已存音訊，同 id 已存在的會以存檔版本覆蓋。";
+    openOverlay("archiveOpenOverlay");
+  }catch(err){
+    pendingArchive = null;
+    setStatus("開啟存檔失敗：" + err.message + "（未改動任何資料）");
+  }
+});
+$("archiveOpenCancel").addEventListener("click", () => {
+  pendingArchive = null;
+  closeOverlay("archiveOpenOverlay");
+  setStatus("已取消開啟存檔，未改動任何資料。");
+});
+$("archiveOpenConfirm").addEventListener("click", async () => {
+  if(!pendingArchive){ closeOverlay("archiveOpenOverlay"); return; }
+  const archive = pendingArchive;
+  pendingArchive = null;
+  closeOverlay("archiveOpenOverlay");
+  try{
+    stopPlayAll();
+    if(call) endCall();
+    closeLiveText();
+    const existing = await idbTx("readonly", store => store.getAll()).catch(() => []);
+    const existingIds = new Set((existing || []).map(item => item.id));
+    let added = 0, overwritten = 0;
+    for(const item of archive.audio){
+      if(existingIds.has(item.id)) overwritten++; else added++;
+      await idbTx("readwrite", store => store.put({
+        id: item.id, blob: item.blob, ts: item.ts || Date.now(),
+        role: item.role || "", text: item.text || "", provider: item.provider || ""
+      }));
+      existingIds.add(item.id);
+    }
+    audioCache = new WeakMap();
+    const next = applyArchiveToState(archive, { histories, customRoles });
+    histories = next.histories;
+    customRoles = next.customRoles;
+    currentRoleId = next.currentRoleId;
+    saveHistories();
+    store.set("customRoles", customRoles);
+    store.set("currentRole", currentRoleId);
+    renderRoleOptions();
+    renderChat();
+    refreshAudioStorageInfo();
+    const roleName = archive.manifest.role.name || roleOf(currentRoleId).name;
+    setStatus("已開啟存檔：「" + roleName + "」" + archive.messages.length + " 則訊息已取代目前對話，語音新增 " +
+      added + " 段、覆蓋 " + overwritten + " 段，重聽與連續播放可直接播。");
+  }catch(err){
+    setStatus("開啟存檔失敗：" + err.message);
+  }
 });
 
 $("clearBtn").addEventListener("click", () => {
