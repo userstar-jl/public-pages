@@ -280,7 +280,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.0.5"; // 2026-12-29：完整備份包匯出／匯入（設定＋語音，可選匯入範圍）
+const APP_VERSION = "v1.0.6"; // 2026-12-29：彈窗點空白處自動關閉（成年確認除外）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -894,6 +894,19 @@ $("sttBtn").addEventListener("click", () => setTimeout(updateCharCount, 300));
 function openOverlay(id){ $(id).classList.add("show"); }
 function closeOverlay(id){ $(id).classList.remove("show"); }
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
+/* 點彈窗外空白處（backdrop）自動關閉；點卡片內部不關。成年確認不可點空白繞過。
+   用 pointerdown+click 雙重確認都在空白處，避免在卡片內選字、放開在外面誤關。 */
+document.querySelectorAll(".overlay").forEach(ov => {
+  if(ov.id === "ageOverlay") return;
+  let downOnBackdrop = false;
+  ov.addEventListener("pointerdown", e => { downOnBackdrop = (e.target === ov); });
+  ov.addEventListener("click", e => {
+    if(e.target !== ov || !downOnBackdrop) return;
+    downOnBackdrop = false;
+    if(ov.id === "backupImportOverlay") $("backupImportCancel").click(); // 沿用原取消路徑（清 pendingBackup＋狀態訊息）
+    else closeOverlay(ov.id);
+  });
+});
 
 $("settingsBtn").addEventListener("click", () => {
   $("keyInput").value = settings.key;
