@@ -107,6 +107,13 @@
   .card-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 22px 18px;-webkit-overflow-scrolling:touch}
   .card-foot{flex:0 0 auto;padding:0 22px 22px;border-top:1px solid var(--line);background:var(--panel)}
   .card-foot .btns{margin-top:14px}
+  /* 技術說明卡 */
+  .info-card h3{margin:20px 0 6px;font-size:1rem}
+  .info-card h3:first-child{margin-top:6px}
+  .info-card ul{margin:6px 0;padding-left:20px;color:var(--muted);line-height:1.7;font-size:.92rem}
+  .info-card li{margin:4px 0}
+  .info-card b{color:var(--text)}
+  .info-models{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--muted);line-height:1.8;font-size:.9rem;word-break:break-all}
   details.advanced{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
   details.advanced summary{cursor:pointer;font-weight:700;padding:2px 0}
   .card h2{margin:0 0 12px;font-size:1.2rem}
@@ -198,6 +205,7 @@
 <header>
   <div class="logo">🎙️ 語音產生器<small>打一段文字，直接產生語音 · 原型 <span id="appVersion"></span></small></div>
   <button class="icon-btn" id="settingsBtn" title="設定" style="margin-left:auto">⚙️</button>
+  <button class="icon-btn" id="infoBtn" aria-label="技術說明" title="技術說明：合成送什麼、資料存哪裡、備份格式">ℹ️</button>
 </header>
 
 <div id="status"></div>
@@ -238,6 +246,10 @@
     <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
     <label for="fishVoiceIdInput">Fish 聲音 ID</label>
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
+    <div class="btns" style="margin-top:10px">
+      <button class="btn" id="fishTestBtn" type="button">🔊 測試 Fish 語音</button>
+    </div>
+    <p id="fishTestHint" style="margin:6px 0 0;font-size:.85rem;color:var(--muted)">用上面填的 key 與聲音 ID（還沒儲存也可以測）合成一句話，確認 key 與聲音 ID 是否正確。</p>
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
     <div class="switch-row">
@@ -257,7 +269,7 @@
       <option value="s3-pro">s3-pro（付費）</option>
       <option value="drama-3">drama-3（付費，戲劇感）</option>
     </select>
-    <label>設定備份（含自訂角色與版本紀錄，不含聊天記錄與音訊）</label>
+    <label>設定備份（只有設定，不含產生紀錄與音訊）</label>
     <div class="btns" style="margin-top:8px">
       <button class="btn" id="exportSettingsBtn">匯出設定（JSON）</button>
       <button class="btn" id="importSettingsBtn">匯入設定（JSON）</button>
@@ -270,9 +282,9 @@
       <button class="btn" id="exportAudioBtn">匯出全部已存語音（ZIP）</button>
       <button class="btn danger" id="clearAudioBtn">清除全部已存語音</button>
     </div>
-    <label>完整備份（設定＋全部語音，一個 ZIP 匯出／匯入）</label>
+    <label>完整備份（設定＋產生紀錄＋全部語音，一個 ZIP 匯出／匯入）</label>
     <div class="btns" style="margin-top:8px">
-      <button class="btn" id="exportBackupBtn">完整備份匯出（設定＋語音）</button>
+      <button class="btn" id="exportBackupBtn">完整備份匯出（設定＋紀錄＋語音）</button>
       <button class="btn" id="importBackupBtn">完整備份匯入</button>
       <input type="file" id="importBackupFile" accept="application/zip,.zip" style="display:none">
     </div>
@@ -288,13 +300,62 @@
   </div>
 </div>
 
+<!-- 技術說明 -->
+<div class="overlay" id="infoOverlay">
+  <div class="card settings-card info-card">
+    <div class="card-head"><h2>ℹ️ 技術說明</h2></div>
+    <div class="card-body">
+      <h3>合成時送什麼</h3>
+      <ul>
+        <li><b>產生語音</b>：只送要唸的那段文字給供應商（Gemini TTS 或 Fish），Fish 另外送聲音 ID。不送任何角色設定，這頁也沒有聊天。</li>
+        <li><b>括號動作處理</b>：預設關閉，打什麼唸什麼；打開後 Fish 把括號動作轉成情緒標籤（輕笑→[laugh] 等），Gemini 剝除括號動作不唸。送出的是處理後的文字，產生紀錄存的是你打的原文。</li>
+        <li><b>🎙️ 語音輸入</b>：用瀏覽器內建的語音轉文字（Chrome），不經過本站，也不扣 Gemini／Fish 額度。</li>
+        <li><b>重聽已存語音</b>：直接播存在這台瀏覽器的音訊，不重新合成、不扣額度；沒有存檔才重新合成。</li>
+      </ul>
+      <h3>資料存哪裡</h3>
+      <ul>
+        <li>API key、設定、產生紀錄：存在<b>這台瀏覽器</b>的 localStorage（vs: 前綴，與 roleplayer 獨立）。已存語音：存在這台瀏覽器的 IndexedDB。</li>
+        <li>本站是純靜態頁面，沒有伺服器接收你的資料；合成由你的瀏覽器直接連 Google／Fish Audio。</li>
+        <li>換瀏覽器、換裝置或清除網站資料，這些資料就不見了，所以要靠下面的備份搬家。</li>
+      </ul>
+      <h3>備份格式對照</h3>
+      <ul>
+        <li><b>完整備份</b>（⚙️ 設定 → 進階設定）：設定＋產生紀錄＋全部語音，一個 ZIP。換裝置帶這個就夠，匯入也從同一個地方。</li>
+        <li><b>設定備份 JSON</b>（⚙️ 設定 → 進階設定）：只有設定，沒有產生紀錄、沒有語音。</li>
+        <li><b>語音 ZIP</b>（匯出全部已存語音／單段匯出）：只能拿出來聽，不能匯回這頁；要還原語音請用完整備份。</li>
+        <li>roleplayer 的備份與這邊已獨立、互不能匯入；選錯檔案時頁面會提示正確的匯入入口，不會動到資料。</li>
+      </ul>
+      <h3>key 與隱私</h3>
+      <ul>
+        <li>key 只存在這台瀏覽器，呼叫時由瀏覽器直接送給 Google／Fish，不經過本站。</li>
+        <li>匯出備份時若選擇包含 API key，備份檔就是明文存著 key，<b>檔案等同密碼</b>，請妥善保管，不要隨便傳給別人。</li>
+        <li>免費層的內容可能被 Google 用於改進產品，敏感內容請自行斟酌。</li>
+      </ul>
+      <h3>目前使用的模型</h3>
+      <div class="info-models">
+        語音供應商：<span id="infoVoiceProvider"></span><br>
+        語音合成模型（TTS）：<span id="infoTtsModel"></span><br>
+        Fish 模型：<span id="infoFishModel"></span><br>
+        括號動作處理：<span id="infoBracket"></span>
+      </div>
+      <p>打開這份說明不送任何資料、不扣額度。</p>
+    </div>
+    <div class="card-foot">
+      <div class="btns">
+        <button class="btn primary" data-close="infoOverlay">關閉</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 完整備份匯入確認 -->
 <div class="overlay" id="backupImportOverlay">
   <div class="card">
     <h2>📦 完整備份匯入</h2>
     <p id="backupImportInfo">讀取中…</p>
-    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="both" checked style="width:auto">參數＋語音一起匯</label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="settings" style="width:auto">只匯參數（設定、自訂角色與版本紀錄）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="both" checked style="width:auto">全部匯入（參數＋產生紀錄＋語音）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="settings" style="width:auto">只匯參數（設定）</label>
+    <label id="backupImportItemsLabel" style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="items" id="backupImportItemsRadio" style="width:auto">只匯產生紀錄（覆蓋目前全部紀錄）</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="audio" style="width:auto">只匯語音</label>
     <div class="btns">
       <button class="btn" id="backupImportCancel">取消</button>
@@ -337,7 +398,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.3.0"; // 2026-12-29：與 roleplayer 全部獨立（vs: 前綴＋voice-studio-audio），舊資料複製一份過來
+const APP_VERSION = "v1.4.0"; // 2026-12-30：完整備份補產生紀錄、選錯匯入檔案提示、ℹ️ 技術說明、語音失敗跳提示＋測試 Fish 語音（同步 roleplayer 今日調整）
 const $ = id => document.getElementById(id);
 /* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
 let migrationError = "";
@@ -518,7 +579,16 @@ async function makeZipBlob(entries){ // entries: [{name, blob}]
   return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type:"application/zip" });
 }
 /* BACKUP-PURE-START：完整備份 ZIP 產生／解析（無 DOM 依賴，可獨立測試） */
-async function buildBackupZipBlob(settingsPayload, audioItems){
+function sanitizeItems(raw){
+  if(!Array.isArray(raw)) throw new Error("備份包內的產生紀錄格式不對，無法匯入");
+  return raw.filter(item => item && typeof item === "object").map(item => ({
+    id: String(item.id || ""),
+    text: typeof item.text === "string" ? item.text : "",
+    provider: item.provider === "fish" ? "fish" : "gemini",
+    ts: (typeof item.ts === "number" && isFinite(item.ts)) ? item.ts : null
+  })).filter(item => item.id);
+}
+async function buildBackupZipBlob(settingsPayload, audioItems, recordItems){
   const audioMeta = [];
   const entries = [];
   const sorted = (audioItems || []).filter(item => item && item.blob)
@@ -537,18 +607,22 @@ async function buildBackupZipBlob(settingsPayload, audioItems){
       blob: new Blob([messageTextFile(item.role || "", item.provider || "", item.text || "")], { type:"text/plain;charset=utf-8" })
     });
   });
+  const cleanItems = sanitizeItems(recordItems || []);
   const manifest = {
     app: "voice-studio-full-backup",
     source: "voice-studio",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     includesKeys: !!(settingsPayload && settingsPayload.includesKeys),
+    includesItems: true,
+    itemCount: cleanItems.length,
     audioCount: audioMeta.length,
     audio: audioMeta
   };
   const allEntries = [
     { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
     { name: "settings.json", blob: new Blob([JSON.stringify(settingsPayload, null, 2)], { type:"application/json" }) },
+    { name: "items.json", blob: new Blob([JSON.stringify(cleanItems, null, 2)], { type:"application/json" }) },
     ...entries
   ];
   return { zip: await makeZipBlob(allEntries), manifest };
@@ -620,12 +694,18 @@ async function parseBackupZip(buffer){
   if(!settingsPayload || (settingsPayload.app !== "voice-studio-settings" && settingsPayload.app !== "roleplayer-settings") || !settingsPayload.settings)
     throw new Error("備份包內的設定格式不對，無法匯入");
   manifest.legacy = !!isLegacyBackup;
+  let recordItems = null; // 舊備份沒有 items.json：匯入時不動現有產生紀錄
+  const itemsBytes = files.get("items.json");
+  if(itemsBytes){
+    try{ recordItems = sanitizeItems(JSON.parse(new TextDecoder("utf-8").decode(itemsBytes))); }
+    catch(e){ throw new Error("備份包內的產生紀錄損壞，無法匯入（未改動任何資料）"); }
+  }
   const audio = manifest.audio.map(meta => {
     const data = files.get(meta.file);
     if(!meta.id || !data) throw new Error("備份包缺音訊檔（" + (meta.file || "?") + "），無法匯入");
     return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
   });
-  return { manifest, settingsPayload, audio };
+  return { manifest, settingsPayload, audio, items: recordItems };
 }
 /* BACKUP-PURE-END */
 function encodeWavBlob(int16, sampleRate){
@@ -677,39 +757,70 @@ function unlockAudio(){
     if(ttsCtx.state === "suspended") ttsCtx.resume();
   }catch(e){}
 }
-async function speakFish(taggedText){
-  if(!settings.fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入");
-  let voiceId = (settings.fishVoiceId || "").trim();
+function fishHttpGuidance(status){
+  if(status === 401 || status === 403) return "多半是 Fish API key 錯誤或沒有權限：請到 ⚙️ 設定檢查 key 是否完整貼上、沒有多餘空白，改好後記得按儲存。";
+  if(status === 402) return "多半是 Fish 帳戶餘額不足：免費請把 ⚙️ 設定 → 進階設定 → Fish 模型改成 s3-pro-free，或到 Fish 儲值。";
+  if(status === 404) return "多半是 Fish 聲音 ID 找不到（或這個聲音不公開）：請檢查 ⚙️ 設定裡的聲音 ID。";
+  if(status === 400 || status === 422) return "Fish 拒絕這次請求：請檢查聲音 ID 格式與 Fish 模型選擇是否正確。";
+  if(status === 429) return "Fish 額度或速率限制到了（免費模型有 fair-use 上限）：等一下再試，或換付費模型。";
+  if(status >= 500) return "Fish 服務端忙碌或故障：等一下再試。";
+  return "請檢查 ⚙️ 設定裡的 Fish key、聲音 ID 與模型，改好後記得按儲存。";
+}
+/* 語音失敗一律跳提示：只寫狀態列很容易被忽略，看起來就像沒聲音 */
+function reportVoiceError(err, context){
+  const message = (context ? context + "：" : "") + err.message;
+  alert("🔇 語音沒有播出來\n\n" + message);
+  setStatus(message);
+}
+async function speakFish(taggedText, override){
+  const fishKey = (override && "fishKey" in override ? override.fishKey : settings.fishKey || "").trim(); // 測試時表單清空 key 就真的測空 key，不偷用已儲存的
+  if(!fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入並按儲存");
+  let voiceId = ((override && override.fishVoiceId) || settings.fishVoiceId || "").trim();
   const urlMatch = voiceId.match(/\/m\/([A-Za-z0-9_-]+)/);
   if(urlMatch) voiceId = urlMatch[1];
-  if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請到 ⚙️ 設定填入");
+  if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請到 ⚙️ 設定填入並按儲存");
+  const fishModel = (override && override.fishModel) || settings.fishModel || "s3-pro-free";
   setStatus("🐟 Fish 合成中…");
-  const res = await fetch("https://api.fish.audio/v1/tts", {
-    method:"POST",
-    signal: AbortSignal.timeout(60000),
-    headers:{
-      "Authorization":"Bearer " + settings.fishKey,
-      "Content-Type":"application/json",
-      "model": settings.fishModel || "s3-pro-free"
-    },
-    body: JSON.stringify({ text: taggedText, reference_id: voiceId, format:"mp3" })
-  });
+  let res;
+  try{
+    res = await fetch("https://api.fish.audio/v1/tts", {
+      method:"POST",
+      signal: AbortSignal.timeout(60000),
+      headers:{
+        "Authorization":"Bearer " + fishKey,
+        "Content-Type":"application/json",
+        "model": fishModel
+      },
+      body: JSON.stringify({ text: taggedText, reference_id: voiceId, format:"mp3" })
+    });
+  }catch(e){
+    if(e.name === "TimeoutError" || e.name === "AbortError")
+      throw new Error("Fish 合成逾時（60 秒沒回應）：免費模型不保證速度，等一下再試。");
+    throw new Error("連不上 Fish Audio（" + e.message + "）：請檢查網路，或瀏覽器是否擋了跨站請求。");
+  }
   if(!res.ok){
     const detail = await res.text().catch(() => "");
     let message = "HTTP " + res.status;
     try{ const parsed = JSON.parse(detail); message = (parsed.message || parsed.error || message) + "（HTTP " + res.status + "）"; }catch(e){ if(detail) message += " " + detail.slice(0,120); }
-    throw new Error("Fish 合成失敗：" + message);
+    throw new Error("Fish 合成失敗：" + message + "\n" + fishHttpGuidance(res.status));
   }
   const bytes = await res.arrayBuffer();
+  if(!bytes || bytes.byteLength === 0) throw new Error("Fish 回傳了空的音訊，沒有聲音可播。等一下再試，或換一個聲音 ID。");
   if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
   await ttsCtx.resume();
-  const buf = await ttsCtx.decodeAudioData(bytes.slice(0));
+  let buf;
+  try{
+    buf = await ttsCtx.decodeAudioData(bytes.slice(0));
+  }catch(e){
+    throw new Error("Fish 回傳的內容不是可播放的音訊（" + bytes.byteLength + " bytes）：可能是聲音 ID 或模型不對，請檢查 ⚙️ 設定。");
+  }
+  const blob = new Blob([bytes], { type:"audio/mpeg" });
   if(ttsCtx.state === "suspended") await ttsCtx.resume();
-  if(ttsCtx.state !== "running") throw new Error("Fish 音訊已合成，但瀏覽器擋住播放，請再按一次重聽");
+  if(ttsCtx.state !== "running") return { buf, blob, playbackBlocked:true }; // 已合成先存檔，按重聽就能播
   const src = ttsCtx.createBufferSource();
   src.buffer = buf; src.connect(ttsCtx.destination); registerPlaybackSource(src); src.start();
   setStatus("🐟 Fish 播放中");
-  return { buf, blob: new Blob([bytes], { type:"audio/mpeg" }) };
+  return { buf, blob };
 }
 async function speakText(cleanText){
   const model = (settings.ttsModel || "gemini-3.8-flash-tts").replace(/^models\//, "");
@@ -909,10 +1020,15 @@ async function replayItem(item, btn){
     const result = await synthesize(item.text);
     audioCache.set(item.id, result.buf);
     idbPutAudio(item.id, result.blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider });
+    if(result.playbackBlocked){
+      alert("🔇 語音已合成並存檔，但瀏覽器擋住自動播放。\n\n請再按一次「▶️ 重聽」播放。");
+      setStatus("語音已合成，瀏覽器擋住自動播放，請再按重聽。");
+      return;
+    }
     lockReplayButtons(btn, "🔊 播放中…");
     await waitPlayback(result.buf);
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "重聽失敗");
   }finally{
     replayBusy = false;
     unlockReplayButtons(btn);
@@ -951,7 +1067,7 @@ async function exportItem(item, btn){
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "匯出語音失敗");
   }finally{
     btn.disabled = false; btn.textContent = "⬇️ 匯出";
   }
@@ -983,6 +1099,11 @@ $("generateBtn").addEventListener("click", async () => {
     audioCache.set(item.id, result.buf);
     idbPutAudio(item.id, result.blob, { role:"語音產生器", text, provider: item.provider });
     renderItems();
+    if(result.playbackBlocked){
+      alert("🔇 語音已產生並存檔，但瀏覽器擋住自動播放。\n\n請按產生紀錄裡的「▶️ 重聽」播放。");
+      setStatus("語音已產生，瀏覽器擋住自動播放，請按紀錄的重聽。");
+      return;
+    }
     lockReplayButtons(null);
     generatePlaying = true;
     btn.disabled = false;
@@ -990,7 +1111,7 @@ $("generateBtn").addEventListener("click", async () => {
     setStatus("產生完成，正在播放。再按一次「停止播放」可停止；播完後下面紀錄可以重聽或匯出。");
     await waitPlayback(result.buf);
   }catch(e){
-    setStatus(e.message + "（文字還在輸入框，沒有遺失）");
+    reportVoiceError(e, "產生語音失敗（文字還在輸入框，沒有遺失）");
   }finally{
     generatePlaying = false;
     replayBusy = false;
@@ -1205,7 +1326,7 @@ async function playStoredAudio(item, btn){
     lockReplayButtons(btn, "🔊 播放中…");
     await playAudioBuffer(buf);
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "重聽失敗");
   }finally{
     replayBusy = false;
     unlockReplayButtons(btn);
@@ -1225,7 +1346,7 @@ async function exportStoredAudio(item, roleName, text, btn){
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "匯出語音失敗");
   }finally{
     btn.disabled = false; btn.textContent = "⬇️ 匯出";
   }
@@ -1311,6 +1432,7 @@ $("editAudioSave").addEventListener("click", async () => {
     setStatus("對話已修改，語音已用目前供應商重新合成。");
   }catch(e){
     $("editAudioInfo").textContent = "重新合成失敗：" + e.message + "。文字修改已保留，舊語音未刪除（唸的仍是舊內容），修正後可再按儲存重試。";
+    alert("🔇 重新合成失敗\n\n" + e.message + "\n\n文字修改已保留，舊語音未刪除，修正後可再按儲存重試。");
     setStatus("重新合成失敗：" + e.message + "（文字修改已保留，舊語音未刪除）");
     if(record) await renderAudioList();
   }finally{
@@ -1325,6 +1447,47 @@ $("viewAudioListBtn").addEventListener("click", () => {
   renderAudioList();
 });
 
+/* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉、不動資料）。
+   expected 是目前入口的種類（settings／backup）；種類相符但檔案損壞時回 null，沿用原錯誤訊息。 */
+async function wrongImportGuidance(buffer, expected){
+  let kind = null, guidance = null;
+  try{
+    const files = await readZipEntries(buffer);
+    const manifestBytes = files.get("manifest.json");
+    if(manifestBytes){
+      try{
+        const manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+        if(manifest && manifest.app === "roleplayer-chat-archive"){
+          kind = "other";
+          guidance = "這是 roleplayer 的 💾 對話存檔包，語音產生器已與它獨立，不能匯入這裡。請回 roleplayer 按頂欄 📂 開啟。";
+        }else if(manifest && manifest.source && manifest.source !== "voice-studio"){
+          kind = "other";
+          guidance = "這是 roleplayer 的完整備份包，語音產生器已與它獨立，不能匯入這裡。請回 roleplayer 的 ⚙️ 設定 → 進階設定 →「完整備份匯入」。";
+        }else if(manifest && (manifest.app === "voice-studio-full-backup" || manifest.app === "roleplayer-full-backup")){
+          kind = "backup";
+          guidance = "這是「完整備份」包（設定＋產生紀錄＋語音），這個入口不能匯入。請改到 ⚙️ 設定 → 進階設定 →「完整備份匯入」，再選這個檔案。";
+        }
+      }catch(e){}
+    }
+    if(!kind && [...files.keys()].some(name => /\.(mp3|wav)$/i.test(name))){
+      kind = "audio";
+      guidance = "這是匯出的語音 ZIP，只能拿出來聽，不能匯回這頁。要還原語音，請用「完整備份」包，經 ⚙️ 設定 → 進階設定 →「完整備份匯入」。";
+    }
+  }catch(e){}
+  if(!kind){
+    try{
+      const payload = JSON.parse(new TextDecoder("utf-8").decode(buffer));
+      if(payload && payload.source && payload.source !== "voice-studio"){
+        kind = "other";
+        guidance = "這是 roleplayer 的設定檔，語音產生器已與它獨立，不能匯入這裡。請回 roleplayer 的 ⚙️ 設定 → 進階設定 →「匯入設定（JSON）」。";
+      }else if(payload && payload.app === "voice-studio-settings"){
+        kind = "settings";
+        guidance = "這是「設定備份」JSON（只有設定），這個入口不能匯入。請改到 ⚙️ 設定 → 進階設定 →「匯入設定（JSON）」，再選這個檔案。";
+      }
+    }catch(e){}
+  }
+  return kind && kind !== expected ? guidance : null;
+}
 $("settingsBtn").addEventListener("click", () => {
   $("keyInput").value = settings.key;
   $("textModelInput").value = settings.textModel;
@@ -1336,9 +1499,48 @@ $("settingsBtn").addEventListener("click", () => {
   $("fishVoiceIdInput").value = settings.fishVoiceId || "";
   $("voiceSelect").value = settings.voice;
   $("bracketToggle").checked = !!settings.bracketProcessing;
+  $("fishTestHint").textContent = "用上面填的 key 與聲音 ID（還沒儲存也可以測）合成一句話，確認 key 與聲音 ID 是否正確。";
   refreshAudioStorageInfo();
   openOverlay("settingsOverlay");
 });
+$("infoBtn").addEventListener("click", () => {
+  $("infoVoiceProvider").textContent = settings.voiceProvider === "fish"
+    ? "Fish Audio" : "Gemini 語音（" + settings.voice + "）";
+  $("infoTtsModel").textContent = settings.ttsModel || "gemini-3.8-flash-tts";
+  $("infoFishModel").textContent = settings.fishModel || "s3-pro-free";
+  $("infoBracket").textContent = settings.bracketProcessing ? "開" : "關（打什麼唸什麼）";
+  openOverlay("infoOverlay");
+});
+$("fishTestBtn").addEventListener("click", async () => {
+  const btn = $("fishTestBtn");
+  const hint = $("fishTestHint");
+  unlockAudio();
+  btn.disabled = true; btn.textContent = "⏳ 測試中…";
+  hint.textContent = "正在用表單裡的 Fish key、聲音 ID 與模型合成測試句…";
+  try{
+    const result = await speakFish("你好，這是 Fish 語音測試，聽得到我的聲音嗎？", {
+      fishKey: $("fishKeyInput").value.trim(),
+      fishVoiceId: $("fishVoiceIdInput").value.trim(),
+      fishModel: $("fishModelSelect").value
+    });
+    hint.textContent = result.playbackBlocked
+      ? "✅ Fish 合成成功（key 與聲音 ID 正確），但瀏覽器擋住自動播放。記得按儲存，產生語音才會用這組設定。"
+      : "✅ Fish 測試成功，key 與聲音 ID 正確。記得按儲存，產生語音才會用這組設定；語音供應商也要選 Fish Audio。";
+    setStatus("🐟 Fish 測試成功");
+  }catch(err){
+    hint.textContent = "❌ Fish 測試失敗：" + err.message;
+    alert("🔇 Fish 測試失敗\n\n" + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "🔊 測試 Fish 語音";
+  }
+});
+function fishConfigWarning(){
+  if(settings.voiceProvider !== "fish") return "";
+  const missing = [];
+  if(!settings.fishKey) missing.push("Fish API key");
+  if(!settings.fishVoiceId) missing.push("Fish 聲音 ID");
+  return missing.length ? "目前語音供應商是 Fish，但還沒填：" + missing.join("、") + "。填好後按儲存，可先按「🔊 測試 Fish 語音」確認。" : "";
+}
 $("exportSettingsBtn").addEventListener("click", () => {
   const includeKeys = confirm("匯出的設定檔要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
   const exportedSettings = { ...settings };
@@ -1364,8 +1566,9 @@ $("importSettingsFile").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if(!file) return;
+  const buffer = await file.arrayBuffer();
   try{
-    const payload = JSON.parse(await file.text());
+    const payload = JSON.parse(new TextDecoder("utf-8").decode(buffer));
     if(payload.source && payload.source !== "voice-studio") throw new Error("這是 roleplayer 的設定檔，語音產生器已與它獨立，不能匯入");
     if((payload.app !== "voice-studio-settings" && payload.app !== "roleplayer-settings") || !payload.settings) throw new Error("這不是語音產生器的設定檔");
     if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
@@ -1378,7 +1581,9 @@ $("importSettingsFile").addEventListener("change", async e => {
     closeOverlay("settingsOverlay");
     setStatus("設定匯入完成" + (payload.includesKeys ? "" : "（此檔不含 API key，請到 ⚙️ 設定補填）") + "。");
   }catch(err){
-    setStatus("匯入失敗：" + err.message);
+    const guidance = await wrongImportGuidance(buffer, "settings").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "匯入失敗：" + err.message + "（未改動任何資料）");
   }
 });
 $("exportAudioBtn").addEventListener("click", async () => {
@@ -1433,7 +1638,7 @@ function applySettingsPayload(payload){
   if(payload.currentRole) store.set("currentRole", payload.currentRole);
   updateProviderBadge();
 }
-/* ---------- 完整備份匯出／匯入（設定＋全部語音） ---------- */
+/* ---------- 完整備份匯出／匯入（設定＋產生紀錄＋全部語音） ---------- */
 let pendingBackup = null;
 function collectBackupAudio(all){
   const known = {};
@@ -1448,9 +1653,9 @@ $("exportBackupBtn").addEventListener("click", async () => {
   const includeKeys = confirm("完整備份要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
   try{
     const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
-    const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), collectBackupAudio(all));
+    const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), collectBackupAudio(all), items);
     downloadBlob(zip, "voice-studio-full-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
-    setStatus("已匯出完整備份（設定＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
+    setStatus("已匯出完整備份（設定＋" + manifest.itemCount + " 筆產生紀錄＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
   }catch(err){
     setStatus("完整備份匯出失敗：" + err.message);
   }
@@ -1460,19 +1665,26 @@ $("importBackupFile").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if(!file) return;
+  const buffer = await file.arrayBuffer();
   try{
-    pendingBackup = await parseBackupZip(await file.arrayBuffer());
+    pendingBackup = await parseBackupZip(buffer);
+    const hasItems = Array.isArray(pendingBackup.items);
     $("backupImportInfo").textContent =
-      "這個備份包有 " + pendingBackup.audio.length + " 段語音，設定" +
-      (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
-      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存語音（同 id 已存在的跳過）。" +
+      "這個備份包有 " + pendingBackup.audio.length + " 段語音" +
+      (hasItems ? "、" + pendingBackup.items.length + " 筆產生紀錄" : "（舊備份，沒有產生紀錄，匯入不會動目前紀錄）") +
+      "，設定" + (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
+      "。目前這台有 " + items.length + " 筆產生紀錄。匯參數會覆蓋目前設定；匯產生紀錄會覆蓋目前全部紀錄；匯語音會新增到已存語音（同 id 已存在的跳過）。" +
       (pendingBackup.manifest.legacy ? "注意：這是拆分前的舊備份包，裡面可能混有 roleplayer 的語音，匯入後會全部進到語音產生器。" : "") +
       "請選匯入方式：";
+    $("backupImportItemsRadio").disabled = !hasItems;
+    $("backupImportItemsLabel").style.opacity = hasItems ? "" : ".45";
     document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
     openOverlay("backupImportOverlay");
   }catch(err){
     pendingBackup = null;
-    setStatus("完整備份匯入失敗：" + err.message + "（未改動任何資料）");
+    const guidance = await wrongImportGuidance(buffer, "backup").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "完整備份匯入失敗：" + err.message + "（未改動任何資料）");
   }
 });
 $("backupImportCancel").addEventListener("click", () => {
@@ -1491,6 +1703,12 @@ $("backupImportConfirm").addEventListener("click", async () => {
     if(mode === "both" || mode === "settings"){
       applySettingsPayload(backup.settingsPayload);
       parts.push("參數已還原" + (backup.manifest.includesKeys ? "（含 API key）" : "（不含 API key，請到 ⚙️ 設定補填）"));
+    }
+    if((mode === "both" || mode === "items") && Array.isArray(backup.items)){
+      items = backup.items;
+      saveItems();
+      renderItems();
+      parts.push("產生紀錄已還原 " + items.length + " 筆（覆蓋原有紀錄）");
     }
     if(mode === "both" || mode === "audio"){
       const existing = await idbTx("readonly", store => store.getAll()).catch(() => []);
@@ -1532,6 +1750,8 @@ $("settingsSave").addEventListener("click", () => {
   updateProviderBadge();
   closeOverlay("settingsOverlay");
   setStatus("設定已儲存");
+  const warning = fishConfigWarning();
+  if(warning) alert("⚠️ 設定已儲存，但 Fish 設定還沒完整\n\n" + warning);
 });
 
 /* ---------- Android 返回鍵：先關彈窗，不要直接跳上一頁 ---------- */
