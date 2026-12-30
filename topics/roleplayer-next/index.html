@@ -168,6 +168,7 @@
   .conv-row .grow{flex:1;min-width:0;cursor:pointer}
   .conv-row .title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .conv-row .sub{color:var(--muted);font-size:.8rem;line-height:1.6}
+  .btn.row-btn{flex:none;min-width:0;padding:9px 12px}
   .attr-row{display:flex;align-items:center;gap:10px;margin:8px 0}
   .attr-row label{flex:0 0 3.2em;margin:0}
   .attr-row input[type=range]{flex:1;width:auto;accent-color:var(--accent2)}
@@ -197,6 +198,8 @@
     .card-foot{padding:0 16px 16px}
     .card input,.card textarea,.card select{font-size:16px}
     .btn{min-width:0;flex:1 1 42%;padding:11px 10px}
+    .btn.row-btn{flex:none;padding:9px 10px}
+    .row-btn .btn-label{display:none}
     #status,#sceneBar{width:calc(100% - 20px);font-size:.8rem}
   }
   @media (max-width:380px){
@@ -286,6 +289,8 @@
   <h2>👥 角色庫</h2>
   <div class="card-body">
     <p class="hint" style="text-align:left;padding:0 0 10px">內建角色編輯時會另存為自訂副本，不會動到內建資料。自訂角色存在這台瀏覽器，跟著設定備份／完整備份一起匯出。</p>
+    <input type="text" id="charSearch" placeholder="搜尋角色名稱／分類／MBTI…">
+    <div class="cats" id="charCatBar"></div>
     <div id="charLibList"></div>
   </div>
   <div class="btns"><button class="btn primary" id="newCharBtn">＋ 新增角色</button><button class="btn" data-close="charLibOverlay">關閉</button></div>
@@ -607,7 +612,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.12.4"; // 2026-12-30：選角改出演角色直接開始、可更換角色
+const APP_VERSION = "v0.12.5"; // 2026-12-30：角色庫手機排版＋搜尋/分類篩選，列內按鈕不擠壓
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1368,7 +1373,7 @@ function openRevoice(msg){
     const grow = document.createElement("div"); grow.className = "grow";
     grow.innerHTML = '<div class="title">🐟 ' + escapeHtml(v.name) + (v.tag ? ' <span class="tag adult">' + v.tag + "</span>" : "") + "</div>";
     const btn = document.createElement("button");
-    btn.className = "btn primary"; btn.textContent = "用這個聲音";
+    btn.className = "btn primary"; setRowBtn(btn, "🎙️", "用這個聲音");
     btn.addEventListener("click", () => revoiceWithFish(v));
     row.append(grow, btn);
     list.appendChild(row);
@@ -1675,12 +1680,12 @@ function renderConvList(){
       currentConvId = conv.id; saveConversations();
       closeOverlay("convOverlay"); renderChat();
     });
-    const rename = document.createElement("button"); rename.textContent = "✏️"; rename.title = "改名";
+    const rename = document.createElement("button"); rename.className = "btn"; setRowBtn(rename, "✏️", ""); rename.title = "改名";
     rename.addEventListener("click", () => {
       const title = prompt("對話標題", conv.title);
       if(title && title.trim()){ conv.title = title.trim(); saveConversations(); renderConvList(); }
     });
-    const del = document.createElement("button"); del.textContent = "🗑️"; del.title = "刪除對話";
+    const del = document.createElement("button"); del.className = "btn danger"; setRowBtn(del, "🗑️", ""); del.title = "刪除對話";
     del.addEventListener("click", async () => {
       if(!confirm("刪除對話「" + conv.title + "」？訊息與已存語音會一起刪除。")) return;
       for(const m of conv.messages) await idbDeleteAudio(m.id);
@@ -1701,15 +1706,36 @@ const CE_ATTRS = [["lively","ceLively"],["gentle","ceGentle"],["humor","ceHumor"
 let ceEditingId = null;   // 編輯既有自訂角色的 id；新增／內建另存為 null
 let ceEditingFromConv = null; // 從場景列進來時 {convId, origId}；角色庫進來為 null
 let ceCurrentFishVoice = null; // 角色原本的 Fish 聲音不在聲音庫時保留
+function setRowBtn(btn, icon, label){
+  btn.classList.add("row-btn");
+  btn.innerHTML = icon + (label ? ' <span class="btn-label">' + label + "</span>" : "");
+  if(label && !btn.title) btn.title = label;
+  return btn;
+}
 function attrSummary(ch){
   const a = ch.attrs || {};
   return "活潑 " + (a.lively ?? 50) + "／溫柔 " + (a.gentle ?? 50) + "／幽默 " + (a.humor ?? 50) + "／主動 " + (a.proactive ?? 50);
 }
+let charLibCategory = "全部";
 function renderCharLib(){
   const list = $("charLibList");
   const all = allCharacters();
-  list.innerHTML = all.length ? "" : '<p class="hint">角色資料載入中…</p>';
-  all.forEach(ch => {
+  const catBar = $("charCatBar");
+  catBar.innerHTML = "";
+  ["全部", ...CATEGORIES].forEach(cat => {
+    const b = document.createElement("button");
+    b.textContent = cat;
+    if(cat === charLibCategory) b.className = "active";
+    b.addEventListener("click", () => { charLibCategory = cat; renderCharLib(); });
+    catBar.appendChild(b);
+  });
+  const q = $("charSearch").value.trim().toLowerCase();
+  const shown = all.filter(ch =>
+    (charLibCategory === "全部" || ch.category === charLibCategory) &&
+    (!q || (ch.name || "").toLowerCase().includes(q) || (ch.category || "").toLowerCase().includes(q) || (ch.mbti || "").toLowerCase().includes(q)));
+  list.innerHTML = !all.length ? '<p class="hint">角色資料載入中…</p>'
+    : (!shown.length ? '<p class="hint">沒有符合的角色。</p>' : "");
+  shown.forEach(ch => {
     const isCustom = customCharacters.some(c => c.id === ch.id);
     const row = document.createElement("div");
     row.className = "conv-row";
@@ -1718,10 +1744,10 @@ function renderCharLib(){
       + ' <span class="tag' + (isCustom ? "" : " adult") + '">' + (isCustom ? "自訂" : "內建") + "</span></div>"
       + '<div class="sub">' + escapeHtml(ch.category || "") + (ch.mbti ? " · " + escapeHtml(ch.mbti) : "")
       + " · " + escapeHtml(attrSummary(ch)) + "</div>";
-    const edit = document.createElement("button"); edit.className = "btn"; edit.textContent = "✏️ 編輯";
+    const edit = document.createElement("button"); edit.className = "btn"; setRowBtn(edit, "✏️", "編輯");
     edit.title = isCustom ? "編輯這個自訂角色" : "編輯內建角色（另存為自訂副本）";
     edit.addEventListener("click", () => openCharacterEditor(ch, isCustom ? ch.id : null));
-    const copy = document.createElement("button"); copy.className = "btn"; copy.textContent = "📋 複製";
+    const copy = document.createElement("button"); copy.className = "btn"; setRowBtn(copy, "📋", "複製");
     copy.addEventListener("click", () => {
       const dup = JSON.parse(JSON.stringify(ch));
       dup.id = newId();
@@ -1734,7 +1760,7 @@ function renderCharLib(){
     });
     row.append(grow, edit, copy);
     if(isCustom){
-      const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "🗑️ 刪除";
+      const del = document.createElement("button"); del.className = "btn danger"; setRowBtn(del, "🗑️", "刪除");
       del.addEventListener("click", () => {
         const inUse = conversations.filter(c => c.characterId === ch.id).length;
         const warn = inUse ? "\n有 " + inUse + " 串對話正在用這個角色，刪除後那些對話會改用存檔快照或回退到預設角色。" : "";
@@ -1826,6 +1852,7 @@ function openCharacterEditor(source, editingId, fromConv){
  "ceMbti","cePersonality","ceGreeting","ceGeminiVoice","ceFishVoice","ceAdvanced"]
   .forEach(id => { $(id).addEventListener("input", ceRefreshPreview); $(id).addEventListener("change", ceRefreshPreview); });
 $("charLibBtn").addEventListener("click", () => { renderCharLib(); openOverlay("charLibOverlay"); });
+$("charSearch").addEventListener("input", renderCharLib);
 $("newCharBtn").addEventListener("click", () => openCharacterEditor(null, null));
 $("ceGenGreetingBtn").addEventListener("click", async () => {
   const btn = $("ceGenGreetingBtn");
@@ -2879,7 +2906,7 @@ function renderVoiceItems(){
       + '<div class="sub">' + escapeHtml(item.voiceName || "") + " · "
       + (item.provider === "fish" ? "🐟 Fish Audio" : "✨ Gemini") + " · "
       + new Date(item.ts || 0).toLocaleString("zh-TW", { hour12:false }) + "</div>";
-    const play = document.createElement("button"); play.className = "btn"; play.textContent = "▶️ 播放";
+    const play = document.createElement("button"); play.className = "btn"; setRowBtn(play, "▶️", "播放");
     play.addEventListener("click", async () => {
       const rec = await idbGetAudio(item.id);
       if(!rec || !rec.blob){ alert("▶️ 找不到這段已存語音\n\n可能已被清除（清除全部已存語音／匯入覆蓋）。文字還在紀錄裡，可以重新產生。"); return; }
@@ -2887,13 +2914,13 @@ function renderVoiceItems(){
       try{ await playBlob(rec.blob); }
       catch(e){ reportVoiceError(e, "播放產生紀錄"); }
     });
-    const copy = document.createElement("button"); copy.className = "btn"; copy.textContent = "📋 複製對話";
+    const copy = document.createElement("button"); copy.className = "btn"; setRowBtn(copy, "📋", "複製對話");
     copy.addEventListener("click", async () => {
-      try{ await navigator.clipboard.writeText(item.text); copy.textContent = "✅ 已複製"; }
+      try{ await navigator.clipboard.writeText(item.text); setRowBtn(copy, "✅", "已複製"); }
       catch(e){ alert("📋 複製失敗\n\n瀏覽器不允許存取剪貼簿，請長按或選取文字手動複製。"); return; }
-      setTimeout(() => copy.textContent = "📋 複製對話", 1500);
+      setTimeout(() => setRowBtn(copy, "📋", "複製對話"), 1500);
     });
-    const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "🗑️ 刪除對話";
+    const del = document.createElement("button"); del.className = "btn danger"; setRowBtn(del, "🗑️", "刪除對話");
     del.addEventListener("click", async () => {
       if(!confirm("刪除這筆產生紀錄與它的語音？")) return;
       voiceItems = voiceItems.filter(x => x.id !== item.id);
@@ -3121,7 +3148,7 @@ function renderFishVoices(){
     const grow = document.createElement("div"); grow.className = "grow";
     grow.innerHTML = '<div class="title">' + escapeHtml(v.name) + (inUse ? ' <span class="tag adult">使用中</span>' : "")
       + '</div><div class="sub">' + escapeHtml(v.voiceId.slice(0, 8)) + "…" + escapeHtml(v.voiceId.slice(-4)) + "</div>";
-    const use = document.createElement("button"); use.className = "btn"; use.textContent = inUse ? "使用中" : "選用";
+    const use = document.createElement("button"); use.className = "btn"; setRowBtn(use, inUse ? "✔️" : "👉", inUse ? "使用中" : "選用");
     use.disabled = inUse;
     use.addEventListener("click", () => {
       settings.fishVoiceName = v.name;
@@ -3133,7 +3160,7 @@ function renderFishVoices(){
       renderFishVoices();
       setStatus("已選用 Fish 聲音：" + v.name);
     });
-    const edit = document.createElement("button"); edit.className = "btn"; edit.textContent = "修改";
+    const edit = document.createElement("button"); edit.className = "btn"; setRowBtn(edit, "✏️", "修改");
     edit.addEventListener("click", () => {
       fvEditingId = v.id;
       $("fvName").value = v.name;
@@ -3143,7 +3170,7 @@ function renderFishVoices(){
       fvRefreshAddBtn();
       $("fvName").focus();
     });
-    const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "刪除";
+    const del = document.createElement("button"); del.className = "btn danger"; setRowBtn(del, "🗑️", "刪除");
     del.addEventListener("click", () => {
       if(!confirm("從聲音庫刪除「" + v.name + "」？" + (inUse ? "\n（目前使用中，刪除後設定裡的名稱/ID 不會自動清除）" : ""))) return;
       fishVoices = fishVoices.filter(x => x.id !== v.id);
@@ -3263,7 +3290,7 @@ function renderTextProviders(){
     const grow = document.createElement("div"); grow.className = "grow";
     grow.innerHTML = '<div class="title">' + escapeHtml(v.name) + (inUse ? ' <span class="tag adult">使用中</span>' : "")
       + '</div><div class="sub">' + escapeHtml(v.sub) + "</div>";
-    const use = document.createElement("button"); use.className = "btn"; use.textContent = inUse ? "使用中" : "選用";
+    const use = document.createElement("button"); use.className = "btn"; setRowBtn(use, inUse ? "✔️" : "👉", inUse ? "使用中" : "選用");
     use.disabled = inUse;
     use.addEventListener("click", () => {
       settings.activeTextProviderId = v.id;
@@ -3274,7 +3301,7 @@ function renderTextProviders(){
     });
     row.append(grow, use);
     if(!v.builtin){
-      const edit = document.createElement("button"); edit.className = "btn"; edit.textContent = "修改";
+      const edit = document.createElement("button"); edit.className = "btn"; setRowBtn(edit, "✏️", "修改");
       edit.addEventListener("click", () => {
         tpEditingId = v.id; tpTestedFor = "";
         $("tpName").value = v.name;
@@ -3286,7 +3313,7 @@ function renderTextProviders(){
         tpRefreshAddBtn();
         $("tpName").focus();
       });
-      const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "刪除";
+      const del = document.createElement("button"); del.className = "btn danger"; setRowBtn(del, "🗑️", "刪除");
       del.addEventListener("click", () => {
         if(!confirm("刪除文字模型供應商「" + v.name + "」？" + (inUse ? "\n（目前使用中，刪除後會改回 Gemini（內建））" : ""))) return;
         textProviders = textProviders.filter(x => x.id !== v.id);
