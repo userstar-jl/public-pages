@@ -41,6 +41,11 @@
     color:var(--muted);font-size:.85rem;
   }
   #sceneBar b{color:var(--text)}
+  .scene-char-btn{
+    font:inherit;font-weight:700;color:var(--text);background:rgba(255,255,255,.08);
+    border:1px solid var(--line);border-radius:999px;padding:1px 10px;cursor:pointer;
+  }
+  .scene-char-btn:hover{background:var(--panel2);border-color:var(--accent)}
   #status{
     max-width:820px;width:calc(100% - 28px);margin:0 auto 8px;padding:8px 14px;
     border-radius:999px;background:rgba(36,23,51,.85);border:1px solid var(--line);
@@ -595,7 +600,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.12.2"; // 2026-12-30：NSFW 劇本明寫情節走向
+const APP_VERSION = "v0.12.3"; // 2026-12-30：場景列角色名可點開編輯器即時修改
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1291,8 +1296,22 @@ function renderSceneBar(){
   const conv = currentConv();
   if(!conv){ $("sceneBar").textContent = "尚未選擇劇本，點「📚 劇本庫」開始。"; return; }
   const script = scriptForConv(conv);
-  const names = charactersForConv(conv).map(c => c.name).join("、");
-  $("sceneBar").innerHTML = "🎬 <b>" + escapeHtml(script ? script.title : "自由對話") + "</b> · 與 <b>" + escapeHtml(names) + "</b> 對話中";
+  const bar = $("sceneBar");
+  bar.innerHTML = "🎬 <b>" + escapeHtml(script ? script.title : "自由對話") + "</b> · 與 ";
+  charactersForConv(conv).forEach((ch, i) => {
+    if(i) bar.appendChild(document.createTextNode("、"));
+    const btn = document.createElement("button");
+    btn.className = "scene-char-btn";
+    btn.type = "button";
+    btn.textContent = ch.name;
+    btn.title = "編輯角色：" + ch.name + "（即時修改，儲存後對這串對話生效）";
+    btn.addEventListener("click", () => {
+      const isCustom = customCharacters.some(c => c.id === ch.id);
+      openCharacterEditor(ch, isCustom ? ch.id : null, { convId: conv.id, origId: ch.id });
+    });
+    bar.appendChild(btn);
+  });
+  bar.appendChild(document.createTextNode(" 對話中"));
 }
 function formatBubbleText(text){
   /* 括號動作與文字分行顯示（只改顯示，不動儲存原文） */
@@ -1656,6 +1675,7 @@ $("newConvBtn").addEventListener("click", () => { closeOverlay("convOverlay"); r
 const MBTI_TYPES = ["ISTJ","ISFJ","INFJ","INTJ","ISTP","ISFP","INFP","INTP","ESTP","ESFP","ENFP","ENTP","ESTJ","ESFJ","ENFJ","ENTJ"];
 const CE_ATTRS = [["lively","ceLively"],["gentle","ceGentle"],["humor","ceHumor"],["proactive","ceProactive"]];
 let ceEditingId = null;   // 編輯既有自訂角色的 id；新增／內建另存為 null
+let ceEditingFromConv = null; // 從場景列進來時 {convId, origId}；角色庫進來為 null
 let ceCurrentFishVoice = null; // 角色原本的 Fish 聲音不在聲音庫時保留
 function attrSummary(ch){
   const a = ch.attrs || {};
@@ -1735,8 +1755,9 @@ function ceRefreshPreview(){
   CE_ATTRS.forEach(([, id]) => { $(id + "Val").textContent = $(id).value; });
   $("cePreview").textContent = compilePrompt(ceTempCharacter(), null);
 }
-function openCharacterEditor(source, editingId){
+function openCharacterEditor(source, editingId, fromConv){
   ceEditingId = editingId || null;
+  ceEditingFromConv = fromConv || null;
   const ch = source || {
     name:"", gender:"女", category:"男女",
     attrs:{ lively:50, gentle:50, humor:50, proactive:50 },
@@ -1746,8 +1767,10 @@ function openCharacterEditor(source, editingId){
   };
   $("ceTitle").textContent = ceEditingId ? "✏️ 編輯角色" : (source ? "✏️ 編輯角色（另存為自訂副本）" : "＋ 新增角色");
   $("ceNote").textContent = (source && !ceEditingId)
-    ? "這是內建角色，儲存時會另存為自訂副本，內建資料不變。"
-    : "";
+    ? (ceEditingFromConv
+        ? "這是內建角色，儲存時會另存為自訂副本並套用到目前對話，立刻生效；內建資料不變。"
+        : "這是內建角色，儲存時會另存為自訂副本，內建資料不變。")
+    : (ceEditingFromConv ? "儲存後立刻對目前對話生效。" : "");
   $("ceName").value = ch.name || "";
   $("ceGender").value = ch.gender === "男" ? "男" : "女";
   $("ceCategory").value = [...$("ceCategory").options].some(o => o.value === ch.category) ? ch.category : "男女";
@@ -1819,6 +1842,24 @@ $("ceSaveBtn").addEventListener("click", () => {
   }
   store.set("characters", customCharacters);
   closeOverlay("charEditorOverlay");
+  if(ceEditingFromConv){
+    const conv = conversations.find(c => c.id === ceEditingFromConv.convId);
+    if(conv){
+      const origId = ceEditingFromConv.origId;
+      conv.characterIds = convCharacterIds(conv).map(id => id === origId ? ch.id : id);
+      conv.characterId = conv.characterIds[0] || ch.id;
+      if(Array.isArray(conv.characterSnapshots))
+        conv.characterSnapshots = conv.characterSnapshots.map(sn => sn && sn.id === origId ? ch : sn);
+      if(conv.characterSnapshot && conv.characterSnapshot.id === origId)
+        conv.characterSnapshot = ch;
+      conv.messages.forEach(m => { if(m.speakerId === origId) m.speakerId = ch.id; });
+      saveConversations();
+    }
+    ceEditingFromConv = null;
+    renderChat();
+    setStatus("角色已儲存並套用到目前對話：" + ch.name);
+    return;
+  }
   renderCharLib();
   openOverlay("charLibOverlay");
   setStatus("角色已儲存：" + ch.name);
