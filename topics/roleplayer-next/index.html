@@ -577,7 +577,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.10.0"; // 2026-12-30：對話/動作比例滑桿
+const APP_VERSION = "v0.10.1"; // 2026-12-30：泡泡按鈕合併到 … 展開
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1249,18 +1249,30 @@ function addBubble(msg){
   if(msg.id) div.dataset.audioId = msg.id;
   div.textContent = formatBubbleText(msg.text);
   const acts = document.createElement("div");
-  const mkBtn = (label, title, fn, kind) => {
+  const moreRow = document.createElement("div");
+  moreRow.className = "more-acts";
+  moreRow.style.display = "none";
+  const mkBtn = (label, title, fn, kind, target) => {
     const b = document.createElement("button");
     b.className = "replay-btn"; b.textContent = label; b.title = title;
     if(kind){ b.dataset.kind = kind; b.dataset.restoreLabel = label; }
     b.addEventListener("click", () => fn(b));
-    acts.appendChild(b);
+    (target || moreRow).appendChild(b);
     return b;
   };
   if(msg.role === "model"){
-    mkBtn("▶️ 重聽", "重聽這則回覆（有快取直接播，沒有就重新合成）", b => replayMessage(msg, b), "replay");
+    mkBtn("▶️ 重聽", "重聽這則回覆（有快取直接播，沒有就重新合成）", b => replayMessage(msg, b), "replay", acts);
     mkBtn("⬇️ 匯出", "把這則語音下載成 ZIP（音訊＋同名訊息文字檔）", b => exportBubble(msg, b));
   }
+  const moreBtn = document.createElement("button");
+  moreBtn.className = "replay-btn"; moreBtn.textContent = "…"; moreBtn.title = "更多操作";
+  moreBtn.addEventListener("click", () => {
+    const opening = moreRow.style.display === "none";
+    document.querySelectorAll("#chat .more-acts").forEach(el => el.style.display = "none");
+    moreRow.style.display = opening ? "" : "none";
+  });
+  acts.appendChild(moreBtn);
+  acts.appendChild(moreRow);
   mkBtn("✏️ 修改對話", msg.role === "model" ? "修改這則對話文字，存檔後自動重新合成語音" : "修改這則訊息文字（不重新合成）",
     () => openEditDialogue({ id: msg.id }, ch ? ch.name : "", msg.text, conv ? conv.id : null, msg.role));
   mkBtn("📋 複製", "複製這則訊息文字", async b => {
