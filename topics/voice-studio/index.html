@@ -400,7 +400,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.6.0"; // 2026-12-30：產生紀錄加上聲音名稱（Fish 名稱／Gemini 語音名），備份與匯出文字檔一併帶上
+const APP_VERSION = "v1.6.1"; // 2026-12-30：產生紀錄加「複製對話」按鈕
 const $ = id => document.getElementById(id);
 /* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
 let migrationError = "";
@@ -990,6 +990,26 @@ function renderItems(){
     exp.className = "replay-btn"; exp.textContent = "⬇️ 匯出";
     exp.title = "把這段語音下載成音訊檔（ZIP，附訊息文字檔）";
     exp.addEventListener("click", () => exportItem(item, exp));
+    const copy = document.createElement("button");
+    copy.className = "replay-btn"; copy.textContent = "📋 複製對話";
+    copy.title = "複製這筆紀錄的文字";
+    copy.addEventListener("click", async () => {
+      try{
+        await navigator.clipboard.writeText(item.text);
+      }catch(e){
+        const ta = document.createElement("textarea");
+        ta.value = item.text;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        if(!ok){ alert("📋 複製失敗\n\n瀏覽器不允許存取剪貼簿，請長按或選取文字手動複製。"); return; }
+      }
+      copy.textContent = "✅ 已複製";
+      setStatus("已複製對話文字。");
+      setTimeout(() => { copy.textContent = "📋 複製對話"; }, 1500);
+    });
     const del = document.createElement("button");
     del.className = "replay-btn"; del.dataset.kind = "audio-action"; del.textContent = "🗑️ 刪除對話";
     del.title = "刪除這筆產生紀錄文字，連同它的語音一起刪";
@@ -1003,7 +1023,7 @@ function renderItems(){
       renderItems();
       setStatus("已刪除這則對話與它的語音。");
     });
-    div.append(meta, text, replay, exp, del);
+    div.append(meta, text, replay, exp, copy, del);
     box.appendChild(div);
   });
 }
