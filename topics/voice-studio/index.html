@@ -244,6 +244,8 @@
     </select>
     <label for="fishKeyInput">Fish Audio API key（用 Fish 時填，只存這台瀏覽器）</label>
     <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
+    <label for="fishVoiceNameInput">Fish 聲音名稱（填聲音 ID 時必填）</label>
+    <input id="fishVoiceNameInput" type="text" autocomplete="off" placeholder="例如：御姐風">
     <label for="fishVoiceIdInput">Fish 聲音 ID</label>
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <div class="btns" style="margin-top:10px">
@@ -398,7 +400,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.4.0"; // 2026-12-30：完整備份補產生紀錄、選錯匯入檔案提示、ℹ️ 技術說明、語音失敗跳提示＋測試 Fish 語音（同步 roleplayer 今日調整）
+const APP_VERSION = "v1.5.0"; // 2026-12-30：Fish 聲音 ID 加入聲音名稱（有填 ID 時名稱必填）
 const $ = id => document.getElementById(id);
 /* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
 let migrationError = "";
@@ -433,7 +435,7 @@ const VOICES = [
 ];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", bracketProcessing:false },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:false },
   store.get("settings", {})
 );
 let items = store.get("voiceStudioItems", []); // [{id, text, provider, ts}]
@@ -943,7 +945,7 @@ async function synthesize(text){
   return provider === "fish" ? speakFish(spoken) : speakText(spoken);
 }
 function providerLabel(provider){
-  return provider === "fish" ? "🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + "）" : "✨ Gemini（" + settings.voice + "）";
+  return provider === "fish" ? "🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + (settings.fishVoiceName ? " · " + settings.fishVoiceName : "") + "）" : "✨ Gemini（" + settings.voice + "）";
 }
 function updateProviderBadge(){
   $("providerBadge").textContent = "目前聲音：" + providerLabel(settings.voiceProvider)
@@ -1497,6 +1499,7 @@ $("settingsBtn").addEventListener("click", () => {
   $("fishKeyInput").value = settings.fishKey || "";
   $("fishModelSelect").value = settings.fishModel || "s3-pro-free";
   $("fishVoiceIdInput").value = settings.fishVoiceId || "";
+  $("fishVoiceNameInput").value = settings.fishVoiceName || "";
   $("voiceSelect").value = settings.voice;
   $("bracketToggle").checked = !!settings.bracketProcessing;
   $("fishTestHint").textContent = "用上面填的 key 與聲音 ID（還沒儲存也可以測）合成一句話，確認 key 與聲音 ID 是否正確。";
@@ -1505,7 +1508,7 @@ $("settingsBtn").addEventListener("click", () => {
 });
 $("infoBtn").addEventListener("click", () => {
   $("infoVoiceProvider").textContent = settings.voiceProvider === "fish"
-    ? "Fish Audio" : "Gemini 語音（" + settings.voice + "）";
+    ? "Fish Audio" + (settings.fishVoiceName ? "（" + settings.fishVoiceName + "）" : "") : "Gemini 語音（" + settings.voice + "）";
   $("infoTtsModel").textContent = settings.ttsModel || "gemini-3.8-flash-tts";
   $("infoFishModel").textContent = settings.fishModel || "s3-pro-free";
   $("infoBracket").textContent = settings.bracketProcessing ? "開" : "關（打什麼唸什麼）";
@@ -1514,6 +1517,12 @@ $("infoBtn").addEventListener("click", () => {
 $("fishTestBtn").addEventListener("click", async () => {
   const btn = $("fishTestBtn");
   const hint = $("fishTestHint");
+  if($("fishVoiceIdInput").value.trim() && !$("fishVoiceNameInput").value.trim()){
+    hint.textContent = "❌ Fish 聲音名稱必填：填了聲音 ID 就要填名稱。";
+    alert("⚠️ Fish 聲音名稱必填\n\n填了聲音 ID 就要填聲音名稱，請補上後再測試。");
+    $("fishVoiceNameInput").focus();
+    return;
+  }
   unlockAudio();
   btn.disabled = true; btn.textContent = "⏳ 測試中…";
   hint.textContent = "正在用表單裡的 Fish key、聲音 ID 與模型合成測試句…";
@@ -1539,6 +1548,7 @@ function fishConfigWarning(){
   const missing = [];
   if(!settings.fishKey) missing.push("Fish API key");
   if(!settings.fishVoiceId) missing.push("Fish 聲音 ID");
+  else if(!settings.fishVoiceName) missing.push("Fish 聲音名稱（有填聲音 ID 時必填）");
   return missing.length ? "目前語音供應商是 Fish，但還沒填：" + missing.join("、") + "。填好後按儲存，可先按「🔊 測試 Fish 語音」確認。" : "";
 }
 $("exportSettingsBtn").addEventListener("click", () => {
@@ -1733,6 +1743,11 @@ $("backupImportConfirm").addEventListener("click", async () => {
   }
 });
 $("settingsSave").addEventListener("click", () => {
+  if($("fishVoiceIdInput").value.trim() && !$("fishVoiceNameInput").value.trim()){
+    alert("⚠️ Fish 聲音名稱必填\n\n填了聲音 ID 就要填聲音名稱，請補上後再儲存。");
+    $("fishVoiceNameInput").focus();
+    return;
+  }
   settings = {
     ...settings,
     key: $("keyInput").value.trim(),
@@ -1743,6 +1758,7 @@ $("settingsSave").addEventListener("click", () => {
     fishKey: $("fishKeyInput").value.trim(),
     fishModel: $("fishModelSelect").value,
     fishVoiceId: $("fishVoiceIdInput").value.trim(),
+    fishVoiceName: $("fishVoiceNameInput").value.trim(),
     voice: $("voiceSelect").value,
     bracketProcessing: $("bracketToggle").checked
   };

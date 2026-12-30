@@ -246,6 +246,8 @@
     </select>
     <label for="fishKeyInput">Fish Audio API key（用 Fish 時填，只存這台瀏覽器）</label>
     <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
+    <label for="fishVoiceNameInput">Fish 預設聲音名稱（填聲音 ID 時必填）</label>
+    <input id="fishVoiceNameInput" type="text" autocomplete="off" placeholder="例如：御姐風">
     <label for="fishVoiceIdInput">Fish 預設聲音 ID（角色沒各自設定時用這個）</label>
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <div class="btns" style="margin-top:10px">
@@ -304,6 +306,8 @@
     <h2>✏️ 自訂角色</h2>
     <label for="roleNameInput">名稱</label>
     <input id="roleNameInput" type="text" autocomplete="off">
+    <label for="roleFishVoiceNameInput">這個角色的 Fish 聲音名稱（填聲音 ID 時必填，留空用設定裡的預設）</label>
+    <input id="roleFishVoiceNameInput" type="text" autocomplete="off" placeholder="例如：御姐風">
     <label for="roleFishVoiceInput">這個角色的 Fish 聲音 ID（留空用設定裡的預設）</label>
     <input id="roleFishVoiceInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="rolePromptInput">角色設定（system prompt）</label>
@@ -440,7 +444,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.20.0"; // 2026-12-30：語音合成失敗一律跳提示並說明可能原因；設定加「測試 Fish 語音」
+const APP_VERSION = "v1.21.0"; // 2026-12-30：Fish 聲音 ID 加入聲音名稱（有填 ID 時名稱必填）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -480,18 +484,18 @@ const VOICES = [
 ];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", bracketProcessing:false },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:false },
   store.get("settings", {})
 );
-let customRoles = store.get("customRoles", {});   // id -> {name, prompt, fishVoiceId, greeting}
-let roleVersions = store.get("roleVersions", {}); // id -> [{ts, name, prompt, fishVoiceId, greeting}]
+let customRoles = store.get("customRoles", {});   // id -> {name, prompt, fishVoiceId, fishVoiceName, greeting}
+let roleVersions = store.get("roleVersions", {}); // id -> [{ts, name, prompt, fishVoiceId, fishVoiceName, greeting}]
 let currentRoleId = store.get("currentRole", "wife");
 let histories = store.get("histories", {});       // id -> [{role:"user"|"model", text}]
 
 function roleOf(id){
   const base = DEFAULT_ROLES.find(r => r.id === id) || DEFAULT_ROLES[0];
   const c = customRoles[id];
-  const role = c ? Object.assign({ fishVoiceId:"" }, base, c) : Object.assign({ fishVoiceId:"" }, base);
+  const role = c ? Object.assign({ fishVoiceId:"", fishVoiceName:"" }, base, c) : Object.assign({ fishVoiceId:"", fishVoiceName:"" }, base);
   if(!role.greeting || !String(role.greeting).trim()) role.greeting = base.greeting; // 自訂招呼語留空＝用預設
   return role;
 }
@@ -1146,9 +1150,16 @@ function updateVoiceReplyBtn(){
   const badge = $("providerBadge");
   if(badge){
     if(!settings.voiceReply) badge.textContent = "語音回覆：關閉（打字回文字）";
-    else if(settings.voiceProvider === "fish") badge.textContent = "語音回覆：🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + "）";
+    else if(settings.voiceProvider === "fish"){
+      const voiceName = effectiveFishVoiceName();
+      badge.textContent = "語音回覆：🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + (voiceName ? " · " + voiceName : "") + "）";
+    }
     else badge.textContent = "語音回覆：✨ Gemini（" + settings.voice + "）";
   }
+}
+function effectiveFishVoiceName(){
+  const role = roleOf(currentRoleId);
+  return (role.fishVoiceId ? role.fishVoiceName : settings.fishVoiceName) || "";
 }
 function closeLiveText(){
   if(!liveText) return;
@@ -1791,7 +1802,7 @@ $("infoBtn").addEventListener("click", () => {
   $("infoLiveModel").textContent = settings.liveModel;
   $("infoTtsModel").textContent = settings.ttsModel || "gemini-3.8-flash-tts";
   $("infoVoiceProvider").textContent = settings.voiceProvider === "fish"
-    ? "Fish Audio（" + (settings.fishModel || "s3-pro-free") + "）"
+    ? "Fish Audio（" + (settings.fishModel || "s3-pro-free") + (effectiveFishVoiceName() ? " · " + effectiveFishVoiceName() : "") + "）"
     : "Gemini 語音（" + settings.voice + "）";
   openOverlay("infoOverlay");
 });
@@ -1802,7 +1813,7 @@ $("roleSelect").addEventListener("change", e => {
   closeLiveText();
   currentRoleId = e.target.value;
   store.set("currentRole", currentRoleId);
-  renderChat(); setStatus("");
+  renderChat(); updateVoiceReplyBtn(); setStatus("");
 });
 
 
@@ -2081,6 +2092,7 @@ $("settingsBtn").addEventListener("click", () => {
   $("fishKeyInput").value = settings.fishKey || "";
   $("fishModelSelect").value = settings.fishModel || "s3-pro-free";
   $("fishVoiceIdInput").value = settings.fishVoiceId || "";
+  $("fishVoiceNameInput").value = settings.fishVoiceName || "";
   $("voiceSelect").value = settings.voice;
   $("fishTestHint").textContent = "用上面填的 key 與聲音 ID（還沒儲存也可以測）合成一句話，確認 key 與聲音 ID 是否正確。";
   refreshAudioStorageInfo();
@@ -2089,6 +2101,12 @@ $("settingsBtn").addEventListener("click", () => {
 $("fishTestBtn").addEventListener("click", async () => {
   const btn = $("fishTestBtn");
   const hint = $("fishTestHint");
+  if($("fishVoiceIdInput").value.trim() && !$("fishVoiceNameInput").value.trim()){
+    hint.textContent = "❌ Fish 聲音名稱必填：填了聲音 ID 就要填名稱。";
+    alert("⚠️ Fish 聲音名稱必填\n\n填了聲音 ID 就要填聲音名稱，請補上後再測試。");
+    $("fishVoiceNameInput").focus();
+    return;
+  }
   unlockAudio();
   btn.disabled = true; btn.textContent = "⏳ 測試中…";
   hint.textContent = "正在用表單裡的 Fish key、聲音 ID 與模型合成測試句…";
@@ -2114,6 +2132,7 @@ function fishConfigWarning(){
   const missing = [];
   if(!settings.fishKey) missing.push("Fish API key");
   if(!(roleOf(currentRoleId).fishVoiceId || settings.fishVoiceId)) missing.push("Fish 聲音 ID（✏️ 自訂角色或 ⚙️ 設定預設）");
+  else if(!effectiveFishVoiceName()) missing.push("Fish 聲音名稱（有填聲音 ID 時必填）");
   return missing.length ? "目前語音回覆供應商是 Fish，但還沒填：" + missing.join("、") + "。填好後按儲存，可先按「🔊 測試 Fish 語音」確認。" : "";
 }
 /* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉）。
@@ -2371,6 +2390,11 @@ $("backupImportConfirm").addEventListener("click", async () => {
   }
 });
 $("settingsSave").addEventListener("click", () => {
+  if($("fishVoiceIdInput").value.trim() && !$("fishVoiceNameInput").value.trim()){
+    alert("⚠️ Fish 聲音名稱必填\n\n填了預設聲音 ID 就要填聲音名稱，請補上後再儲存。");
+    $("fishVoiceNameInput").focus();
+    return;
+  }
   settings = {
     key: $("keyInput").value.trim(),
     textModel: $("textModelInput").value.trim() || "gemini-3.5-flash-lite",
@@ -2380,6 +2404,7 @@ $("settingsSave").addEventListener("click", () => {
     fishKey: $("fishKeyInput").value.trim(),
     fishModel: $("fishModelSelect").value,
     fishVoiceId: $("fishVoiceIdInput").value.trim(),
+    fishVoiceName: $("fishVoiceNameInput").value.trim(),
     voice: $("voiceSelect").value,
     voiceReply: !!settings.voiceReply,
     bracketProcessing: !!settings.bracketProcessing
@@ -2412,6 +2437,7 @@ function renderRoleVersions(){
     $("roleNameInput").value = v.name;
     $("rolePromptInput").value = v.prompt;
     $("roleFishVoiceInput").value = v.fishVoiceId || "";
+    $("roleFishVoiceNameInput").value = v.fishVoiceName || "";
     $("roleGreetingInput").value = v.greeting || "";
     $("roleGreetingHint").textContent = "已載入該版本，確認後按儲存套用。";
   }));
@@ -2426,6 +2452,7 @@ $("customBtn").addEventListener("click", () => {
   $("roleNameInput").value = r.name;
   $("rolePromptInput").value = r.prompt;
   $("roleFishVoiceInput").value = r.fishVoiceId || "";
+  $("roleFishVoiceNameInput").value = r.fishVoiceName || "";
   $("roleGreetingInput").value = (customRoles[currentRoleId] && customRoles[currentRoleId].greeting) || "";
   $("roleGreetingInput").placeholder = "預設：「" + defaultGreetingOf(currentRoleId) + "」";
   $("roleGreetingHint").textContent = "";
@@ -2452,17 +2479,23 @@ $("roleGreetingGenBtn").addEventListener("click", async () => {
   }
 });
 $("roleSave").addEventListener("click", () => {
-  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value, fishVoiceId: $("roleFishVoiceInput").value.trim(), greeting: $("roleGreetingInput").value.trim() };
+  if($("roleFishVoiceInput").value.trim() && !$("roleFishVoiceNameInput").value.trim()){
+    alert("⚠️ Fish 聲音名稱必填\n\n填了這個角色的聲音 ID 就要填聲音名稱，請補上後再儲存。");
+    $("roleFishVoiceNameInput").focus();
+    return;
+  }
+  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value, fishVoiceId: $("roleFishVoiceInput").value.trim(), fishVoiceName: $("roleFishVoiceNameInput").value.trim(), greeting: $("roleGreetingInput").value.trim() };
   customRoles[currentRoleId] = entry;
   store.set("customRoles", customRoles);
   const versions = roleVersions[currentRoleId] || (roleVersions[currentRoleId] = []);
   const last = versions[0];
-  if(!last || last.name !== entry.name || last.prompt !== entry.prompt || (last.fishVoiceId || "") !== entry.fishVoiceId || (last.greeting || "") !== entry.greeting){
-    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt, fishVoiceId: entry.fishVoiceId, greeting: entry.greeting });
+  if(!last || last.name !== entry.name || last.prompt !== entry.prompt || (last.fishVoiceId || "") !== entry.fishVoiceId || (last.fishVoiceName || "") !== entry.fishVoiceName || (last.greeting || "") !== entry.greeting){
+    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt, fishVoiceId: entry.fishVoiceId, fishVoiceName: entry.fishVoiceName, greeting: entry.greeting });
     roleVersions[currentRoleId] = versions.slice(0, 20);
     store.set("roleVersions", roleVersions);
   }
   renderRoleOptions();
+  updateVoiceReplyBtn();
   if(history().length === 0) renderChat(); // 還沒開始聊就換招呼語，畫面立刻更新
   closeOverlay("customOverlay");
   setStatus("角色已儲存" + (call ? "（下次通話生效）" : ""));
