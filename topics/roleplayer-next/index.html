@@ -372,7 +372,7 @@
     <div id="tpList"></div>
     <div class="btns" style="margin:4px 0 2px">
       <button class="btn" id="tpPresetOrFree" type="button">⚡ OpenRouter 免費（openrouter/free）</button>
-      <button class="btn" id="tpPresetOrVenice" type="button">⚡ OpenRouter Venice Uncensored 免費</button>
+      <button class="btn" id="tpPresetOrVenice" type="button">⚡ OpenRouter Venice Uncensored（付費）</button>
     </div>
     <label for="tpName">供應商名稱</label>
     <input type="text" id="tpName" placeholder="例如：Grok、OpenRouter" autocomplete="off">
@@ -574,7 +574,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.9.2"; // 2026-12-30：OpenRouter 免費預設一鍵填入＋Referer/Title headers
+const APP_VERSION = "v0.9.3"; // 2026-12-30：Venice 免費版已下架，預設改付費 slug
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -2990,7 +2990,7 @@ function tpFillPreset(name, model){
   $("tpApiKey").focus();
 }
 $("tpPresetOrFree").addEventListener("click", () => tpFillPreset("OpenRouter 免費", "openrouter/free"));
-$("tpPresetOrVenice").addEventListener("click", () => tpFillPreset("OpenRouter Venice", "cognitivecomputations/dolphin-mistral-24b-venice-edition:free"));
+$("tpPresetOrVenice").addEventListener("click", () => tpFillPreset("OpenRouter Venice", "cognitivecomputations/dolphin-mistral-24b-venice-edition"));
 $("tpCancelEditBtn").addEventListener("click", () =>
   tpClearForm("先填名稱、Base URL、key 與模型，按「測試這個供應商」成功後才能新增。"));
 $("tpTestBtn").addEventListener("click", async () => {
