@@ -248,6 +248,10 @@
     <input id="fishKeyInput" type="password" autocomplete="off" placeholder="sk-fish-…">
     <label for="fishVoiceIdInput">Fish 預設聲音 ID（角色沒各自設定時用這個）</label>
     <input id="fishVoiceIdInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
+    <div class="btns" style="margin-top:10px">
+      <button class="btn" id="fishTestBtn" type="button">🔊 測試 Fish 語音</button>
+    </div>
+    <p id="fishTestHint" style="margin:6px 0 0;font-size:.85rem;color:var(--muted)">用上面填的 key 與聲音 ID（還沒儲存也可以測）合成一句話，確認 key 與聲音 ID 是否正確。</p>
     <label for="voiceSelect">語音</label>
     <select id="voiceSelect"></select>
     
@@ -436,7 +440,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.19.0"; // 2026-12-30：頂欄 ℹ️ 技術說明（角色設定送出時機、資料存放、備份格式、第一句話、key 與隱私）
+const APP_VERSION = "v1.20.0"; // 2026-12-30：語音合成失敗一律跳提示並說明可能原因；設定加「測試 Fish 語音」
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1251,39 +1255,70 @@ function unlockAudio(){
     if(ttsCtx.state === "suspended") ttsCtx.resume();
   }catch(e){}
 }
-async function speakFish(taggedText, roleId){
-  if(!settings.fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入");
-  let voiceId = (roleOf(roleId || currentRoleId).fishVoiceId || settings.fishVoiceId || "").trim();
+function fishHttpGuidance(status){
+  if(status === 401 || status === 403) return "多半是 Fish API key 錯誤或沒有權限：請到 ⚙️ 設定檢查 key 是否完整貼上、沒有多餘空白，改好後記得按儲存。";
+  if(status === 402) return "多半是 Fish 帳戶餘額不足：免費請把 ⚙️ 設定 → 進階設定 → Fish 模型改成 s3-pro-free，或到 Fish 儲值。";
+  if(status === 404) return "多半是 Fish 聲音 ID 找不到（或這個聲音不公開）：請檢查 ✏️ 自訂角色的聲音 ID，沒填才用 ⚙️ 設定的預設聲音 ID。";
+  if(status === 400 || status === 422) return "Fish 拒絕這次請求：請檢查聲音 ID 格式與 Fish 模型選擇是否正確。";
+  if(status === 429) return "Fish 額度或速率限制到了（免費模型有 fair-use 上限）：等一下再試，或換付費模型。";
+  if(status >= 500) return "Fish 服務端忙碌或故障：等一下再試。";
+  return "請檢查 ⚙️ 設定裡的 Fish key、聲音 ID 與模型，改好後記得按儲存。";
+}
+/* 語音失敗一律跳提示：只寫狀態列很容易被忽略，看起來就像沒聲音 */
+function reportVoiceError(err, context){
+  const message = (context ? context + "：" : "") + err.message;
+  alert("🔇 語音沒有播出來\n\n" + message);
+  setStatus(message);
+}
+async function speakFish(taggedText, roleId, override){
+  const fishKey = (override && "fishKey" in override ? override.fishKey : settings.fishKey || "").trim(); // 測試時表單清空 key 就真的測空 key，不偷用已儲存的
+  if(!fishKey) throw new Error("尚未填 Fish Audio API key，請到 ⚙️ 設定填入並按儲存");
+  let voiceId = ((override && override.fishVoiceId) || roleOf(roleId || currentRoleId).fishVoiceId || settings.fishVoiceId || "").trim();
   const urlMatch = voiceId.match(/\/m\/([A-Za-z0-9_-]+)/);
   if(urlMatch) voiceId = urlMatch[1];
-  if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請在 ✏️ 自訂角色或 ⚙️ 設定填入");
+  if(!voiceId) throw new Error("尚未設定 Fish 聲音 ID，請在 ✏️ 自訂角色或 ⚙️ 設定填入並按儲存");
+  const fishModel = (override && override.fishModel) || settings.fishModel || "s3-pro-free";
   setStatus("🐟 Fish 合成中…");
-  const res = await fetch("https://api.fish.audio/v1/tts", {
-    method:"POST",
-    signal: AbortSignal.timeout(60000),
-    headers:{
-      "Authorization":"Bearer " + settings.fishKey,
-      "Content-Type":"application/json",
-      "model": settings.fishModel || "s3-pro-free"
-    },
-    body: JSON.stringify({ text: taggedText, reference_id: voiceId, format:"mp3" })
-  });
+  let res;
+  try{
+    res = await fetch("https://api.fish.audio/v1/tts", {
+      method:"POST",
+      signal: AbortSignal.timeout(60000),
+      headers:{
+        "Authorization":"Bearer " + fishKey,
+        "Content-Type":"application/json",
+        "model": fishModel
+      },
+      body: JSON.stringify({ text: taggedText, reference_id: voiceId, format:"mp3" })
+    });
+  }catch(e){
+    if(e.name === "TimeoutError" || e.name === "AbortError")
+      throw new Error("Fish 合成逾時（60 秒沒回應）：免費模型不保證速度，等一下再試。");
+    throw new Error("連不上 Fish Audio（" + e.message + "）：請檢查網路，或瀏覽器是否擋了跨站請求。");
+  }
   if(!res.ok){
     const detail = await res.text().catch(() => "");
     let message = "HTTP " + res.status;
     try{ const parsed = JSON.parse(detail); message = (parsed.message || parsed.error || message) + "（HTTP " + res.status + "）"; }catch(e){ if(detail) message += " " + detail.slice(0,120); }
-    throw new Error("Fish 合成失敗：" + message);
+    throw new Error("Fish 合成失敗：" + message + "\n" + fishHttpGuidance(res.status));
   }
   const bytes = await res.arrayBuffer();
+  if(!bytes || bytes.byteLength === 0) throw new Error("Fish 回傳了空的音訊，沒有聲音可播。等一下再試，或換一個聲音 ID。");
   if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
   await ttsCtx.resume();
-  const buf = await ttsCtx.decodeAudioData(bytes.slice(0));
+  let buf;
+  try{
+    buf = await ttsCtx.decodeAudioData(bytes.slice(0));
+  }catch(e){
+    throw new Error("Fish 回傳的內容不是可播放的音訊（" + bytes.byteLength + " bytes）：可能是聲音 ID 或模型不對，請檢查 ⚙️ 設定。");
+  }
+  const blob = new Blob([bytes], { type:"audio/mpeg" });
   if(ttsCtx.state === "suspended") await ttsCtx.resume();
-  if(ttsCtx.state !== "running") throw new Error("Fish 音訊已合成，但瀏覽器擋住播放，請再按一次重聽");
+  if(ttsCtx.state !== "running") return { buf, blob, playbackBlocked:true }; // 已合成先存檔，按重聽就能播
   const src = ttsCtx.createBufferSource();
   src.buffer = buf; src.connect(ttsCtx.destination); registerPlaybackSource(src); src.start();
   setStatus("🐟 Fish 播放中");
-  return { buf, blob: new Blob([bytes], { type:"audio/mpeg" }) };
+  return { buf, blob };
 }
 async function speakText(cleanText){
   const model = (settings.ttsModel || "gemini-3.8-flash-tts").replace(/^models\//, "");
@@ -1428,7 +1463,8 @@ async function replayBubble(bubble, btn){
     let result = null;
     if(settings.voiceProvider === "fish"){
       const tagged = convertStageDirections(raw);
-      if(tagged) result = await speakFish(tagged);
+      if(!tagged) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
+      result = await speakFish(tagged);
     }else{
       const clean = stripStageDirections(raw);
       if(clean) result = await speakText(clean);
@@ -1440,7 +1476,7 @@ async function replayBubble(bubble, btn){
       await waitPlayback(result.buf);
     }
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "重聽失敗");
   }finally{
     replayBusy = false;
     unlockReplayButtons(btn);
@@ -1633,7 +1669,8 @@ async function exportBubble(bubble, btn){
       let result = null;
       if(settings.voiceProvider === "fish"){
         const tagged = convertStageDirections(raw);
-        if(tagged) result = await speakFish(tagged);
+        if(!tagged) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
+      result = await speakFish(tagged);
       }else{
         const clean = stripStageDirections(raw);
         if(clean) result = await speakText(clean);
@@ -1652,7 +1689,7 @@ async function exportBubble(bubble, btn){
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "匯出語音失敗");
   }finally{
     btn.disabled = false; btn.textContent = "⬇️ 匯出";
   }
@@ -1687,21 +1724,26 @@ async function sendVoiceReply(text){
     let audioResult = null;
     if(settings.voiceProvider === "fish"){
       const tagged = convertStageDirections(reply);
-      if(tagged) audioResult = await speakFish(tagged);
+      if(!tagged) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
+      audioResult = await speakFish(tagged);
     }else{
       const clean = stripStageDirections(reply);
-      if(clean) audioResult = await speakText(clean);
+      if(!clean) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
+      audioResult = await speakText(clean);
     }
     if(audioResult){
       audioCache.set(replyBubble, audioResult.buf);
       idbPutAudio(replyId, audioResult.blob, { role: roleOf(currentRoleId).name, text: reply, provider: settings.voiceProvider });
-      if(lockReplyBtn){
+      if(audioResult.playbackBlocked){
+        alert("🔇 語音已合成並存檔，但瀏覽器擋住自動播放。\n\n請按這則回覆的「▶️ 重聽」播放。");
+        setStatus("語音已合成，瀏覽器擋住自動播放，請按重聽。");
+      }else if(lockReplyBtn){
         lockReplayButtons(replyReplayBtn, "🔊 播放中…");
         await waitPlayback(audioResult.buf);
       }
     }
   }catch(e){
-    setStatus(e.message + "（文字回覆如上）");
+    reportVoiceError(e, "語音回覆失敗（文字回覆如上）");
   }finally{
     if(lockReplyBtn){ replayBusy = false; unlockReplayButtons(replyReplayBtn); }
   }
@@ -1714,6 +1756,10 @@ $("voiceReplyBtn").addEventListener("click", () => {
   updateVoiceReplyBtn();
   if(!settings.voiceReply) closeLiveText();
   setStatus(settings.voiceReply ? "🔊 語音回覆開：你打字，她用聲音回。" : "🔇 語音回覆關：打字回文字。");
+  if(settings.voiceReply){
+    const warning = fishConfigWarning();
+    if(warning) alert("🔇 語音回覆已打開，但 Fish 設定還沒完整\n\n" + warning);
+  }
 });
 
 /* ---------- 彈窗與事件 ---------- */
@@ -1893,7 +1939,7 @@ async function playStoredAudio(item, btn){
     lockReplayButtons(btn, "🔊 播放中…");
     await playAudioBuffer(buf);
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "重聽失敗");
   }finally{
     replayBusy = false;
     unlockReplayButtons(btn);
@@ -1913,7 +1959,7 @@ async function exportStoredAudio(item, roleName, text, btn){
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
   }catch(e){
-    setStatus(e.message);
+    reportVoiceError(e, "匯出語音失敗");
   }finally{
     btn.disabled = false; btn.textContent = "⬇️ 匯出";
   }
@@ -2036,9 +2082,40 @@ $("settingsBtn").addEventListener("click", () => {
   $("fishModelSelect").value = settings.fishModel || "s3-pro-free";
   $("fishVoiceIdInput").value = settings.fishVoiceId || "";
   $("voiceSelect").value = settings.voice;
+  $("fishTestHint").textContent = "用上面填的 key 與聲音 ID（還沒儲存也可以測）合成一句話，確認 key 與聲音 ID 是否正確。";
   refreshAudioStorageInfo();
   openOverlay("settingsOverlay");
 });
+$("fishTestBtn").addEventListener("click", async () => {
+  const btn = $("fishTestBtn");
+  const hint = $("fishTestHint");
+  unlockAudio();
+  btn.disabled = true; btn.textContent = "⏳ 測試中…";
+  hint.textContent = "正在用表單裡的 Fish key、聲音 ID 與模型合成測試句…";
+  try{
+    const result = await speakFish("你好，這是 Fish 語音測試，聽得到我的聲音嗎？", currentRoleId, {
+      fishKey: $("fishKeyInput").value.trim(),
+      fishVoiceId: $("fishVoiceIdInput").value.trim(),
+      fishModel: $("fishModelSelect").value
+    });
+    hint.textContent = result.playbackBlocked
+      ? "✅ Fish 合成成功（key 與聲音 ID 正確），但瀏覽器擋住自動播放；聊天時按重聽可播。記得按儲存，聊天才會用這組設定。"
+      : "✅ Fish 測試成功，key 與聲音 ID 正確。記得按儲存，聊天才會用這組設定；語音回覆供應商也要選 Fish Audio，並打開 🔊。";
+    setStatus("🐟 Fish 測試成功");
+  }catch(err){
+    hint.textContent = "❌ Fish 測試失敗：" + err.message;
+    alert("🔇 Fish 測試失敗\n\n" + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = "🔊 測試 Fish 語音";
+  }
+});
+function fishConfigWarning(){
+  if(settings.voiceProvider !== "fish") return "";
+  const missing = [];
+  if(!settings.fishKey) missing.push("Fish API key");
+  if(!(roleOf(currentRoleId).fishVoiceId || settings.fishVoiceId)) missing.push("Fish 聲音 ID（✏️ 自訂角色或 ⚙️ 設定預設）");
+  return missing.length ? "目前語音回覆供應商是 Fish，但還沒填：" + missing.join("、") + "。填好後按儲存，可先按「🔊 測試 Fish 語音」確認。" : "";
+}
 /* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉）。
    expected 是目前入口的種類（settings／backup／archive）；種類相符但檔案損壞時回 null，沿用原錯誤訊息。 */
 async function wrongImportGuidance(buffer, expected){
@@ -2312,6 +2389,8 @@ $("settingsSave").addEventListener("click", () => {
   updateVoiceReplyBtn();
   closeOverlay("settingsOverlay");
   setStatus("設定已儲存");
+  const warning = fishConfigWarning();
+  if(warning) alert("⚠️ 設定已儲存，但 Fish 設定還沒完整\n\n" + warning);
 });
 
 function renderRoleVersions(){
