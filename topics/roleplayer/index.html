@@ -268,9 +268,9 @@
       <button class="btn" id="exportAudioBtn">匯出全部已存語音（ZIP）</button>
       <button class="btn danger" id="clearAudioBtn">清除全部已存語音</button>
     </div>
-    <label>完整備份（設定＋全部語音，一個 ZIP 匯出／匯入）</label>
+    <label>完整備份（設定＋全部角色聊天記錄＋全部語音，一個 ZIP 匯出／匯入）</label>
     <div class="btns" style="margin-top:8px">
-      <button class="btn" id="exportBackupBtn">完整備份匯出（設定＋語音）</button>
+      <button class="btn" id="exportBackupBtn">完整備份匯出（設定＋聊天＋語音）</button>
       <button class="btn" id="importBackupBtn">完整備份匯入</button>
       <input type="file" id="importBackupFile" accept="application/zip,.zip" style="display:none">
     </div>
@@ -311,8 +311,9 @@
   <div class="card">
     <h2>📦 完整備份匯入</h2>
     <p id="backupImportInfo">讀取中…</p>
-    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="both" checked style="width:auto">參數＋語音一起匯</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="both" checked style="width:auto">全部匯入（參數＋聊天記錄＋語音）</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="settings" style="width:auto">只匯參數（設定、自訂角色與版本紀錄）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="histories" style="width:auto">只匯聊天記錄（覆蓋目前全部角色的對話）</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="audio" style="width:auto">只匯語音</label>
     <div class="btns">
       <button class="btn" id="backupImportCancel">取消</button>
@@ -367,7 +368,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.15.0"; // 2026-12-29：與語音產生器全部獨立（各自設定與語音池，備份互不相容）
+const APP_VERSION = "v1.16.0"; // 2026-12-30：完整備份納入全部角色聊天記錄（histories.json）；舊備份不含聊天記錄仍可匯入，不動現有對話
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -527,7 +528,23 @@ async function makeZipBlob(entries){ // entries: [{name, blob}]
   return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type:"application/zip" });
 }
 /* BACKUP-PURE-START：完整備份 ZIP 產生／解析（無 DOM 依賴，可獨立測試） */
-async function buildBackupZipBlob(settingsPayload, audioItems){
+function sanitizeHistories(histories){
+  if(!histories || typeof histories !== "object" || Array.isArray(histories))
+    throw new Error("備份包內的聊天記錄格式不對，無法匯入");
+  const out = {};
+  for(const [roleId, list] of Object.entries(histories)){
+    if(!Array.isArray(list)) throw new Error("備份包內的聊天記錄格式不對，無法匯入");
+    out[roleId] = list.map(m => {
+      if(!m || (m.role !== "user" && m.role !== "model") || typeof m.text !== "string")
+        throw new Error("備份包內的聊天記錄格式不對，無法匯入");
+      const msg = { role: m.role, text: m.text };
+      if(m.id) msg.id = String(m.id);
+      return msg;
+    });
+  }
+  return out;
+}
+async function buildBackupZipBlob(settingsPayload, audioItems, historiesPayload){
   const audioMeta = [];
   const entries = [];
   const sorted = (audioItems || []).filter(item => item && item.blob)
@@ -546,18 +563,34 @@ async function buildBackupZipBlob(settingsPayload, audioItems){
       blob: new Blob([messageTextFile(item.role || "", item.provider || "", item.text || "")], { type:"text/plain;charset=utf-8" })
     });
   });
+  const cleanHistories = historiesPayload ? sanitizeHistories(historiesPayload) : null;
+  const historyCounts = {};
+  let historyCount = 0;
+  if(cleanHistories){
+    for(const [roleId, list] of Object.entries(cleanHistories)){
+      historyCounts[roleId] = list.length;
+      historyCount += list.length;
+    }
+  }
   const manifest = {
     app: "roleplayer-full-backup",
     source: "roleplayer",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     includesKeys: !!(settingsPayload && settingsPayload.includesKeys),
+    includesHistories: !!cleanHistories,
+    historyCount,
+    historyCounts,
     audioCount: audioMeta.length,
     audio: audioMeta
   };
   const allEntries = [
     { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
     { name: "settings.json", blob: new Blob([JSON.stringify(settingsPayload, null, 2)], { type:"application/json" }) },
+    ...(cleanHistories ? [{
+      name: "histories.json",
+      blob: new Blob([JSON.stringify({ app: "roleplayer-histories", version: 1, histories: cleanHistories }, null, 2)], { type:"application/json" })
+    }] : []),
     ...entries
   ];
   return { zip: await makeZipBlob(allEntries), manifest };
@@ -629,12 +662,23 @@ async function parseBackupZip(buffer){
   if(!settingsPayload || settingsPayload.app !== "roleplayer-settings" || !settingsPayload.settings)
     throw new Error("備份包內的設定格式不對，無法匯入");
   manifest.legacy = !!isLegacyBackup;
+  let histories = null; // 舊備份沒有 histories.json：匯入時不動現有對話
+  const historiesBytes = files.get("histories.json");
+  if(historiesBytes){
+    let historiesPayload;
+    try{
+      historiesPayload = JSON.parse(new TextDecoder("utf-8").decode(historiesBytes));
+    }catch(e){ throw new Error("備份包內的聊天記錄損壞，無法匯入"); }
+    if(!historiesPayload || historiesPayload.app !== "roleplayer-histories")
+      throw new Error("備份包內的聊天記錄格式不對，無法匯入");
+    histories = sanitizeHistories(historiesPayload.histories);
+  }
   const audio = manifest.audio.map(meta => {
     const data = files.get(meta.file);
     if(!meta.id || !data) throw new Error("備份包缺音訊檔（" + (meta.file || "?") + "），無法匯入");
     return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
   });
-  return { manifest, settingsPayload, audio };
+  return { manifest, settingsPayload, histories, audio };
 }
 /* BACKUP-PURE-END */
 /* ARCHIVE-PURE-START：對話存檔包產生／解析／套用（無 DOM 依賴，可獨立測試） */
@@ -2003,7 +2047,7 @@ function applySettingsPayload(payload){
   renderChat();
   updateVoiceReplyBtn();
 }
-/* ---------- 完整備份匯出／匯入（設定＋全部語音） ---------- */
+/* ---------- 完整備份匯出／匯入（設定＋全部角色聊天記錄＋全部語音） ---------- */
 let pendingBackup = null;
 function collectBackupAudio(all){
   const known = {};
@@ -2022,9 +2066,9 @@ $("exportBackupBtn").addEventListener("click", async () => {
   const includeKeys = confirm("完整備份要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
   try{
     const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
-    const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), collectBackupAudio(all));
+    const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), collectBackupAudio(all), histories);
     downloadBlob(zip, "roleplayer-full-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
-    setStatus("已匯出完整備份（設定＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
+    setStatus("已匯出完整備份（設定＋" + manifest.historyCount + " 則聊天記錄＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
   }catch(err){
     setStatus("完整備份匯出失敗：" + err.message);
   }
@@ -2036,12 +2080,19 @@ $("importBackupFile").addEventListener("change", async e => {
   if(!file) return;
   try{
     pendingBackup = await parseBackupZip(await file.arrayBuffer());
+    const backupHistoryCount = pendingBackup.histories
+      ? Object.values(pendingBackup.histories).reduce((sum, list) => sum + list.length, 0) : null;
+    const currentHistoryCount = Object.values(histories).reduce((sum, list) => sum + (list || []).length, 0);
     $("backupImportInfo").textContent =
-      "這個備份包有 " + pendingBackup.audio.length + " 段語音，設定" +
-      (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
-      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄；匯語音會新增到已存語音（同 id 已存在的跳過）。" +
+      "這個備份包有 " + pendingBackup.audio.length + " 段語音、" +
+      (backupHistoryCount === null ? "不含聊天記錄（舊版備份，匯入不會動目前的對話）" : backupHistoryCount + " 則聊天記錄") +
+      "，設定" + (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
+      "。匯參數會覆蓋目前的設定、自訂角色與版本紀錄" +
+      (backupHistoryCount === null ? "" : "；匯聊天記錄會覆蓋目前全部角色的對話（現有 " + currentHistoryCount + " 則）") +
+      "；匯語音會新增到已存語音（同 id 已存在的跳過）。" +
       (pendingBackup.manifest.legacy ? "注意：這是拆分前的舊備份包，裡面可能混有語音產生器的語音，匯入後會全部進到 roleplayer。" : "") +
       "請選匯入方式：";
+    document.querySelector('input[name="backupImportMode"][value="histories"]').disabled = backupHistoryCount === null;
     document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
     openOverlay("backupImportOverlay");
   }catch(err){
@@ -2060,11 +2111,22 @@ $("backupImportConfirm").addEventListener("click", async () => {
   const backup = pendingBackup;
   pendingBackup = null;
   closeOverlay("backupImportOverlay");
+  const parts = [];
   try{
-    const parts = [];
     if(mode === "both" || mode === "settings"){
       applySettingsPayload(backup.settingsPayload);
       parts.push("參數已還原" + (backup.manifest.includesKeys ? "（含 API key）" : "（不含 API key，請到 ⚙️ 設定補填）"));
+    }
+    if((mode === "both" || mode === "histories") && backup.histories){
+      stopPlayAll();
+      if(call) endCall();
+      closeLiveText();
+      histories = backup.histories;
+      saveHistories();
+      audioCache = new WeakMap();
+      renderChat();
+      const restoredCount = Object.values(histories).reduce((sum, list) => sum + list.length, 0);
+      parts.push("聊天記錄已還原（" + restoredCount + " 則，覆蓋原本全部角色的對話）");
     }
     if(mode === "both" || mode === "audio"){
       const existing = await idbTx("readonly", store => store.getAll()).catch(() => []);
@@ -2085,7 +2147,7 @@ $("backupImportConfirm").addEventListener("click", async () => {
     closeOverlay("settingsOverlay");
     setStatus("完整備份匯入完成：" + parts.join("；") + "。");
   }catch(err){
-    setStatus("完整備份匯入失敗：" + err.message);
+    setStatus("完整備份匯入失敗：" + err.message + (parts.length ? "（已完成：" + parts.join("；") + "）" : "（未改動任何資料）"));
   }
 });
 $("settingsSave").addEventListener("click", () => {
