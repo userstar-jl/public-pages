@@ -156,6 +156,7 @@
   .tag{display:inline-block;font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-right:5px;color:var(--muted)}
   .tag.adult{color:#f9a8d4;border-color:var(--accent2)}
   .attrs{font-size:.8rem;color:var(--muted);margin-top:6px;line-height:1.6}
+  .voice-label{font-size:.72rem;color:var(--muted);margin-top:6px}
   .conv-row{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
   .conv-row .grow{flex:1;min-width:0;cursor:pointer}
   .conv-row .title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -573,7 +574,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.10.2"; // 2026-12-30：移除 OpenRouter 預設按鈕
+const APP_VERSION = "v0.10.3"; // 2026-12-30：每則模型訊息標示聲音名稱
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1229,6 +1230,24 @@ function formatBubbleText(text){
 function greetingOf(script, character){
   return (script && script.greeting) || (character && character.greeting) || "你好。";
 }
+function stampVoiceLabel(msg, label){
+  if(!msg || !label) return;
+  msg.voiceLabel = label;
+  saveConversations();
+  const bubble = document.querySelector('#chat .bubble[data-audio-id="' + msg.id + '"]');
+  if(bubble){
+    let vl = bubble.querySelector(".voice-label");
+    if(!vl){
+      vl = document.createElement("div");
+      vl.className = "voice-label";
+      const acts = bubble.querySelector("div:last-child");
+      bubble.insertBefore(vl, bubble.children[0] || null);
+      // move label before action buttons if needed
+      if(acts && acts !== vl) bubble.insertBefore(vl, acts);
+    }
+    vl.textContent = label;
+  }
+}
 function addBubble(msg){
   const row = document.createElement("div");
   row.className = "row " + (msg.role === "user" ? "me" : "ai");
@@ -1244,6 +1263,12 @@ function addBubble(msg){
   div.className = "bubble";
   if(msg.id) div.dataset.audioId = msg.id;
   div.textContent = formatBubbleText(msg.text);
+  if(msg.role === "model" && msg.voiceLabel){
+    const vl = document.createElement("div");
+    vl.className = "voice-label";
+    vl.textContent = msg.voiceLabel;
+    div.appendChild(vl);
+  }
   const acts = document.createElement("div");
   const moreRow = document.createElement("div");
   moreRow.className = "more-acts";
@@ -1316,6 +1341,7 @@ async function exportBubble(msg, btn){
       setStatus("尚未存檔，先合成再匯出（扣一次語音額度）…");
       const result = await synthesize(msg.text, ch);
       blob = result.blob; provider = result.provider;
+      stampVoiceLabel(msg, result.voiceLabel);
       await idbPutAudio(msg.id, blob, { role: roleName, text: msg.text, provider });
     }
     const audioName = audioFilename(roleName, msg.text, blob);
@@ -1810,11 +1836,13 @@ async function synthesize(text, character){
   if(settings.voiceProvider === "fish"){
     const tagged = settings.bracketProcessing ? convertStageDirections(text) : text.trim();
     if(!tagged) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
-    return { blob: await speakFish(tagged, character), provider:"fish" };
+    const fishName = ((character && character.voice && character.voice.fishVoiceId) ? character.voice.fishVoiceName : settings.fishVoiceName) || "預設聲音";
+    return { blob: await speakFish(tagged, character), provider:"fish", voiceLabel:"🐟 Fish · " + fishName };
   }
   const clean = settings.bracketProcessing ? stripStageDirections(text) : text.trim();
   if(!clean) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
-  return { blob: await speakGemini(clean, character), provider:"gemini" };
+  const geminiVoice = (character && character.voice && (character.voice.geminiVoice || character.voice.gemini)) || settings.voice;
+  return { blob: await speakGemini(clean, character), provider:"gemini", voiceLabel:"✨ Gemini · " + geminiVoice };
 }
 function reportVoiceError(err, context){
   const msg = (err && err.message) || String(err);
@@ -1837,7 +1865,8 @@ async function replayMessage(msg, btn){
         buf = await decodeBlob(stored.blob);
       }else{
         lockReplayButtons(btn, "⏳ 合成中…");
-        const { blob, provider } = await synthesize(msg.text, ch);
+        const { blob, provider, voiceLabel } = await synthesize(msg.text, ch);
+        stampVoiceLabel(msg, voiceLabel);
         await idbPutAudio(msg.id, blob, { role: ch ? ch.name : "", text: msg.text, provider });
         buf = await decodeBlob(blob);
       }
@@ -1957,7 +1986,8 @@ async function sendText(){
       if(lockBtn){ replayBusy = true; lockReplayButtons(replayBtn, "⏳ 合成中…"); }
       (async () => {
         try{
-          const { blob, provider } = await synthesize(reply, ch);
+          const { blob, provider, voiceLabel } = await synthesize(reply, ch);
+          stampVoiceLabel(modelMsg, voiceLabel);
           await idbPutAudio(modelMsg.id, blob, { role: ch.name, text:reply, provider });
           const buf = await decodeBlob(blob);
           audioCache.set(bubble, buf);
@@ -3341,6 +3371,7 @@ $("editAudioSave").addEventListener("click", async () => {
       const conv = loc ? loc.conv : currentConv();
       const ch = conv ? characterForConv(conv) : null;
       const result = await synthesize(newText, ch);
+      if(loc) stampVoiceLabel(loc.message, result.voiceLabel);
       await idbTx("readwrite", store => store.put({
         id: item.id, blob: result.blob, ts: Date.now(),
         role: roleName || (ch ? ch.name : ""), text: newText, provider: result.provider
