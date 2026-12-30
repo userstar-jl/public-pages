@@ -583,7 +583,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.10.5"; // 2026-12-30：模型訊息可用 Fish 聲音重新產出語音
+const APP_VERSION = "v0.10.6"; // 2026-12-30：沒語音的模型訊息按鈕顯示「合成」
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1256,6 +1256,9 @@ function stampVoiceLabel(msg, label){
       if(acts && acts !== vl) bubble.insertBefore(vl, acts);
     }
     vl.textContent = label;
+    const rb = bubble.querySelector('[data-kind="replay"]');
+    if(rb && !replayBusy){ rb.textContent = "▶️ 重聽"; }
+    if(rb) rb.dataset.restoreLabel = "▶️ 重聽";
   }
 }
 let revoiceMsg = null;
@@ -1344,7 +1347,16 @@ function addBubble(msg){
     return b;
   };
   if(msg.role === "model"){
-    mkBtn("▶️ 重聽", "重聽這則回覆（有快取直接播，沒有就重新合成）", b => replayMessage(msg, b), "replay", acts);
+    const replayBtn = mkBtn("▶️ 重聽", "重聽這則回覆（有快取直接播，沒有就重新合成）", b => replayMessage(msg, b), "replay", acts);
+    if(msg.id){
+      idbGetAudio(msg.id).then(saved => {
+        if(!saved || !saved.blob){
+          replayBtn.textContent = "🔊 合成";
+          replayBtn.dataset.restoreLabel = "🔊 合成";
+          replayBtn.title = "這則還沒有語音，點了合成並播放（扣一次語音額度）";
+        }
+      }).catch(() => {});
+    }
     mkBtn("⬇️ 匯出", "把這則語音下載成 ZIP（音訊＋同名訊息文字檔）", b => exportBubble(msg, b));
     mkBtn("🎙️ 重新產出語音", "選一個 Fish 聲音重新合成這則訊息", () => openRevoice(msg));
   }
