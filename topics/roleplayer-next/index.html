@@ -126,6 +126,34 @@
     display:none;place-items:center;padding:18px;z-index:20;
   }
   .overlay.open{display:grid}
+  body.page-open > header,body.page-open > #sceneBar,body.page-open > #status,
+  body.page-open > #chat,body.page-open > #providerBadge,body.page-open > footer,
+  body.page-open > .hint{display:none}
+  .page-view{display:none;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .page-view.open{display:block}
+  .page-inner{max-width:1080px;margin:0 auto;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
+  .page-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .page-head h2{margin:0;font-size:1.3rem}
+  .page-back{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);
+    border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}
+  .page-back:hover{background:var(--panel2)}
+  .page-view .card{width:100%;max-width:820px;margin:0 auto;max-height:none;overflow:visible}
+  #settingsOverlay .card-body{overflow:visible}
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}
+  .cat-card{background:rgba(36,23,51,.85);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .cat-card h3{margin:0 0 12px;font-size:1.05rem}
+  .cat-card h3 small{color:var(--muted);font-weight:500;font-size:.8rem;margin-left:6px}
+  .script-pills{display:flex;flex-wrap:wrap;gap:8px}
+  .script-pill{border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:999px;padding:8px 14px;font:inherit;font-size:.92rem;cursor:pointer}
+  .script-pill:hover{border-color:var(--accent2);background:var(--panel)}
+  .script-pill .adult-mark{color:#f9a8d4;font-size:.75rem;margin-left:4px}
+  @media (max-width:560px){
+    .cat-grid{grid-template-columns:1fr}
+    .page-inner{padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
+    .page-view .card{padding:16px}
+    #settingsOverlay .card{padding:0}
+  }
   .card{
     width:min(560px,100%);max-height:88vh;max-height:88dvh;overflow-y:auto;background:var(--panel);
     border:1px solid var(--line);border-radius:20px;padding:22px;
@@ -254,13 +282,13 @@
   <div class="btns"><button class="btn" id="ageLeave">未成年或不同意，離開</button><button class="btn primary" id="ageOk">我已成年，了解並同意</button></div>
 </div></div>
 
-<div class="overlay" id="libraryOverlay"><div class="card">
-  <h2 id="libraryTitle">📚 劇本庫</h2>
+<div class="page-view" id="libraryOverlay"><div class="page-inner">
+  <div class="page-head"><button class="page-back" data-close="libraryOverlay">← 返回</button><h2 id="libraryTitle">🎬 劇本</h2></div>
   <div class="card-body">
     <div id="libraryStep1">
-      <input type="text" id="scriptSearch" placeholder="搜尋劇本…">
-      <div class="cats" id="catBar"></div>
-      <div class="grid" id="scriptGrid"></div>
+      <input type="text" id="scriptSearch" placeholder="搜尋劇本…" style="width:100%">
+      <div class="cats" id="catBar" style="display:none"></div>
+      <div class="cat-grid" id="scriptGrid"></div>
     </div>
     <div id="libraryStep2" style="display:none">
       <p class="hint" id="pickedScriptInfo"></p>
@@ -276,7 +304,7 @@
       </div>
     </div>
   </div>
-  <div class="btns"><button class="btn" id="libraryBack" style="display:none">← 回劇本列表</button><button class="btn" data-close="libraryOverlay">關閉</button></div>
+  <div class="btns"><button class="btn" id="libraryBack" style="display:none">← 回劇本列表</button></div>
 </div></div>
 
 <div class="overlay" id="convOverlay"><div class="card">
@@ -364,8 +392,10 @@
   <div class="btns"><button class="btn" data-close="voiceGenOverlay">關閉</button></div>
 </div></div>
 
-<div class="overlay" id="settingsOverlay"><div class="card settings-card">
-  <div class="card-head"><h2>⚙️ 設定</h2></div>
+<div class="page-view" id="settingsOverlay"><div class="page-inner">
+  <div class="page-head"><button class="page-back" data-close="settingsOverlay">← 返回</button><h2>⚙️ 設定</h2></div>
+  <div class="card settings-card">
+  <div class="card-head" style="display:none"><h2>⚙️ 設定</h2></div>
   <div class="card-body">
     <label for="geminiKey">Gemini API key</label>
     <input type="password" id="geminiKey" autocomplete="off">
@@ -458,8 +488,8 @@
     </div>
     </details>
   </div>
-  <div class="card-foot"><div class="btns"><button class="btn" data-close="settingsOverlay">取消</button><button class="btn primary" id="saveSettingsBtn">儲存</button></div></div>
-</div></div>
+  <div class="card-foot"><div class="btns"><button class="btn" data-close="settingsOverlay">取消（不儲存返回）</button><button class="btn primary" id="saveSettingsBtn">儲存</button></div></div>
+</div></div></div>
 
 <!-- 長期記憶摘要 -->
 <div class="overlay" id="memoryOverlay"><div class="card">
@@ -612,7 +642,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.12.6"; // 2026-12-30：資料備份補對話與 Fish 聲音庫
+const APP_VERSION = "v0.13.0"; // 2026-12-31：劇本庫與設定改全屏頁面
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1300,8 +1330,22 @@ async function wrongImportGuidance(buffer, expected){
 }
 
 /* ===== 畫面 ===== */
-function openOverlay(id){ $(id).classList.add("open"); }
-function closeOverlay(id){ $(id).classList.remove("open"); }
+const PAGE_VIEWS = ["libraryOverlay", "settingsOverlay"];
+function openOverlay(id){
+  if(PAGE_VIEWS.includes(id)){
+    PAGE_VIEWS.forEach(pid => { if(pid !== id) $(pid).classList.remove("open"); });
+    $(id).classList.add("open");
+    document.body.classList.add("page-open");
+    $(id).scrollTop = 0;
+    return;
+  }
+  $(id).classList.add("open");
+}
+function closeOverlay(id){
+  $(id).classList.remove("open");
+  if(PAGE_VIEWS.includes(id) && !PAGE_VIEWS.some(pid => $(pid).classList.contains("open")))
+    document.body.classList.remove("page-open");
+}
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
 
 function renderSceneBar(){
@@ -1557,30 +1601,36 @@ function renderLibrary(){
   $("libraryStep1").style.display = "";
   $("libraryStep2").style.display = "none";
   $("libraryBack").style.display = "none";
-  $("libraryTitle").textContent = "📚 劇本庫";
-  const cats = ["全部", ...CATEGORIES];
-  $("catBar").innerHTML = "";
-  cats.forEach(cat => {
-    const b = document.createElement("button");
-    b.textContent = cat;
-    if(cat === activeCategory) b.className = "active";
-    b.addEventListener("click", () => { activeCategory = cat; renderLibrary(); });
-    $("catBar").appendChild(b);
-  });
+  $("libraryTitle").textContent = "🎬 劇本";
   const q = $("scriptSearch").value.trim();
-  const list = SCRIPTS.filter(s =>
-    (activeCategory === "全部" || s.category === activeCategory) &&
-    (!q || s.title.includes(q) || s.scene.includes(q) || s.category.includes(q)));
-  $("scriptGrid").innerHTML = list.length ? "" : '<p class="hint">沒有符合的劇本。</p>';
-  list.forEach(script => {
+  const grid = $("scriptGrid");
+  grid.innerHTML = "";
+  let any = false;
+  CATEGORIES.forEach(cat => {
+    const list = SCRIPTS.filter(sc => sc.category === cat &&
+      (!q || sc.title.includes(q) || sc.scene.includes(q) || sc.category.includes(q)));
+    if(!list.length) return;
+    any = true;
     const card = document.createElement("div");
-    card.className = "script-card";
-    card.innerHTML = "<h3>" + escapeHtml(script.title) + "</h3><p>" + escapeHtml(script.scene) + "</p>"
-      + '<p style="margin-top:.4rem"><span class="tag">' + escapeHtml(script.category) + '</span><span class="tag">' + escapeHtml(script.tone) + "</span>"
-      + (script.adult ? '<span class="tag adult">成人向</span>' : "") + "</p>";
-    card.addEventListener("click", () => pickScript(script));
-    $("scriptGrid").appendChild(card);
+    card.className = "cat-card";
+    const h = document.createElement("h3");
+    h.innerHTML = escapeHtml(cat) + "<small>" + list.length + " 個劇本</small>";
+    card.appendChild(h);
+    const pills = document.createElement("div");
+    pills.className = "script-pills";
+    list.forEach(script => {
+      const b = document.createElement("button");
+      b.className = "script-pill";
+      b.type = "button";
+      b.title = script.scene;
+      b.innerHTML = escapeHtml(script.title) + (script.adult ? '<span class="adult-mark">成人向</span>' : "");
+      b.addEventListener("click", () => pickScript(script));
+      pills.appendChild(b);
+    });
+    card.appendChild(pills);
+    grid.appendChild(card);
   });
+  if(!any) grid.innerHTML = '<p class="hint">沒有符合的劇本。</p>';
 }
 function pickScript(script){
   pickedScript = script;
@@ -3856,6 +3906,12 @@ window.addEventListener("popstate", () => {
   const openOverlays = [...document.querySelectorAll(".overlay.open")]
     .filter(el => el.id !== "ageOverlay");
   if(ageOpen){
+    try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
+    return;
+  }
+  const openPage = PAGE_VIEWS.find(pid => $(pid).classList.contains("open"));
+  if(openOverlays.length === 0 && openPage){
+    closeOverlay(openPage);
     try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
     return;
   }
