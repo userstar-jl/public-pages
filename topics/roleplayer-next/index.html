@@ -570,7 +570,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.9.0"; // 2026-12-30：多文字模型供應商管理（Gemini 內建＋OpenAI 相容 API，測試成功才能新增）
+const APP_VERSION = "v0.9.1"; // 2026-12-30：NSFW 劇本回覆加長、細節描寫更詳細
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -615,7 +615,9 @@ function compilePrompt(character, script){
     "個性特質：" + ["lively","gentle","humor","proactive"].map(k => attrSentence(k, character.attrs?.[k] ?? 50)).join("；") + "。",
     character.mbti ? "MBTI 是 " + character.mbti + "（" + (MBTI_DESC[character.mbti] || "") + "），言行符合這個類型。" : "",
     script ? script.opening : "",
-    "用繁體中文自然對話，像真人聊天，不要提自己是 AI，不要用條列式回答。回覆長度適中，一到四句為主。"
+    (script && script.category === "NSFW")
+      ? "用繁體中文自然對話，不要提自己是 AI，不要用條列式回答。本劇本回覆請寫長一點、細節詳細，不要只回一兩句。"
+      : "用繁體中文自然對話，像真人聊天，不要提自己是 AI，不要用條列式回答。回覆長度適中，一到四句為主。"
   ].filter(Boolean);
   return lines.join("\n");
 }
