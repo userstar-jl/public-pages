@@ -157,6 +157,8 @@
   .tag.adult{color:#f9a8d4;border-color:var(--accent2)}
   .attrs{font-size:.8rem;color:var(--muted);margin-top:6px;line-height:1.6}
   .voice-label{font-size:.72rem;color:var(--muted);margin-top:6px}
+  .speaker-name{font-size:.72rem;color:var(--muted);margin-bottom:2px;font-weight:600}
+  .char-card.selected{outline:2px solid var(--accent,#c084fc);outline-offset:-2px}
   .conv-row{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
   .conv-row .grow{flex:1;min-width:0;cursor:pointer}
   .conv-row .title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -255,6 +257,8 @@
     <div id="libraryStep2" style="display:none">
       <p class="hint" id="pickedScriptInfo"></p>
       <div class="grid" id="charGrid"></div>
+      <div class="btns" style="margin-top:10px"><button class="btn primary" id="startConvBtn" disabled>開始對話（已選 0 位）</button></div>
+      <p class="hint">點角色卡勾選 1–3 位，可以多人同場對話。</p>
     </div>
   </div>
   <div class="btns"><button class="btn" id="libraryBack" style="display:none">← 回劇本列表</button><button class="btn" data-close="libraryOverlay">關閉</button></div>
@@ -396,6 +400,8 @@
     <label for="actionRatio">對話／動作比例：<span id="actionRatioLabel"></span></label>
     <input type="range" id="actionRatio" min="0" max="100" step="5" style="width:100%">
     <p class="hint" style="margin:2px 0 0">左邊對話多、動作少；右邊動作描寫多。所有劇本立即生效（進階 prompt 角色除外）。</p>
+    <label for="multiReplyMode">多人回覆模式</label>
+    <select id="multiReplyMode"><option value="one">一輪一位（輪流回覆）</option><option value="all">一輪全部（每位各回一則）</option></select>
     <details class="advanced"><summary>進階設定（模型名稱、備份與已存語音）</summary>
     <label for="textModel">文字模型（忙碌時會自動切換備援模型）</label>
     <input type="text" id="textModel" autocomplete="off">
@@ -500,6 +506,12 @@
         <li><b>用量統計</b>（⚙️ 設定 → 進階設定）：文字模型呼叫（含招呼語／摘要產出）、Gemini TTS、Fish 合成（成功才計，含測試合成）、即時通話連線次數，分今日與累計。字數是<b>估算</b>：以實際送出與回覆的字元數計，不是 Google／Fish 的官方計費單位。統計只存在這台瀏覽器，跟著設定備份／完整備份一起匯出。</li>
         <li><b>長期記憶摘要</b>：每串對話超過 40 則、且距上次摘要又新增 20 則時，會在背景用文字模型把舊摘要＋最近 40 則濃縮成 200 字內的重點（關係、喜好、重要事件、約定），扣一次文字額度；失敗不會擋聊天。摘要存在該串對話裡，之後每一則訊息與通話都會附在角色設定後面一起送。頂欄 🧠 可查看、手寫修改、清除或立即重新摘要。</li>
       </ul>
+      <h3>👥 多角色對話</h3>
+      <ul>
+        <li>選劇本後可勾選 <b>1–3 位角色</b>同場。預設一輪一位輪流回覆，你在訊息裡<b>點名</b>誰就誰回；⚙️ 設定「多人回覆模式」可改一輪全部（每位各回一則，額度依則數計）。</li>
+        <li>每位角色用自己綁定的 Fish 聲音合成（👥 角色庫編輯時選），沒綁就用預設聲音。泡泡上方會標說話者名字。</li>
+        <li>📞 即時通話維持單角色，由第一位角色主講。</li>
+      </ul>
       <h3>🤖 文字模型供應商</h3>
       <ul>
         <li>⚙️ 設定可新增多個 <b>OpenAI 相容 API</b> 供應商（例如 Grok、OpenRouter 或自架轉接），填 Base URL、key、模型名稱，<b>測試成功才能新增</b>；選用後聊天、招呼語產出、記憶摘要都改走該供應商，即時通話與語音合成仍是 Gemini／Fish。</li>
@@ -583,7 +595,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.11.0"; // 2026-12-30：NSFW 新增 20 劇本（共 132 劇本/75 角色）
+const APP_VERSION = "v0.12.0"; // 2026-12-30：多角色系統（多選角/輪流回覆/各自聲音/一輪全部）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -646,7 +658,7 @@ function compilePrompt(character, script){
 
 /* ===== 狀態 ===== */
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true, actionRatio:30, activeTextProviderId:"gemini" },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true, actionRatio:30, multiReplyMode:"one", activeTextProviderId:"gemini" },
   store.get("settings", {})
 );
 /* 括號動作處理預設打開：既有設定一次性切成打開，之後自行關閉不再強制 */
@@ -778,6 +790,53 @@ const scriptOf = id => SCRIPTS.find(s => s.id === id) || null;
 const currentConv = () => conversations.find(c => c.id === currentConvId) || null;
 const characterForConv = conv => (conv && (allCharacters().find(c => c.id === conv.characterId) || conv.characterSnapshot)) || CHARACTERS[0] || { name:"角色", attrs:{}, voice:{} };
 const scriptForConv = conv => (conv && (scriptOf(conv.scriptId) || conv.scriptSnapshot)) || null;
+/* ===== 多角色 ===== */
+function convCharacterIds(conv){
+  if(!conv) return [];
+  if(Array.isArray(conv.characterIds) && conv.characterIds.length) return conv.characterIds.slice(0,3);
+  return conv.characterId ? [conv.characterId] : [];
+}
+function charactersForConv(conv){
+  const snaps = (conv && (conv.characterSnapshots || (conv.characterSnapshot ? [conv.characterSnapshot] : []))) || [];
+  const chars = convCharacterIds(conv).map((id,i) =>
+    allCharacters().find(c => c.id === id) || snaps.find(c => c && c.id === id) || snaps[i] || null
+  ).filter(Boolean);
+  return chars.length ? chars : [characterForConv(conv)];
+}
+function speakerForMsg(conv, msg){
+  const chars = charactersForConv(conv);
+  return chars.find(c => msg && c.id === msg.speakerId) || chars[0];
+}
+function nextSpeaker(chars, messages, userText){
+  if(!chars.length) return null;
+  if(chars.length === 1) return chars[0];
+  // 點名優先：使用者訊息提到誰的名字就誰回（取最長名字避免子字串誤判）
+  const named = chars.filter(c => c.name && userText && userText.includes(c.name))
+    .sort((a,b) => b.name.length - a.name.length)[0];
+  if(named) return named;
+  const lastModel = [...(messages || [])].reverse().find(m => m.role === "model");
+  const idx = lastModel ? chars.findIndex(c => c.id === lastModel.speakerId) : -1;
+  return chars[(idx + 1) % chars.length];
+}
+function multiPrompt(speaker, chars, script){
+  const base = compilePrompt(speaker, script);
+  if(chars.length < 2) return base;
+  const others = chars.filter(c => c.id !== speaker.id)
+    .map(c => c.name + "（" + String(c.personality || "").slice(0, 40) + "）").join("、");
+  return base + "\n【多人同場】同場還有：" + others + "。你只扮演「" + speaker.name +
+    "」，只說你自己的話、做你自己的動作，不要替別人說話或描寫別人的內心；可以用名字稱呼對方，自然地跟她們和使用者互動。回覆不要加名字前綴。";
+}
+function contentsForSpeaker(conv, speaker){
+  const chars = charactersForConv(conv);
+  // 其他角色的訊息加「名字：」前綴（role 維持 model），讓模型分辨誰說的；自己說的不加
+  return conv.messages.slice(-30).map(m => {
+    if(m.role === "model" && chars.length > 1 && m.speakerId && m.speakerId !== speaker.id){
+      const sp = chars.find(c => c.id === m.speakerId);
+      if(sp) return { role:"model", parts:[{ text: sp.name + "：" + m.text }] };
+    }
+    return { role:m.role, parts:[{ text:m.text }] };
+  });
+}
 function saveConversations(){ store.set("conversations", conversations); store.set("currentConv", currentConvId); }
 function saveSettings(){ store.set("settings", settings); }
 
@@ -833,7 +892,7 @@ const summarizingConvs = new Set();
 async function summarizeConversation(conv){
   const recent = (conv.messages || []).slice(-40);
   const ch = characterForConv(conv);
-  const transcript = recent.map(m => (m.role === "user" ? "使用者" : ch.name) + "：" + m.text).join("\n");
+  const transcript = recent.map(m => (m.role === "user" ? "使用者" : speakerForMsg(conv, m).name) + "：" + m.text).join("\n");
   const system = "你是對話記憶整理員。把舊摘要與新對話濃縮成一份長期記憶摘要，繁體中文條列重點：兩人關係、使用者喜好與習慣、重要事件、約定與待辦。只寫對話中真的出現的事，不要編造；200 字以內，只輸出摘要本身。";
   const contents = [{ role:"user", parts:[{ text:
     "舊摘要：\n" + ((conv.memory || "").trim() || "（無）") + "\n\n最近對話：\n" + transcript }] }];
@@ -1023,6 +1082,7 @@ function sanitizeMessages(messages){
       throw new Error("對話格式不對，無法匯入");
     const out = { id: m.id ? String(m.id) : newId(), role: m.role, text: m.text };
     if(typeof m.voiceLabel === "string" && m.voiceLabel) out.voiceLabel = m.voiceLabel;
+    if(typeof m.speakerId === "string" && m.speakerId) out.speakerId = m.speakerId;
     return out;
   });
 }
@@ -1033,13 +1093,15 @@ function sanitizeConversations(list){
     return {
       id: c.id ? String(c.id) : newId(),
       scriptId: c.scriptId || "", characterId: c.characterId || "",
+      ...(Array.isArray(c.characterIds) && c.characterIds.length ? { characterIds: c.characterIds.slice(0,3).map(String) } : {}),
       title: typeof c.title === "string" ? c.title : "未命名對話",
       createdAt: c.createdAt || Date.now(), updatedAt: c.updatedAt || Date.now(),
       messages: sanitizeMessages(c.messages || []),
       ...(typeof c.memory === "string" && c.memory ? { memory: c.memory } : {}),
       ...(typeof c.memoryAtCount === "number" ? { memoryAtCount: c.memoryAtCount } : {}),
       ...(c.scriptSnapshot ? { scriptSnapshot: c.scriptSnapshot } : {}),
-      ...(c.characterSnapshot ? { characterSnapshot: c.characterSnapshot } : {})
+      ...(c.characterSnapshot ? { characterSnapshot: c.characterSnapshot } : {}),
+      ...(Array.isArray(c.characterSnapshots) && c.characterSnapshots.length ? { characterSnapshots: c.characterSnapshots } : {})
     };
   });
 }
@@ -1067,8 +1129,7 @@ function audioEntriesForZip(audioItems, messagesById){
 function knownMessagesById(){
   const known = {};
   conversations.forEach(conv => {
-    const ch = characterForConv(conv);
-    (conv.messages || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: ch.name || "", convId: conv.id, msgRole: m.role }; });
+    (conv.messages || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: (m.role === "model" ? speakerForMsg(conv, m).name : "") || "", convId: conv.id, msgRole: m.role }; });
   });
   return known;
 }
@@ -1138,8 +1199,10 @@ async function buildChatArchiveZipBlob(conv, character, script, audioItems){
     exportedAt: new Date().toISOString(),
     conversation: {
       title: conv.title || "", scriptId: conv.scriptId || "", characterId: conv.characterId || "",
+      characterIds: convCharacterIds(conv),
       script: script || conv.scriptSnapshot || null,
       character: character || conv.characterSnapshot || null,
+      characters: charactersForConv(conv),
       memory: typeof conv.memory === "string" ? conv.memory : "",
       memoryAtCount: typeof conv.memoryAtCount === "number" ? conv.memoryAtCount : 0
     },
@@ -1227,8 +1290,9 @@ document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click
 function renderSceneBar(){
   const conv = currentConv();
   if(!conv){ $("sceneBar").textContent = "尚未選擇劇本，點「📚 劇本庫」開始。"; return; }
-  const script = scriptForConv(conv), ch = characterForConv(conv);
-  $("sceneBar").innerHTML = "🎬 <b>" + escapeHtml(script ? script.title : "自由對話") + "</b> · 與 <b>" + escapeHtml(ch.name) + "</b> 對話中";
+  const script = scriptForConv(conv);
+  const names = charactersForConv(conv).map(c => c.name).join("、");
+  $("sceneBar").innerHTML = "🎬 <b>" + escapeHtml(script ? script.title : "自由對話") + "</b> · 與 <b>" + escapeHtml(names) + "</b> 對話中";
 }
 function formatBubbleText(text){
   /* 括號動作與文字分行顯示（只改顯示，不動儲存原文） */
@@ -1317,7 +1381,7 @@ function addBubble(msg){
   const row = document.createElement("div");
   row.className = "row " + (msg.role === "user" ? "me" : "ai");
   const conv = currentConv();
-  const ch = conv ? characterForConv(conv) : null;
+  const ch = conv ? speakerForMsg(conv, msg) : null;
   if(msg.role !== "user"){
     const avatar = document.createElement("div");
     avatar.className = "avatar";
@@ -1328,6 +1392,12 @@ function addBubble(msg){
   div.className = "bubble";
   if(msg.id) div.dataset.audioId = msg.id;
   div.textContent = formatBubbleText(msg.text);
+  if(msg.role === "model" && conv && charactersForConv(conv).length > 1 && ch){
+    const sn = document.createElement("div");
+    sn.className = "speaker-name";
+    sn.textContent = ch.name;
+    div.insertBefore(sn, div.firstChild);
+  }
   if(msg.role === "model" && msg.voiceLabel){
     const vl = document.createElement("div");
     vl.className = "voice-label";
@@ -1401,7 +1471,7 @@ async function deleteBubbleMessage(msg){
 }
 async function exportBubble(msg, btn){
   const conv = currentConv();
-  const ch = conv ? characterForConv(conv) : null;
+  const ch = conv ? speakerForMsg(conv, msg) : null;
   const roleName = ch ? ch.name : "";
   btn.disabled = true; btn.textContent = "⏳ 準備中…";
   try{
@@ -1443,7 +1513,7 @@ function renderChat(){
   }
   if(!conv.messages.length){
     const ch = characterForConv(conv);
-    addBubble({ role:"model", text: greetingOf(scriptForConv(conv), ch) });
+    addBubble({ role:"model", text: greetingOf(scriptForConv(conv), ch), speakerId: ch.id });
   }else{
     conv.messages.forEach(addBubble);
   }
@@ -1487,27 +1557,48 @@ function pickScript(script){
   $("libraryStep2").style.display = "";
   $("libraryBack").style.display = "";
   $("libraryTitle").textContent = "🎬 " + script.title;
-  $("pickedScriptInfo").textContent = script.scene + "（" + script.category + " · " + script.tone + "）選一位角色開始新對話：";
+  $("pickedScriptInfo").textContent = script.scene + "（" + script.category + " · " + script.tone + "）勾選 1–3 位角色開始新對話：";
   const chars = script.characterIds.map(characterOf);
   $("charGrid").innerHTML = "";
+  pickedCharIds = new Set();
+  updateStartConvBtn();
   const renderCharCard = (ch, custom) => {
     const card = document.createElement("div");
     card.className = "char-card";
     card.innerHTML = "<h3>" + escapeHtml(ch.name) + (custom ? ' <span class="tag adult">自訂</span>' : "") + "</h3><p>" + escapeHtml(ch.personality || "") + "</p>"
       + '<div class="attrs">' + escapeHtml(ch.mbti || "") + " · 活潑 " + ch.attrs.lively + "／溫柔 " + ch.attrs.gentle
       + "／幽默 " + ch.attrs.humor + "／主動 " + ch.attrs.proactive + "</div>";
-    card.addEventListener("click", () => startConversation(script, ch));
+    card.addEventListener("click", () => {
+      if(pickedCharIds.has(ch.id)) pickedCharIds.delete(ch.id);
+      else if(pickedCharIds.size >= 3){ setStatus("最多選 3 位角色。"); return; }
+      else pickedCharIds.add(ch.id);
+      card.classList.toggle("selected", pickedCharIds.has(ch.id));
+      updateStartConvBtn();
+    });
     $("charGrid").appendChild(card);
   };
   chars.forEach(ch => renderCharCard(ch, false));
   customCharacters.forEach(ch => renderCharCard(ch, true));
 }
-function startConversation(script, ch){
+let pickedCharIds = new Set();
+function updateStartConvBtn(){
+  const btn = $("startConvBtn");
+  btn.disabled = pickedCharIds.size === 0;
+  btn.textContent = "開始對話（已選 " + pickedCharIds.size + " 位）";
+}
+$("startConvBtn").addEventListener("click", () => {
+  if(!pickedScript || !pickedCharIds.size) return;
+  const chosen = [...pickedCharIds].map(id => allCharacters().find(c => c.id === id)).filter(Boolean);
+  startConversation(pickedScript, chosen);
+});
+function startConversation(script, chosen){
+  const chars = Array.isArray(chosen) ? chosen : [chosen];
   stopPlayAll();
   if(typeof call !== "undefined" && call) endCall();
   const conv = {
-    id: newId(), scriptId: script.id, characterId: ch.id,
-    title: script.title + " · " + ch.name,
+    id: newId(), scriptId: script.id, characterId: chars[0].id,
+    characterIds: chars.map(c => c.id),
+    title: script.title + " · " + chars.map(c => c.name).join("、"),
     createdAt: Date.now(), updatedAt: Date.now(), messages: []
   };
   conversations.unshift(conv);
@@ -1527,12 +1618,13 @@ function renderConvList(){
   const list = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
   $("convList").innerHTML = list.length ? "" : '<p class="hint">還沒有對話。點下方「開新對話」選劇本開始。</p>';
   list.forEach(conv => {
-    const ch = characterForConv(conv), script = scriptForConv(conv);
+    const script = scriptForConv(conv);
+    const chNames = charactersForConv(conv).map(c => c.name).join("、");
     const row = document.createElement("div");
     row.className = "conv-row";
     const grow = document.createElement("div"); grow.className = "grow";
     grow.innerHTML = '<div class="title">' + escapeHtml(conv.title) + '</div><div class="sub">'
-      + escapeHtml(script ? script.title : "") + " · " + escapeHtml(ch.name) + " · " + conv.messages.length + " 則 · "
+      + escapeHtml(script ? script.title : "") + " · " + escapeHtml(chNames) + " · " + conv.messages.length + " 則 · "
       + new Date(conv.updatedAt).toLocaleString("zh-TW", { hour12:false }) + "</div>";
     grow.addEventListener("click", () => {
       stopPlayAll();
@@ -1927,7 +2019,7 @@ function reportVoiceError(err, context){
 async function replayMessage(msg, btn){
   if(replayBusy){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
   const conv = currentConv();
-  const ch = conv ? characterForConv(conv) : null;
+  const ch = conv ? speakerForMsg(conv, msg) : null;
   replayBusy = true;
   unlockAudio();
   lockReplayButtons(btn, "⏳ 準備中…");
@@ -2016,9 +2108,9 @@ async function sendText(){
   sending = true;
   $("sendBtn").disabled = true;
   $("textInput").value = "";
-  const ch = characterForConv(conv), script = scriptForConv(conv);
+  const chars = charactersForConv(conv), script = scriptForConv(conv);
   if(!conv.messages.length){
-    const greet = { id:newId(), role:"model", text:greetingOf(script, ch) };
+    const greet = { id:newId(), role:"model", text:greetingOf(script, chars[0]), speakerId: chars[0].id };
     conv.messages.push(greet);
     $("chat").innerHTML = "";
     addBubble(greet);
@@ -2029,61 +2121,72 @@ async function sendText(){
   conv.updatedAt = Date.now();
   saveConversations();
   if(call && call.ws.readyState === WebSocket.OPEN){
-    // 通話中打字：送進通話即時回（比照 roleplayer）
+    // 通話中打字：送進通話即時回（通話維持單角色主講第一位）
     call.ws.send(JSON.stringify({ realtimeInput:{ text } }));
     sending = false;
     $("sendBtn").disabled = false;
     return;
   }
-  const typing = document.createElement("div");
-  typing.className = "typing";
-  typing.textContent = ch.name + " 輸入中…（等模型回覆，逾時會自動換備援）";
-  $("chat").appendChild(typing);
-  $("chat").scrollTop = $("chat").scrollHeight;
+  // 決定這一輪誰回：一輪一位（輪流/點名）或一輪全部（依序）
+  const first = nextSpeaker(chars, conv.messages, text);
+  let speakers = [first];
+  if(settings.multiReplyMode === "all" && chars.length > 1){
+    const startIdx = chars.indexOf(first);
+    speakers = chars.map((_, i) => chars[(startIdx + i) % chars.length]);
+  }
+  let anyReply = false;
   try{
-    const contents = conv.messages.slice(-30).map(m => ({ role:m.role, parts:[{ text:m.text }] }));
-    const reply = await callTextModel(promptWithMemory(conv, compilePrompt(ch, script)), contents, msg => { typing.textContent = msg; });
-    typing.remove();
-    const modelMsg = { id:newId(), role:"model", text:reply };
-    conv.messages.push(modelMsg);
-    conv.updatedAt = Date.now();
-    saveConversations();
-    maybeAutoSummarize(conv);
-    const bubble = addBubble(modelMsg);
-    setStatus("");
-    /* 文字已產生：先解鎖送出，語音合成在背景進行，可先送下一則 */
-    sending = false;
-    $("sendBtn").disabled = false;
-    $("textInput").focus();
-    if(settings.voiceReply){
-      const replayBtn = bubble.querySelector('[data-kind="replay"]');
-      const lockBtn = !replayBusy;
-      if(lockBtn){ replayBusy = true; lockReplayButtons(replayBtn, "⏳ 合成中…"); }
-      (async () => {
-        try{
-          const { blob, provider, voiceLabel } = await synthesize(reply, ch);
-          stampVoiceLabel(modelMsg, voiceLabel);
-          await idbPutAudio(modelMsg.id, blob, { role: ch.name, text:reply, provider });
-          const buf = await decodeBlob(blob);
-          audioCache.set(bubble, buf);
-          if(lockBtn){
-            lockReplayButtons(replayBtn, "🔊 播放中…");
-            await playAudioBuffer(buf);
-          }
-        }catch(e){ reportVoiceError(e, "語音回覆失敗（文字回覆如上）"); }
-        finally{ if(lockBtn){ replayBusy = false; unlockReplayButtons(replayBtn); } }
-      })();
+    for(const speaker of speakers){
+      const typing = document.createElement("div");
+      typing.className = "typing";
+      typing.textContent = speaker.name + " 輸入中…（等模型回覆，逾時會自動換備援）";
+      $("chat").appendChild(typing);
+      $("chat").scrollTop = $("chat").scrollHeight;
+      try{
+        const contents = contentsForSpeaker(conv, speaker);
+        const reply = await callTextModel(promptWithMemory(conv, multiPrompt(speaker, chars, script)), contents, msg => { typing.textContent = msg; });
+        typing.remove();
+        const modelMsg = { id:newId(), role:"model", text:reply, speakerId: speaker.id };
+        conv.messages.push(modelMsg);
+        conv.updatedAt = Date.now();
+        saveConversations();
+        anyReply = true;
+        const bubble = addBubble(modelMsg);
+        setStatus("");
+        if(settings.voiceReply){
+          const replayBtn = bubble.querySelector('[data-kind="replay"]');
+          const lockBtn = !replayBusy;
+          if(lockBtn){ replayBusy = true; lockReplayButtons(replayBtn, "⏳ 合成中…"); }
+          (async () => {
+            try{
+              const { blob, provider, voiceLabel } = await synthesize(reply, speaker);
+              stampVoiceLabel(modelMsg, voiceLabel);
+              await idbPutAudio(modelMsg.id, blob, { role: speaker.name, text:reply, provider });
+              const buf = await decodeBlob(blob);
+              audioCache.set(bubble, buf);
+              if(lockBtn){
+                lockReplayButtons(replayBtn, "🔊 播放中…");
+                await playAudioBuffer(buf);
+              }
+            }catch(e){ reportVoiceError(e, "語音回覆失敗（文字回覆如上）"); }
+            finally{ if(lockBtn){ replayBusy = false; unlockReplayButtons(replayBtn); } }
+          })();
+        }
+      }catch(e){
+        typing.remove();
+        setStatus("");
+        if(speakers.length === 1) throw e;
+        alert("💬 " + speaker.name + " 回覆失敗\n\n" + ((e && e.message) || e) + "\n\n（繼續下一位）");
+      }
     }
+    if(anyReply) maybeAutoSummarize(conv);
   }catch(e){
-    typing.remove();
     setStatus("");
     alert("💬 送出失敗\n\n" + ((e && e.message) || e));
   }finally{
-    if(sending){
-      sending = false;
-      $("sendBtn").disabled = false;
-      $("textInput").focus();
-    }
+    sending = false;
+    $("sendBtn").disabled = false;
+    $("textInput").focus();
   }
 }
 $("sendBtn").addEventListener("click", () => { unlockAudio(); sendText(); });
@@ -2643,19 +2746,24 @@ $("archiveOpenConfirm").addEventListener("click", async () => {
       existingIds.add(item.id);
     }
     const info = archive.manifest.conversation || {};
-    if(info.character && info.character.id && !allCharacters().some(c => c.id === info.character.id)){
-      customCharacters.push(info.character);
-      store.set("characters", customCharacters);
-    }
+    const archiveChars = Array.isArray(info.characters) && info.characters.length ? info.characters
+      : (info.character ? [info.character] : []);
+    archiveChars.forEach(c => {
+      if(c && c.id && !allCharacters().some(x => x.id === c.id)) customCharacters.push(c);
+    });
+    if(archiveChars.length) store.set("characters", customCharacters);
     const conv = {
       id: newId(),
       scriptId: info.scriptId || "", characterId: info.characterId || (info.character && info.character.id) || "",
+      characterIds: Array.isArray(info.characterIds) && info.characterIds.length ? info.characterIds.slice(0,3)
+        : archiveChars.map(c => c.id).filter(Boolean).slice(0,3),
       title: info.title || "存檔對話",
       createdAt: Date.now(), updatedAt: Date.now(),
       messages: archive.messages,
       ...(info.memory ? { memory: String(info.memory), memoryAtCount: typeof info.memoryAtCount === "number" ? info.memoryAtCount : archive.messages.length } : {}),
       ...(info.script ? { scriptSnapshot: info.script } : {}),
-      ...(info.character ? { characterSnapshot: info.character } : {})
+      ...(info.character ? { characterSnapshot: info.character } : {}),
+      ...(archiveChars.length ? { characterSnapshots: archiveChars } : {})
     };
     conversations.unshift(conv);
     currentConvId = conv.id;
@@ -2814,6 +2922,7 @@ function fillSettingsForm(){
   $("bracketToggle").checked = settings.bracketProcessing !== false;
   $("actionRatio").value = settings.actionRatio ?? 30;
   updateActionRatioLabel();
+  $("multiReplyMode").value = settings.multiReplyMode === "all" ? "all" : "one";
   $("testFishHint").textContent = "";
 }
 $("settingsBtn").addEventListener("click", () => { fillSettingsForm(); renderFishVoices(); fvRefreshAddBtn(); renderTextProviders(); tpRefreshAddBtn(); renderUsage(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
@@ -2880,6 +2989,7 @@ $("saveSettingsBtn").addEventListener("click", () => {
   settings.voice = $("geminiVoice").value;
   settings.bracketProcessing = $("bracketToggle").checked;
   settings.actionRatio = Number($("actionRatio").value);
+  settings.multiReplyMode = $("multiReplyMode").value === "all" ? "all" : "one";
   settings.textModel = $("textModel").value.trim() || settings.textModel;
   settings.liveModel = $("liveModel").value.trim() || "gemini-4-live";
   settings.ttsModel = $("ttsModel").value.trim() || settings.ttsModel;
@@ -3444,7 +3554,7 @@ $("editAudioSave").addEventListener("click", async () => {
   (async () => {
     try{
       const conv = loc ? loc.conv : currentConv();
-      const ch = conv ? characterForConv(conv) : null;
+      const ch = conv ? speakerForMsg(conv, loc ? loc.message : null) : null;
       const result = await synthesize(newText, ch);
       if(loc) stampVoiceLabel(loc.message, result.voiceLabel);
       await idbTx("readwrite", store => store.put({
