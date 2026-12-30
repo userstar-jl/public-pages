@@ -433,7 +433,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.4.1"; // 2026-12-30：泡泡顯示括號動作與文字分行
+const APP_VERSION = "v0.4.2"; // 2026-12-30：劇本招呼語覆寫（scripts.json greeting 優先於角色招呼語）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -886,6 +886,9 @@ function formatBubbleText(text){
     .replace(/\n{2,}/g, "\n")
     .trim();
 }
+function greetingOf(script, character){
+  return (script && script.greeting) || (character && character.greeting) || "你好。";
+}
 function addBubble(msg){
   const row = document.createElement("div");
   row.className = "row " + (msg.role === "user" ? "me" : "ai");
@@ -987,7 +990,7 @@ function renderChat(){
   }
   if(!conv.messages.length){
     const ch = characterForConv(conv);
-    addBubble({ role:"model", text: ch.greeting || "你好。" });
+    addBubble({ role:"model", text: greetingOf(scriptForConv(conv), ch) });
   }else{
     conv.messages.forEach(addBubble);
   }
@@ -1369,8 +1372,8 @@ async function sendText(){
   $("sendBtn").disabled = true;
   $("textInput").value = "";
   const ch = characterForConv(conv), script = scriptForConv(conv);
-  if(!conv.messages.length && ch.greeting){
-    const greet = { id:newId(), role:"model", text:ch.greeting };
+  if(!conv.messages.length){
+    const greet = { id:newId(), role:"model", text:greetingOf(script, ch) };
     conv.messages.push(greet);
     $("chat").innerHTML = "";
     addBubble(greet);

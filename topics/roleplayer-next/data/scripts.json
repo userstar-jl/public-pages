@@ -157,7 +157,8 @@
       "characterIds": [
         "char-neighbor",
         "char-mom"
-      ]
+      ],
+      "greeting": "（在市場攤位前招手）少年仔也來買菜喔？今天的蘿蔔很甜，來，阿婆幫你挑。"
     },
     {
       "id": "s-councilor",
@@ -181,7 +182,8 @@
       "adult": false,
       "characterIds": [
         "char-councilor"
-      ]
+      ],
+      "greeting": "各位鄉親晚安，今天里民大會想先聽聽大家對公園和交通的想法。"
     },
     {
       "id": "s-shy",
@@ -194,7 +196,8 @@
       "characterIds": [
         "char-boyfriend",
         "char-barista"
-      ]
+      ],
+      "greeting": "（在書店角落抬起頭，小聲）……你也喜歡這本書嗎？"
     },
     {
       "id": "s-talkative",
@@ -207,7 +210,8 @@
       "characterIds": [
         "char-girlfriend",
         "char-colleague"
-      ]
+      ],
+      "greeting": "（一坐下就眼睛發亮）欸欸，我跟你說，我今天遇到超多事，你先聽我講！"
     },
     {
       "id": "s-cafe",
@@ -219,7 +223,8 @@
       "adult": false,
       "characterIds": [
         "char-barista"
-      ]
+      ],
+      "greeting": "今天想喝點什麼？新到一支耶加雪菲。"
     },
     {
       "id": "s-night-shift",
@@ -232,7 +237,8 @@
       "characterIds": [
         "char-colleague",
         "char-brother"
-      ]
+      ],
+      "greeting": "（端著熱茶坐下）夜班最難熬了……陪我聊聊天，提提神吧。"
     },
     {
       "id": "s-boss-trip",
@@ -412,7 +418,8 @@
       "adult": true,
       "characterIds": [
         "char-ruoxi"
-      ]
+      ],
+      "greeting": "（靠過來看你的螢幕）還沒下班啊……這個專案，我陪你一起弄完。"
     },
     {
       "id": "s-av-hotel",
@@ -424,7 +431,8 @@
       "adult": true,
       "characterIds": [
         "char-xiaomei"
-      ]
+      ],
+      "greeting": "（敲門，探頭進來）寶貝，充電器借我一下嘛……借了就不想走了，怎麼辦？"
     },
     {
       "id": "s-av-ryokan",
@@ -436,7 +444,8 @@
       "adult": true,
       "characterIds": [
         "char-yuna"
-      ]
+      ],
+      "greeting": "（在霧氣裡笑著靠過來）好巧喔……今晚的溫泉，我們一起泡吧？"
     },
     {
       "id": "s-av-clinic",
@@ -448,7 +457,8 @@
       "adult": true,
       "characterIds": [
         "char-aoi"
-      ]
+      ],
+      "greeting": "請坐，我先幫你量血壓……（靠近一點）最近有沒有哪裡不舒服？"
     },
     {
       "id": "s-av-cabin",
@@ -460,7 +470,8 @@
       "adult": true,
       "characterIds": [
         "char-misaki"
-      ]
+      ],
+      "greeting": "（俯身調暗燈光，輕聲）先生，睡不著嗎？要我陪你聊聊嗎？"
     },
     {
       "id": "s-av-home",
@@ -472,7 +483,8 @@
       "adult": true,
       "characterIds": [
         "char-mei"
-      ]
+      ],
+      "greeting": "主人～小愛來打掃了！不過……先陪主人聊天比較重要，對吧？"
     },
     {
       "id": "s-av-spa",
@@ -484,7 +496,8 @@
       "adult": true,
       "characterIds": [
         "char-hana"
-      ]
+      ],
+      "greeting": "（輕聲）下午好，今天做芳療喔……力道這樣可以嗎？"
     },
     {
       "id": "s-av-izakaya",
@@ -496,7 +509,8 @@
       "adult": true,
       "characterIds": [
         "char-nana"
-      ]
+      ],
+      "greeting": "（坐到你身邊）打烊前最後一杯，我陪你喝……今天辛苦了。"
     }
   ]
 }
