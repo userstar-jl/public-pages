@@ -272,6 +272,10 @@
     <p style="margin:.5rem 0"><button class="btn" id="testFishBtn">🔊 測試 Fish 語音</button> <span class="hint" id="testFishHint"></span></p>
     <label for="geminiVoice">Gemini 語音</label>
     <select id="geminiVoice"></select>
+    <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+      <input type="checkbox" id="bracketToggle" style="width:auto;margin-top:3px">
+      <span>括號動作處理（預設打開）<br>打開時：Fish 把括號動作轉成情緒標籤（輕笑→[laugh]、耳邊小聲→[whisper] 等），Gemini 剝除括號動作不唸。關閉時原封不動唸出。</span>
+    </label>
     <details class="advanced"><summary>進階設定（模型名稱、備份與已存語音）</summary>
     <label for="textModel">文字模型（忙碌時會自動切換備援模型）</label>
     <input type="text" id="textModel" autocomplete="off">
@@ -417,7 +421,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.3.0"; // 2026-12-30：移植 roleplayer 功能（📞即時通話、🎲隨機話題、連續播放、ℹ️技術說明、💾/📂對話存檔、🗑️清除對話、已存語音清單、泡泡修改/匯出/刪除、供應商標籤、完整備份ZIP、設定進階摺疊）
+const APP_VERSION = "v0.3.1"; // 2026-12-30：括號動作處理開關（預設打開，比照 voice-studio）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -469,9 +473,15 @@ function compilePrompt(character, script){
 
 /* ===== 狀態 ===== */
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"" },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true },
   store.get("settings", {})
 );
+/* 括號動作處理預設打開：既有設定一次性切成打開，之後自行關閉不再強制 */
+if(localStorage.getItem("rn:bracketDefaultOn") === null){
+  settings.bracketProcessing = true;
+  store.set("settings", settings);
+  try{ localStorage.setItem("rn:bracketDefaultOn", "1"); }catch(e){}
+}
 let customCharacters = store.get("characters", []);
 let conversations = store.get("conversations", []);
 let currentConvId = store.get("currentConv", "");
@@ -1243,11 +1253,11 @@ function pcmToWavBlob(pcm, sampleRate){
 }
 async function synthesize(text, character){
   if(settings.voiceProvider === "fish"){
-    const tagged = convertStageDirections(text);
+    const tagged = settings.bracketProcessing ? convertStageDirections(text) : text.trim();
     if(!tagged) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
     return { blob: await speakFish(tagged, character), provider:"fish" };
   }
-  const clean = stripStageDirections(text);
+  const clean = settings.bracketProcessing ? stripStageDirections(text) : text.trim();
   if(!clean) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
   return { blob: await speakGemini(clean, character), provider:"gemini" };
 }
@@ -1428,6 +1438,7 @@ function updateVoiceBtn(){
       const ch = conv ? characterForConv(conv) : null;
       badge.textContent = "語音回覆：✨ Gemini（" + ((ch && ch.voice && ch.voice.geminiVoice) || settings.voice) + "）";
     }
+    if(settings.voiceReply) badge.textContent += "　括號處理：" + (settings.bracketProcessing ? "開" : "關");
   }
 }
 $("voiceBtn").addEventListener("click", () => {
@@ -2007,6 +2018,7 @@ function fillSettingsForm(){
   $("fishModel").value = ["s3-pro-free","s3-pro","drama-3"].includes(settings.fishModel) ? settings.fishModel : "s3-pro-free";
   $("geminiVoice").innerHTML = GEMINI_VOICES.map(([v,label]) => '<option value="' + v + '">' + v + "（" + label + "）</option>").join("");
   $("geminiVoice").value = settings.voice || "Kore";
+  $("bracketToggle").checked = settings.bracketProcessing !== false;
   $("testFishHint").textContent = "";
 }
 $("settingsBtn").addEventListener("click", () => { fillSettingsForm(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
@@ -2024,6 +2036,7 @@ $("saveSettingsBtn").addEventListener("click", () => {
   settings.fishVoiceName = fishVoiceName;
   settings.fishVoiceId = fishVoiceId;
   settings.voice = $("geminiVoice").value;
+  settings.bracketProcessing = $("bracketToggle").checked;
   settings.textModel = $("textModel").value.trim() || settings.textModel;
   settings.liveModel = $("liveModel").value.trim() || "gemini-4-live";
   settings.ttsModel = $("ttsModel").value.trim() || settings.ttsModel;
