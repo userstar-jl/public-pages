@@ -396,6 +396,9 @@
       <input type="checkbox" id="bracketToggle" style="width:auto;margin-top:3px">
       <span>括號動作處理（預設打開）<br>打開時：Fish 把括號動作轉成情緒標籤（輕笑→[laugh]、耳邊小聲→[whisper] 等），Gemini 剝除括號動作不唸。關閉時原封不動唸出。</span>
     </label>
+    <label for="actionRatio">對話／動作比例：<span id="actionRatioLabel"></span></label>
+    <input type="range" id="actionRatio" min="0" max="100" step="5" style="width:100%">
+    <p class="hint" style="margin:2px 0 0">左邊對話多、動作少；右邊動作描寫多。所有劇本立即生效（進階 prompt 角色除外）。</p>
     <details class="advanced"><summary>進階設定（模型名稱、備份與已存語音）</summary>
     <label for="textModel">文字模型（忙碌時會自動切換備援模型）</label>
     <input type="text" id="textModel" autocomplete="off">
@@ -574,7 +577,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.9.5"; // 2026-12-30：括號動作處理放寬長度（長描寫不再被唸出）
+const APP_VERSION = "v0.10.0"; // 2026-12-30：對話/動作比例滑桿
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -612,6 +615,14 @@ function attrSentence(key, v){
   };
   return table[key][seg];
 }
+function actionRatioSentence(){
+  const v = settings.actionRatio ?? 30;
+  if(v <= 15) return "回覆以對話為主，幾乎不要寫括號動作，頂多偶爾一個短動作。把話說多一點、說完整。";
+  if(v <= 35) return "回覆以對話為主，括號動作只作點綴（每次回覆一到兩個短動作即可），不要長篇描寫動作。把話說多一點。";
+  if(v <= 55) return "回覆對話與括號動作各半，動作描寫簡潔有畫面，不要蓋過對話。";
+  if(v <= 75) return "回覆多寫括號動作描寫（眼神、表情、手勢、距離、觸碰、氛圍），對話穿插其中，細節具體有臨場感。";
+  return "回覆以括號動作與感受描寫為主、寫得詳細具體，對話為輔，畫面感強。";
+}
 function compilePrompt(character, script){
   if(character.advancedPrompt) return character.advancedPrompt;
   const lines = [
@@ -620,15 +631,16 @@ function compilePrompt(character, script){
     character.mbti ? "MBTI 是 " + character.mbti + "（" + (MBTI_DESC[character.mbti] || "") + "），言行符合這個類型。" : "",
     script ? script.opening : "",
     (script && script.category === "NSFW")
-      ? "用繁體中文自然對話，不要提自己是 AI，不要用條列式回答。本劇本回覆請寫長一點、細節詳細，不要只回一兩句。"
-      : "用繁體中文自然對話，像真人聊天，不要提自己是 AI，不要用條列式回答。回覆長度適中，一到四句為主。"
+      ? "用繁體中文自然對話，不要提自己是 AI，不要用條列式回答。本劇本回覆請寫長一點，不要只回一兩句。"
+      : "用繁體中文自然對話，像真人聊天，不要提自己是 AI，不要用條列式回答。回覆長度適中，一到四句為主。",
+    actionRatioSentence()
   ].filter(Boolean);
   return lines.join("\n");
 }
 
 /* ===== 狀態 ===== */
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true, activeTextProviderId:"gemini" },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true, actionRatio:30, activeTextProviderId:"gemini" },
   store.get("settings", {})
 );
 /* 括號動作處理預設打開：既有設定一次性切成打開，之後自行關閉不再強制 */
@@ -2687,6 +2699,8 @@ function fillSettingsForm(){
   $("geminiVoice").innerHTML = GEMINI_VOICES.map(([v,label]) => '<option value="' + v + '">' + v + "（" + label + "）</option>").join("");
   $("geminiVoice").value = settings.voice || "Kore";
   $("bracketToggle").checked = settings.bracketProcessing !== false;
+  $("actionRatio").value = settings.actionRatio ?? 30;
+  updateActionRatioLabel();
   $("testFishHint").textContent = "";
 }
 $("settingsBtn").addEventListener("click", () => { fillSettingsForm(); renderFishVoices(); fvRefreshAddBtn(); renderTextProviders(); tpRefreshAddBtn(); renderUsage(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
@@ -2752,6 +2766,7 @@ $("saveSettingsBtn").addEventListener("click", () => {
   settings.fishVoiceId = fishVoiceId;
   settings.voice = $("geminiVoice").value;
   settings.bracketProcessing = $("bracketToggle").checked;
+  settings.actionRatio = Number($("actionRatio").value);
   settings.textModel = $("textModel").value.trim() || settings.textModel;
   settings.liveModel = $("liveModel").value.trim() || "gemini-4-live";
   settings.ttsModel = $("ttsModel").value.trim() || settings.ttsModel;
@@ -2784,6 +2799,16 @@ $("testFishBtn").addEventListener("click", async () => {
     $("testFishHint").textContent = "❌ 測試失敗";
     alert("🔊 Fish 測試失敗\n\n" + ((e && e.message) || e));
   }finally{ $("testFishBtn").disabled = false; }
+});
+function updateActionRatioLabel(){
+  const v = Number($("actionRatio").value);
+  const desc = v <= 15 ? "對話為主，幾乎沒動作" : v <= 35 ? "對話多，動作點綴" : v <= 55 ? "對話與動作各半" : v <= 75 ? "動作描寫多" : "動作描寫為主";
+  $("actionRatioLabel").textContent = "動作 " + v + "%（" + desc + "）";
+}
+$("actionRatio").addEventListener("input", () => {
+  updateActionRatioLabel();
+  settings.actionRatio = Number($("actionRatio").value);
+  saveSettings();
 });
 /* ===== Fish 聲音庫管理 ===== */
 let fvEditingId = null;
