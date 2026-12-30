@@ -453,6 +453,15 @@
   </div>
 </div></div>
 
+<div class="overlay" id="revoiceOverlay"><div class="card">
+  <h2>🎙️ 重新產出語音</h2>
+  <div class="card-body">
+    <p class="hint">選一個 Fish 聲音，用它重新合成這則訊息（文字不變，取代舊語音，不改全域設定）。</p>
+    <div id="revoiceList"></div>
+  </div>
+  <div class="btns"><button class="btn" data-close="revoiceOverlay">取消</button></div>
+</div></div>
+
 <!-- 技術說明 -->
 <div class="overlay" id="infoOverlay">
   <div class="card settings-card info-card">
@@ -574,7 +583,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.10.4"; // 2026-12-30：聲音標示跟著備份保留
+const APP_VERSION = "v0.10.5"; // 2026-12-30：模型訊息可用 Fish 聲音重新產出語音
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1249,6 +1258,58 @@ function stampVoiceLabel(msg, label){
     vl.textContent = label;
   }
 }
+let revoiceMsg = null;
+function openRevoice(msg){
+  revoiceMsg = msg;
+  const list = $("revoiceList");
+  list.innerHTML = "";
+  const entries = [];
+  if(settings.fishVoiceId) entries.push({ name: settings.fishVoiceName || "預設聲音", voiceId: settings.fishVoiceId, tag:"預設" });
+  fishVoices.forEach(v => { if(v.voiceId !== settings.fishVoiceId) entries.push(v); });
+  if(!entries.length){
+    list.innerHTML = '<p class="hint">聲音庫還是空的。先到 ⚙️ 設定 → 🐟 Fish 聲音庫新增聲音（測試成功才能新增）。</p>';
+  }
+  entries.forEach(v => {
+    const row = document.createElement("div");
+    row.className = "conv-row";
+    const grow = document.createElement("div"); grow.className = "grow";
+    grow.innerHTML = '<div class="title">🐟 ' + escapeHtml(v.name) + (v.tag ? ' <span class="tag adult">' + v.tag + "</span>" : "") + "</div>";
+    const btn = document.createElement("button");
+    btn.className = "btn primary"; btn.textContent = "用這個聲音";
+    btn.addEventListener("click", () => revoiceWithFish(v));
+    row.append(grow, btn);
+    list.appendChild(row);
+  });
+  openOverlay("revoiceOverlay");
+}
+async function revoiceWithFish(voice){
+  const msg = revoiceMsg;
+  if(!msg) return;
+  closeOverlay("revoiceOverlay");
+  const bubble = document.querySelector('#chat .bubble[data-audio-id="' + msg.id + '"]');
+  const replayBtn = bubble ? bubble.querySelector('[data-kind="replay"]') : null;
+  const lockBtn = !replayBusy && replayBtn;
+  if(lockBtn){ replayBusy = true; lockReplayButtons(replayBtn, "⏳ 合成中…"); }
+  setStatus("用「" + voice.name + "」重新產出語音中（背景）…");
+  try{
+    const tagged = settings.bracketProcessing ? convertStageDirections(msg.text) : msg.text.trim();
+    if(!tagged) throw new Error("括號動作處理後沒有可唸的文字，所以沒有合成語音。");
+    const blob = await speakFish(tagged, null, { voiceId: voice.voiceId });
+    await idbPutAudio(msg.id, blob, { role:"", text:msg.text, provider:"fish", voiceName: voice.name });
+    stampVoiceLabel(msg, "🐟 Fish · " + voice.name);
+    const buf = await decodeBlob(blob);
+    if(bubble) audioCache.set(bubble, buf);
+    if(lockBtn){
+      lockReplayButtons(replayBtn, "🔊 播放中…");
+      await playAudioBuffer(buf);
+    }
+    setStatus("已用「" + voice.name + "」重新產出語音。");
+  }catch(e){
+    reportVoiceError(e, "重新產出語音失敗（舊語音保留）");
+  }finally{
+    if(lockBtn){ replayBusy = false; unlockReplayButtons(replayBtn); }
+  }
+}
 function addBubble(msg){
   const row = document.createElement("div");
   row.className = "row " + (msg.role === "user" ? "me" : "ai");
@@ -1285,6 +1346,7 @@ function addBubble(msg){
   if(msg.role === "model"){
     mkBtn("▶️ 重聽", "重聽這則回覆（有快取直接播，沒有就重新合成）", b => replayMessage(msg, b), "replay", acts);
     mkBtn("⬇️ 匯出", "把這則語音下載成 ZIP（音訊＋同名訊息文字檔）", b => exportBubble(msg, b));
+    mkBtn("🎙️ 重新產出語音", "選一個 Fish 聲音重新合成這則訊息", () => openRevoice(msg));
   }
   const moreBtn = document.createElement("button");
   moreBtn.className = "replay-btn"; moreBtn.textContent = "…"; moreBtn.title = "更多操作";
