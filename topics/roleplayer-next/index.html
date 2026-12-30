@@ -421,7 +421,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.3.5"; // 2026-12-30：文字產生後語音合成改背景進行，可先送下一則
+const APP_VERSION = "v0.3.6"; // 2026-12-30：修改對話後立即關閉對話框，重新合成在背景進行
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -2327,40 +2327,43 @@ $("editAudioSave").addEventListener("click", async () => {
     setStatus("訊息已修改。");
     return;
   }
+  /* 文字已更新：立即關閉對話框，重新合成在背景進行 */
+  pendingEdit = null;
+  closeOverlay("editAudioOverlay");
+  setStatus("對話已修改，語音重新合成中（背景）…");
   editSaving = true;
   replayBusy = true;
   unlockAudio();
-  lockReplayButtons(btn, "⏳ 合成中…");
-  $("editAudioCancel").disabled = true;
-  try{
-    const conv = loc ? loc.conv : currentConv();
-    const ch = conv ? characterForConv(conv) : null;
-    const result = await synthesize(newText, ch);
-    await idbTx("readwrite", store => store.put({
-      id: item.id, blob: result.blob, ts: Date.now(),
-      role: roleName || (ch ? ch.name : ""), text: newText, provider: result.provider
-    }));
-    const buf = await decodeBlob(result.blob);
-    document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
-      if(b.dataset.audioId === item.id) audioCache.set(b, buf);
-    });
-    lockReplayButtons(btn, "🔊 播放中…");
-    await playAudioBuffer(buf);
-    pendingEdit = null;
-    closeOverlay("editAudioOverlay");
-    if($("audioListOverlay").classList.contains("open")) await renderAudioList();
-    refreshAudioStorageInfo();
-    setStatus("對話已修改，語音已用目前供應商重新合成。");
-  }catch(e){
-    $("editAudioInfo").textContent = "重新合成失敗：" + e.message + "。文字修改已保留，舊語音未刪除（唸的仍是舊內容），修正後可再按儲存重試。";
-    setStatus("重新合成失敗：" + e.message + "（文字修改已保留，舊語音未刪除）");
-    if(loc && $("audioListOverlay").classList.contains("open")) await renderAudioList();
-  }finally{
-    editSaving = false;
-    replayBusy = false;
-    $("editAudioCancel").disabled = false;
-    unlockReplayButtons(btn);
-  }
+  const bubbleBtn = document.querySelector('#chat .bubble[data-audio-id="' + item.id + '"] [data-kind="replay"]');
+  if(bubbleBtn) lockReplayButtons(bubbleBtn, "⏳ 合成中…");
+  (async () => {
+    try{
+      const conv = loc ? loc.conv : currentConv();
+      const ch = conv ? characterForConv(conv) : null;
+      const result = await synthesize(newText, ch);
+      await idbTx("readwrite", store => store.put({
+        id: item.id, blob: result.blob, ts: Date.now(),
+        role: roleName || (ch ? ch.name : ""), text: newText, provider: result.provider
+      }));
+      const buf = await decodeBlob(result.blob);
+      document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+        if(b.dataset.audioId === item.id) audioCache.set(b, buf);
+      });
+      if(bubbleBtn) lockReplayButtons(bubbleBtn, "🔊 播放中…");
+      await playAudioBuffer(buf);
+      if($("audioListOverlay").classList.contains("open")) await renderAudioList();
+      refreshAudioStorageInfo();
+      setStatus("對話已修改，語音已用目前供應商重新合成。");
+    }catch(e){
+      setStatus("重新合成失敗：" + e.message + "（文字修改已保留，舊語音未刪除）");
+      reportVoiceError(e, "修改對話重新合成失敗（文字修改已保留，舊語音未刪除）");
+      if(loc && $("audioListOverlay").classList.contains("open")) await renderAudioList();
+    }finally{
+      editSaving = false;
+      replayBusy = false;
+      if(bubbleBtn) unlockReplayButtons(bubbleBtn);
+    }
+  })();
 });
 $("viewAudioListBtn").addEventListener("click", () => {
   openOverlay("audioListOverlay");
