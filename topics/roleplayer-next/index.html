@@ -261,9 +261,16 @@
     </div>
     <div id="libraryStep2" style="display:none">
       <p class="hint" id="pickedScriptInfo"></p>
-      <div class="grid" id="charGrid"></div>
-      <div class="btns" style="margin-top:10px"><button class="btn primary" id="startConvBtn" disabled>開始對話（已選 0 位）</button></div>
-      <p class="hint">點角色卡勾選 1–3 位，可以多人同場對話。</p>
+      <p id="castInfo" style="margin:.4rem 0"></p>
+      <div class="btns" id="castBtns" style="margin-top:10px">
+        <button class="btn primary" id="startCastBtn">▶️ 開始對話</button>
+        <button class="btn" id="changeCastBtn">🔄 更換角色</button>
+      </div>
+      <div id="castPicker" style="display:none">
+        <p class="hint">要更換角色嗎？點角色卡勾選 1–3 位，可以多人同場對話。</p>
+        <div class="grid" id="charGrid"></div>
+        <div class="btns" style="margin-top:10px"><button class="btn primary" id="startConvBtn" disabled>開始對話（已選 0 位）</button></div>
+      </div>
     </div>
   </div>
   <div class="btns"><button class="btn" id="libraryBack" style="display:none">← 回劇本列表</button><button class="btn" data-close="libraryOverlay">關閉</button></div>
@@ -513,7 +520,7 @@
       </ul>
       <h3>👥 多角色對話</h3>
       <ul>
-        <li>選劇本後可勾選 <b>1–3 位角色</b>同場。預設一輪一位輪流回覆，你在訊息裡<b>點名</b>誰就誰回；⚙️ 設定「多人回覆模式」可改一輪全部（每位各回一則，額度依則數計）。</li>
+        <li>選劇本後直接用<b>出演角色</b>開始對話，也可按「🔄 更換角色」勾選 <b>1–3 位角色</b>同場。預設一輪一位輪流回覆，你在訊息裡<b>點名</b>誰就誰回；⚙️ 設定「多人回覆模式」可改一輪全部（每位各回一則，額度依則數計）。</li>
         <li>每位角色用自己綁定的 Fish 聲音合成（👥 角色庫編輯時選），沒綁就用預設聲音。泡泡上方會標說話者名字。</li>
         <li>📞 即時通話維持單角色，由第一位角色主講。</li>
       </ul>
@@ -600,7 +607,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.12.3"; // 2026-12-30：場景列角色名可點開編輯器即時修改
+const APP_VERSION = "v0.12.4"; // 2026-12-30：選角改出演角色直接開始、可更換角色
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1576,14 +1583,21 @@ function pickScript(script){
   $("libraryStep2").style.display = "";
   $("libraryBack").style.display = "";
   $("libraryTitle").textContent = "🎬 " + script.title;
-  $("pickedScriptInfo").textContent = script.scene + "（" + script.category + " · " + script.tone + "）勾選 1–3 位角色開始新對話：";
+  $("pickedScriptInfo").textContent = script.scene + "（" + script.category + " · " + script.tone + "）";
+  // 出演角色：劇本 castIds 寫死組合優先；無 castIds 用 characterIds 第一位
+  const rawCast = (Array.isArray(script.castIds) && script.castIds.length) ? script.castIds : (script.characterIds || []).slice(0, 1);
+  pickedCastIds = [...new Set(rawCast)].filter(id => allCharacters().some(c => c.id === id)).slice(0, 3);
+  if(!pickedCastIds.length && script.characterIds && script.characterIds.length) pickedCastIds = [script.characterIds[0]];
+  $("castInfo").textContent = "出演：" + pickedCastIds.map(id => characterOf(id).name).join("、");
+  $("castBtns").style.display = "";
+  $("castPicker").style.display = "none";
   const chars = script.characterIds.map(characterOf);
   $("charGrid").innerHTML = "";
-  pickedCharIds = new Set();
+  pickedCharIds = new Set(pickedCastIds);
   updateStartConvBtn();
   const renderCharCard = (ch, custom) => {
     const card = document.createElement("div");
-    card.className = "char-card";
+    card.className = "char-card" + (pickedCharIds.has(ch.id) ? " selected" : "");
     card.innerHTML = "<h3>" + escapeHtml(ch.name) + (custom ? ' <span class="tag adult">自訂</span>' : "") + "</h3><p>" + escapeHtml(ch.personality || "") + "</p>"
       + '<div class="attrs">' + escapeHtml(ch.mbti || "") + " · 活潑 " + ch.attrs.lively + "／溫柔 " + ch.attrs.gentle
       + "／幽默 " + ch.attrs.humor + "／主動 " + ch.attrs.proactive + "</div>";
@@ -1600,11 +1614,21 @@ function pickScript(script){
   customCharacters.forEach(ch => renderCharCard(ch, true));
 }
 let pickedCharIds = new Set();
+let pickedCastIds = [];
 function updateStartConvBtn(){
   const btn = $("startConvBtn");
   btn.disabled = pickedCharIds.size === 0;
   btn.textContent = "開始對話（已選 " + pickedCharIds.size + " 位）";
 }
+$("startCastBtn").addEventListener("click", () => {
+  if(!pickedScript || !pickedCastIds.length) return;
+  const chosen = pickedCastIds.map(id => allCharacters().find(c => c.id === id)).filter(Boolean);
+  if(chosen.length) startConversation(pickedScript, chosen);
+});
+$("changeCastBtn").addEventListener("click", () => {
+  $("castBtns").style.display = "none";
+  $("castPicker").style.display = "";
+});
 $("startConvBtn").addEventListener("click", () => {
   if(!pickedScript || !pickedCharIds.size) return;
   const chosen = [...pickedCharIds].map(id => allCharacters().find(c => c.id === id)).filter(Boolean);
