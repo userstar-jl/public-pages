@@ -574,7 +574,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.10.3"; // 2026-12-30：每則模型訊息標示聲音名稱
+const APP_VERSION = "v0.10.4"; // 2026-12-30：聲音標示跟著備份保留
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1013,6 +1013,7 @@ function sanitizeMessages(messages){
     if(!m || (m.role !== "user" && m.role !== "model") || typeof m.text !== "string")
       throw new Error("對話格式不對，無法匯入");
     const out = { id: m.id ? String(m.id) : newId(), role: m.role, text: m.text };
+    if(typeof m.voiceLabel === "string" && m.voiceLabel) out.voiceLabel = m.voiceLabel;
     return out;
   });
 }
