@@ -296,6 +296,12 @@
     <input id="roleFishVoiceInput" type="text" autocomplete="off" placeholder="聲音庫複製的 model id">
     <label for="rolePromptInput">角色設定（system prompt）</label>
     <textarea id="rolePromptInput"></textarea>
+    <label for="roleGreetingInput">第一句話（招呼語，留空用預設）</label>
+    <div style="display:flex;gap:8px;align-items:stretch">
+      <input id="roleGreetingInput" type="text" autocomplete="off" style="flex:1;min-width:0">
+      <button class="btn" id="roleGreetingGenBtn" type="button" style="flex:0 0 auto">✨ 依角色設定產出</button>
+    </div>
+    <p id="roleGreetingHint" style="margin:6px 0 0;font-size:.85rem;color:var(--muted)"></p>
     <label>版本紀錄（每次儲存自動留一份，最多 20 版）</label>
     <div id="roleVersions" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="btns">
@@ -368,7 +374,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.17.0"; // 2026-12-30：匯入選錯檔案時辨認種類並提示正確入口（不自動跳轉、不動資料）
+const APP_VERSION = "v1.18.0"; // 2026-12-30：第一句話（招呼語）可自訂，可依角色設定即時產出；送出第一句時招呼語正式進聊天記錄
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -411,15 +417,20 @@ let settings = Object.assign(
   { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", bracketProcessing:false },
   store.get("settings", {})
 );
-let customRoles = store.get("customRoles", {});   // id -> {name, prompt}
-let roleVersions = store.get("roleVersions", {}); // id -> [{ts, name, prompt}]
+let customRoles = store.get("customRoles", {});   // id -> {name, prompt, fishVoiceId, greeting}
+let roleVersions = store.get("roleVersions", {}); // id -> [{ts, name, prompt, fishVoiceId, greeting}]
 let currentRoleId = store.get("currentRole", "wife");
 let histories = store.get("histories", {});       // id -> [{role:"user"|"model", text}]
 
 function roleOf(id){
   const base = DEFAULT_ROLES.find(r => r.id === id) || DEFAULT_ROLES[0];
   const c = customRoles[id];
-  return c ? Object.assign({ fishVoiceId:"" }, base, c) : Object.assign({ fishVoiceId:"" }, base);
+  const role = c ? Object.assign({ fishVoiceId:"" }, base, c) : Object.assign({ fishVoiceId:"" }, base);
+  if(!role.greeting || !String(role.greeting).trim()) role.greeting = base.greeting; // 自訂招呼語留空＝用預設
+  return role;
+}
+function defaultGreetingOf(id){
+  return (DEFAULT_ROLES.find(r => r.id === id) || DEFAULT_ROLES[0]).greeting;
 }
 function history(){ return histories[currentRoleId] || (histories[currentRoleId] = []); }
 function saveHistories(){ store.set("histories", histories); }
@@ -830,8 +841,7 @@ function setStatus(text, calling){
 }
 
 /* ---------- 文字聊天 ---------- */
-async function generateReplyText(onBusy){
-  const contents = history().slice(-30).map(m => ({ role:m.role, parts:[{text:m.text}] }));
+async function callTextModel(systemText, contents, generationConfig, onBusy){
   const candidates = [...new Set([
     settings.textModel.replace(/^models\//, ""),
     "gemini-3.5-flash-lite",
@@ -845,9 +855,9 @@ async function generateReplyText(onBusy){
         signal: AbortSignal.timeout(30000),
         headers:{ "Content-Type":"application/json", "x-goog-api-key":settings.key },
         body: JSON.stringify({
-          systemInstruction:{ parts:[{ text: roleOf(currentRoleId).prompt }] },
+          systemInstruction:{ parts:[{ text: systemText }] },
           contents,
-          generationConfig:{ temperature:0.9, maxOutputTokens:2048 }
+          generationConfig
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -865,6 +875,19 @@ async function generateReplyText(onBusy){
   }
   throw new Error(lastError || "未知錯誤");
 }
+async function generateReplyText(onBusy){
+  const contents = history().slice(-30).map(m => ({ role:m.role, parts:[{text:m.text}] }));
+  return callTextModel(roleOf(currentRoleId).prompt, contents, { temperature:0.9, maxOutputTokens:2048 }, onBusy);
+}
+/* 依角色設定即時產出招呼語：用表單裡還沒儲存的名稱與設定，產出後填回欄位由使用者確認 */
+async function generateGreetingText(name, prompt, onBusy){
+  const systemText = "你的名字是「" + name + "」。\n" + prompt + "\n\n【任務】你剛見到對方，要說出你的第一句招呼語。只輸出那一句話本身：繁體中文、一到兩句、用你平常稱呼對方的方式、不要用括號描寫動作或神情、不要用引號包住、不要解釋。";
+  const contents = [{ role:"user", parts:[{ text:"（對方剛出現，你先開口打招呼）" }] }];
+  const raw = await callTextModel(systemText, contents, { temperature:1.0, maxOutputTokens:256 }, onBusy);
+  const cleaned = raw.replace(/\s+/g, " ").trim().replace(/^[「『"“']+/, "").replace(/[」』"”']+$/, "").trim();
+  if(!cleaned) throw new Error("模型沒有產出招呼語");
+  return cleaned;
+}
 
 async function sendText(resendText){
   const text = resendText || $("input").value.trim();
@@ -873,6 +896,7 @@ async function sendText(resendText){
   if(!resendText){
     $("input").value = "";
     addBubble("user", text);
+    if(history().length === 0) history().push({role:"model", text:roleOf(currentRoleId).greeting, id:newId()}); // 招呼語正式進記錄，模型才知道自己說過
     history().push({role:"user", text}); saveHistories();
     if(settings.voiceReply){ await sendVoiceReply(text); return; }
   }
@@ -2237,7 +2261,8 @@ function renderRoleVersions(){
     $("roleNameInput").value = v.name;
     $("rolePromptInput").value = v.prompt;
     $("roleFishVoiceInput").value = v.fishVoiceId || "";
-    setStatus("已載入該版本，確認後按儲存套用。");
+    $("roleGreetingInput").value = v.greeting || "";
+    $("roleGreetingHint").textContent = "已載入該版本，確認後按儲存套用。";
   }));
   box.querySelectorAll("[data-delver]").forEach(b => b.addEventListener("click", () => {
     (roleVersions[currentRoleId] || []).splice(Number(b.dataset.delver), 1);
@@ -2250,21 +2275,45 @@ $("customBtn").addEventListener("click", () => {
   $("roleNameInput").value = r.name;
   $("rolePromptInput").value = r.prompt;
   $("roleFishVoiceInput").value = r.fishVoiceId || "";
+  $("roleGreetingInput").value = (customRoles[currentRoleId] && customRoles[currentRoleId].greeting) || "";
+  $("roleGreetingInput").placeholder = "預設：「" + defaultGreetingOf(currentRoleId) + "」";
+  $("roleGreetingHint").textContent = "";
   renderRoleVersions();
   openOverlay("customOverlay");
 });
+$("roleGreetingGenBtn").addEventListener("click", async () => {
+  const btn = $("roleGreetingGenBtn");
+  const hint = $("roleGreetingHint");
+  const name = $("roleNameInput").value.trim() || roleOf(currentRoleId).name;
+  const prompt = $("rolePromptInput").value.trim();
+  if(!settings.key){ hint.textContent = "先到 ⚙️ 設定填 Gemini key，才能即時產出。"; return; }
+  if(!prompt){ hint.textContent = "角色設定是空的，先填角色設定再產出。"; return; }
+  btn.disabled = true; btn.textContent = "⏳ 產出中…";
+  hint.textContent = "依目前的角色設定產出中…";
+  try{
+    const greeting = await generateGreetingText(name, prompt, msg => { hint.textContent = msg; });
+    $("roleGreetingInput").value = greeting;
+    hint.textContent = "已產出，可以修改；再按一次換一句。確認後按儲存套用。";
+  }catch(err){
+    hint.textContent = "產出失敗：" + err.message + "（欄位未改動）";
+  }finally{
+    btn.disabled = false; btn.textContent = "✨ 依角色設定產出";
+  }
+});
 $("roleSave").addEventListener("click", () => {
-  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value, fishVoiceId: $("roleFishVoiceInput").value.trim() };
+  const entry = { name: $("roleNameInput").value.trim() || roleOf(currentRoleId).name, prompt: $("rolePromptInput").value, fishVoiceId: $("roleFishVoiceInput").value.trim(), greeting: $("roleGreetingInput").value.trim() };
   customRoles[currentRoleId] = entry;
   store.set("customRoles", customRoles);
   const versions = roleVersions[currentRoleId] || (roleVersions[currentRoleId] = []);
   const last = versions[0];
-  if(!last || last.name !== entry.name || last.prompt !== entry.prompt){
-    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt, fishVoiceId: entry.fishVoiceId });
+  if(!last || last.name !== entry.name || last.prompt !== entry.prompt || (last.fishVoiceId || "") !== entry.fishVoiceId || (last.greeting || "") !== entry.greeting){
+    versions.unshift({ ts: Date.now(), name: entry.name, prompt: entry.prompt, fishVoiceId: entry.fishVoiceId, greeting: entry.greeting });
     roleVersions[currentRoleId] = versions.slice(0, 20);
     store.set("roleVersions", roleVersions);
   }
-  renderRoleOptions(); closeOverlay("customOverlay");
+  renderRoleOptions();
+  if(history().length === 0) renderChat(); // 還沒開始聊就換招呼語，畫面立刻更新
+  closeOverlay("customOverlay");
   setStatus("角色已儲存" + (call ? "（下次通話生效）" : ""));
 });
 $("roleReset").addEventListener("click", () => {
