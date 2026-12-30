@@ -368,7 +368,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.16.0"; // 2026-12-30：完整備份納入全部角色聊天記錄（histories.json）；舊備份不含聊天記錄仍可匯入，不動現有對話
+const APP_VERSION = "v1.17.0"; // 2026-12-30：匯入選錯檔案時辨認種類並提示正確入口（不自動跳轉、不動資料）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rp:"+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1943,6 +1943,47 @@ $("settingsBtn").addEventListener("click", () => {
   refreshAudioStorageInfo();
   openOverlay("settingsOverlay");
 });
+/* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉）。
+   expected 是目前入口的種類（settings／backup／archive）；種類相符但檔案損壞時回 null，沿用原錯誤訊息。 */
+async function wrongImportGuidance(buffer, expected){
+  let kind = null, guidance = null;
+  try{
+    const files = await readZipEntries(buffer);
+    const manifestBytes = files.get("manifest.json");
+    if(manifestBytes){
+      try{
+        const manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+        if(manifest && manifest.source && manifest.source !== "roleplayer"){
+          kind = "other";
+          guidance = "這是語音產生器的備份包，roleplayer 已與它獨立，不能匯入這裡。";
+        }else if(manifest && manifest.app === "roleplayer-full-backup"){
+          kind = "backup";
+          guidance = "這是「完整備份」包（設定＋聊天記錄＋語音），這個入口不能匯入。請改到 ⚙️ 設定 → 進階設定 →「完整備份匯入」，再選這個檔案。";
+        }else if(manifest && manifest.app === "roleplayer-chat-archive"){
+          kind = "archive";
+          guidance = "這是 💾 對話存檔包（單一角色的對話），這個入口不能匯入。請改按頂欄的 📂，再選這個檔案開啟。";
+        }
+      }catch(e){}
+    }
+    if(!kind && [...files.keys()].some(name => /\.(mp3|wav)$/i.test(name))){
+      kind = "audio";
+      guidance = "這是匯出的語音 ZIP，只能拿出來聽，不能匯回這頁。要還原語音，請用「完整備份」包，經 ⚙️ 設定 → 進階設定 →「完整備份匯入」。";
+    }
+  }catch(e){}
+  if(!kind){
+    try{
+      const payload = JSON.parse(new TextDecoder("utf-8").decode(buffer));
+      if(payload && payload.source && payload.source !== "roleplayer"){
+        kind = "other";
+        guidance = "這是語音產生器的設定檔，roleplayer 已與它獨立，不能匯入這裡。";
+      }else if(payload && payload.app === "roleplayer-settings"){
+        kind = "settings";
+        guidance = "這是「設定備份」JSON（只有設定與自訂角色），這個入口不能匯入。請改到 ⚙️ 設定 → 進階設定 →「匯入設定（JSON）」，再選這個檔案。";
+      }
+    }catch(e){}
+  }
+  return kind && kind !== expected ? guidance : null;
+}
 $("exportSettingsBtn").addEventListener("click", () => {
   const includeKeys = confirm("匯出的設定檔要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
   const exportedSettings = { ...settings };
@@ -1968,8 +2009,9 @@ $("importSettingsFile").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if(!file) return;
+  const buffer = await file.arrayBuffer();
   try{
-    const payload = JSON.parse(await file.text());
+    const payload = JSON.parse(new TextDecoder("utf-8").decode(buffer));
     if(payload.source && payload.source !== "roleplayer") throw new Error("這是語音產生器的設定檔，roleplayer 已與它獨立，不能匯入");
     if(payload.app !== "roleplayer-settings" || !payload.settings) throw new Error("這不是 roleplayer 的設定檔");
     if(!confirm("匯入設定會覆蓋目前的設定、自訂角色與版本紀錄，確定要匯入嗎？")) return;
@@ -1987,7 +2029,9 @@ $("importSettingsFile").addEventListener("change", async e => {
     closeOverlay("settingsOverlay");
     setStatus("設定匯入完成" + (payload.includesKeys ? "" : "（此檔不含 API key，請到 ⚙️ 設定補填）") + "。");
   }catch(err){
-    setStatus("匯入失敗：" + err.message);
+    const guidance = await wrongImportGuidance(buffer, "settings").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "匯入失敗：" + err.message + "（未改動任何資料）");
   }
 });
 $("exportAudioBtn").addEventListener("click", async () => {
@@ -2078,8 +2122,9 @@ $("importBackupFile").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if(!file) return;
+  const buffer = await file.arrayBuffer();
   try{
-    pendingBackup = await parseBackupZip(await file.arrayBuffer());
+    pendingBackup = await parseBackupZip(buffer);
     const backupHistoryCount = pendingBackup.histories
       ? Object.values(pendingBackup.histories).reduce((sum, list) => sum + list.length, 0) : null;
     const currentHistoryCount = Object.values(histories).reduce((sum, list) => sum + (list || []).length, 0);
@@ -2097,7 +2142,9 @@ $("importBackupFile").addEventListener("change", async e => {
     openOverlay("backupImportOverlay");
   }catch(err){
     pendingBackup = null;
-    setStatus("完整備份匯入失敗：" + err.message + "（未改動任何資料）");
+    const guidance = await wrongImportGuidance(buffer, "backup").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "完整備份匯入失敗：" + err.message + "（未改動任何資料）");
   }
 });
 $("backupImportCancel").addEventListener("click", () => {
@@ -2250,8 +2297,9 @@ $("openArchiveFile").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if(!file) return;
+  const buffer = await file.arrayBuffer();
   try{
-    const archive = await parseChatArchiveZip(await file.arrayBuffer());
+    const archive = await parseChatArchiveZip(buffer);
     if(!DEFAULT_ROLES.some(r => r.id === archive.manifest.role.id))
       throw new Error("存檔的角色（" + archive.manifest.role.id + "）在這裡不存在，無法開啟");
     pendingArchive = archive;
@@ -2268,7 +2316,9 @@ $("openArchiveFile").addEventListener("change", async e => {
     openOverlay("archiveOpenOverlay");
   }catch(err){
     pendingArchive = null;
-    setStatus("開啟存檔失敗：" + err.message + "（未改動任何資料）");
+    const guidance = await wrongImportGuidance(buffer, "archive").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "開啟存檔失敗：" + err.message + "（未改動任何資料）");
   }
 });
 $("archiveOpenCancel").addEventListener("click", () => {
