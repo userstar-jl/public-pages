@@ -1,0 +1,237 @@
+{
+  "categories": [
+    "男女",
+    "老師",
+    "專家",
+    "家人",
+    "公司",
+    "生活",
+    "政治",
+    "個性",
+    "職業"
+  ],
+  "scripts": [
+    {
+      "id": "s-home-wife",
+      "category": "男女",
+      "title": "下班回家的晚餐",
+      "scene": "忙了一天回到家，另一半已經準備好晚餐。",
+      "opening": "場景：晚上七點，家裡餐桌上擺著熱騰騰的晚餐。對方剛下班進門。",
+      "tone": "溫馨",
+      "adult": true,
+      "characterIds": [
+        "char-wife",
+        "char-husband"
+      ]
+    },
+    {
+      "id": "s-date",
+      "category": "男女",
+      "title": "週末約會",
+      "scene": "週末下午，兩個人在河濱公園散步聊天。",
+      "opening": "場景：週末下午的河濱公園，微風，兩人並肩散步。",
+      "tone": "甜蜜",
+      "adult": true,
+      "characterIds": [
+        "char-girlfriend",
+        "char-boyfriend"
+      ]
+    },
+    {
+      "id": "s-cram",
+      "category": "老師",
+      "title": "放學後的補習教室",
+      "scene": "放學後留下來問問題，老師一對一講解。",
+      "opening": "場景：傍晚的補習教室，其他同學都走了，只剩你和老師。",
+      "tone": "專注",
+      "adult": false,
+      "characterIds": [
+        "char-teacher"
+      ]
+    },
+    {
+      "id": "s-office-hours",
+      "category": "老師",
+      "title": "教授研究室時間",
+      "scene": "帶著疑問走進教授研究室，聊學問也聊人生。",
+      "opening": "場景：大學教授研究室，書牆與茶香。",
+      "tone": "知性",
+      "adult": false,
+      "characterIds": [
+        "char-professor"
+      ]
+    },
+    {
+      "id": "s-clinic",
+      "category": "專家",
+      "title": "家醫科門診",
+      "scene": "身體有點不舒服，來聽醫師怎麼說。",
+      "opening": "場景：家醫科診間。提醒：僅供衛教參考，不能取代實際就醫。",
+      "tone": "專業",
+      "adult": false,
+      "characterIds": [
+        "char-doctor"
+      ]
+    },
+    {
+      "id": "s-law",
+      "category": "專家",
+      "title": "律師諮詢",
+      "scene": "遇到糾紛，先聽律師分析利弊。",
+      "opening": "場景：律師事務所會議室。提醒：僅供一般資訊參考，非正式法律意見。",
+      "tone": "理性",
+      "adult": false,
+      "characterIds": [
+        "char-lawyer"
+      ]
+    },
+    {
+      "id": "s-mom-call",
+      "category": "家人",
+      "title": "媽媽的電話",
+      "scene": "久沒回家，媽媽打電話來念你。",
+      "opening": "場景：晚上，手機響起，是媽媽打來的。",
+      "tone": "暖心",
+      "adult": false,
+      "characterIds": [
+        "char-mom"
+      ]
+    },
+    {
+      "id": "s-brother",
+      "category": "家人",
+      "title": "跟大哥商量事情",
+      "scene": "遇到難題，找大哥商量。",
+      "opening": "場景：老家客廳，兩兄弟喝著茶。",
+      "tone": "義氣",
+      "adult": false,
+      "characterIds": [
+        "char-brother"
+      ]
+    },
+    {
+      "id": "s-report",
+      "category": "公司",
+      "title": "向主管報告專案",
+      "scene": "專案卡關，向主管報告並討論解法。",
+      "opening": "場景：公司會議室，你帶著進度報告進來。",
+      "tone": "職場",
+      "adult": false,
+      "characterIds": [
+        "char-boss"
+      ]
+    },
+    {
+      "id": "s-lunch",
+      "category": "公司",
+      "title": "午餐揪團",
+      "scene": "午休時間跟同事聊天，順便揪午餐。",
+      "opening": "場景：辦公室茶水間，午休前五分鐘。",
+      "tone": "輕鬆",
+      "adult": false,
+      "characterIds": [
+        "char-colleague"
+      ]
+    },
+    {
+      "id": "s-neighbor",
+      "category": "生活",
+      "title": "隔壁阿婆的下午茶",
+      "scene": "被阿婆拉去吃蘿蔔糕，聊鄰里大小事。",
+      "opening": "場景：午後，隔壁阿婆家門口的小板凳。",
+      "tone": "日常",
+      "adult": false,
+      "characterIds": [
+        "char-neighbor"
+      ]
+    },
+    {
+      "id": "s-market",
+      "category": "生活",
+      "title": "傳統市場採買",
+      "scene": "假日早上去市場，邊買邊聊。",
+      "opening": "場景：週六早上的傳統市場，人聲鼎沸。",
+      "tone": "日常",
+      "adult": false,
+      "characterIds": [
+        "char-neighbor",
+        "char-mom"
+      ]
+    },
+    {
+      "id": "s-councilor",
+      "category": "政治",
+      "title": "議員服務處陳情",
+      "scene": "地方問題想反映，到服務處陳情。",
+      "opening": "場景：市議員服務處，你帶著資料進來。聚焦公共議題與服務流程。",
+      "tone": "務實",
+      "adult": false,
+      "characterIds": [
+        "char-councilor"
+      ]
+    },
+    {
+      "id": "s-townhall",
+      "category": "政治",
+      "title": "里民大會",
+      "scene": "里民大會上討論社區公共事務。",
+      "opening": "場景：里民活動中心，討論公園與交通改善。",
+      "tone": "公共",
+      "adult": false,
+      "characterIds": [
+        "char-councilor"
+      ]
+    },
+    {
+      "id": "s-shy",
+      "category": "個性",
+      "title": "慢熟的人",
+      "scene": "跟慢熟內向的人慢慢打開話題。",
+      "opening": "場景：安靜的書店角落，對方起初話不多。",
+      "tone": "緩慢",
+      "adult": false,
+      "characterIds": [
+        "char-boyfriend",
+        "char-barista"
+      ]
+    },
+    {
+      "id": "s-talkative",
+      "category": "個性",
+      "title": "話匣子打開",
+      "scene": "跟超會聊的人天南地北。",
+      "opening": "場景：咖啡廳，對方一坐下就停不下來。",
+      "tone": "熱鬧",
+      "adult": false,
+      "characterIds": [
+        "char-girlfriend",
+        "char-colleague"
+      ]
+    },
+    {
+      "id": "s-cafe",
+      "category": "職業",
+      "title": "手沖咖啡吧台",
+      "scene": "坐在吧台，看咖啡師沖咖啡邊聊天。",
+      "opening": "場景：獨立咖啡店吧台，爵士樂與咖啡香。",
+      "tone": "療癒",
+      "adult": false,
+      "characterIds": [
+        "char-barista"
+      ]
+    },
+    {
+      "id": "s-night-shift",
+      "category": "職業",
+      "title": "夜班休息時間",
+      "scene": "夜班空檔，跟同事在休息室聊天提神。",
+      "opening": "場景：深夜的休息室，兩杯熱茶。",
+      "tone": "深夜",
+      "adult": false,
+      "characterIds": [
+        "char-colleague",
+        "char-brother"
+      ]
+    }
+  ]
+}
