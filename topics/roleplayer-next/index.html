@@ -206,6 +206,7 @@
   <button class="icon-btn" id="libraryBtn" title="劇本庫：選劇本再選角色">📚</button>
   <button class="icon-btn" id="convBtn" title="對話列表">💬</button>
   <button class="icon-btn" id="charLibBtn" title="角色庫">👥</button>
+  <button class="icon-btn" id="voiceGenBtn" title="語音產生">🎙️</button>
   <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
   <button class="icon-btn" id="saveArchiveBtn" aria-label="存檔" title="存檔：把目前對話與語音存成一個存檔包下載">💾</button>
   <button class="icon-btn" id="openArchiveBtn" aria-label="開啟存檔" title="開啟：選之前存的存檔包，載入為一串新對話">📂</button>
@@ -313,6 +314,33 @@
   <div class="btns"><button class="btn primary" id="ceSaveBtn">💾 儲存角色</button><button class="btn" data-close="charEditorOverlay">取消</button></div>
 </div></div>
 
+
+<div class="overlay" id="voiceGenOverlay"><div class="card">
+  <h2>🎙️ 語音產生</h2>
+  <div class="card-body">
+    <p class="hint" style="text-align:left;padding:0 0 10px">打字直接產生語音，不進聊天對話。供應商與括號處理沿用 ⚙️ 設定；產生的語音會存進產生紀錄與已存語音清單。</p>
+    <label for="vgText">要唸的文字</label>
+    <textarea id="vgText" rows="4" placeholder="輸入要合成語音的文字…（括號動作依設定處理）"></textarea>
+    <p class="hint" id="vgCount" style="text-align:left;padding:4px 0 0">0 字</p>
+    <p class="hint" id="vgProvider" style="text-align:left;padding:4px 0 0"></p>
+    <div id="vgGeminiWrap">
+      <label for="vgGeminiVoice">Gemini 語音</label>
+      <select id="vgGeminiVoice"></select>
+    </div>
+    <div id="vgFishWrap" style="display:none">
+      <label for="vgFishVoice">Fish 聲音（從 ⚙️ 設定的聲音庫選）</label>
+      <select id="vgFishVoice"></select>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn primary" id="vgGenBtn" type="button">🔊 產生語音</button>
+      <button class="btn" id="vgClearBtn" type="button">清除文字</button>
+    </div>
+    <label style="margin-top:18px">產生紀錄</label>
+    <div id="vgList"></div>
+  </div>
+  <div class="btns"><button class="btn" data-close="voiceGenOverlay">關閉</button></div>
+</div></div>
+
 <div class="overlay" id="settingsOverlay"><div class="card settings-card">
   <div class="card-head"><h2>⚙️ 設定</h2></div>
   <div class="card-body">
@@ -397,6 +425,7 @@
       <ul>
         <li>內建劇本與角色：放在本站的 <b>data/scripts.json</b> 與 <b>data/characters.json</b>，開啟頁面時載入，所有人看到同一份。</li>
         <li>👥 <b>角色庫</b>（頂欄）：新增／編輯／複製／刪除自訂角色，屬性滑桿＋MBTI 即時編譯成角色設定；編輯內建角色會另存為自訂副本。</li>
+        <li>🎙️ <b>語音產生</b>（頂欄）：打字直接產生語音（voice-studio 功能併入），產生紀錄與音訊存在這台瀏覽器，跟著設定備份／完整備份一起匯出，與舊 voice-studio 頁面資料互不相通。</li>
         <li>API key、設定、自訂角色、對話列表：存在<b>這台瀏覽器</b>的 localStorage。已存語音：存在這台瀏覽器的 IndexedDB，重聽不重新合成、不扣額度。</li>
         <li>本站是純靜態頁面，沒有伺服器接收你的資料；聊天與通話由你的瀏覽器直接連 Google，Fish 語音直接連 Fish Audio。</li>
         <li>換瀏覽器、換裝置或清除網站資料，你的資料就不見了，所以要靠下面的備份搬家。</li>
@@ -491,7 +520,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.5.0"; // 2026-12-30：藍圖第二期角色屬性編輯器（👥 角色庫：新增/編輯/複製/刪除自訂角色，屬性滑桿+MBTI+編譯預覽）
+const APP_VERSION = "v0.6.0"; // 2026-12-30：藍圖第三期語音產生分頁（🎙️ 直接打字產生語音＋產生紀錄，併入 voice-studio 功能，資料與舊頁隔離）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -558,6 +587,7 @@ if(settings.fishVoiceName && settings.fishVoiceId && !fishVoices.some(v => v.voi
   store.set("fishVoices", fishVoices);
 }
 let customCharacters = store.get("characters", []);
+let voiceItems = store.get("voiceItems", []); // 🎙️ 語音產生紀錄（與舊 voice-studio 隔離）
 let conversations = store.get("conversations", []);
 let currentConvId = store.get("currentConv", "");
 let pickedScript = null;
@@ -2251,6 +2281,113 @@ $("archiveOpenConfirm").addEventListener("click", async () => {
   }
 });
 
+
+/* ===== 🎙️ 語音產生分頁（藍圖第三期，併入 voice-studio 直接產生功能） ===== */
+function vgProviderText(){
+  const bracket = "　括號處理：" + (settings.bracketProcessing ? "開" : "關");
+  if(settings.voiceProvider === "fish"){
+    const voiceName = effectiveFishVoiceName();
+    return "供應商：🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + (voiceName ? " · 預設 " + voiceName : "") + "）" + bracket;
+  }
+  return "供應商：✨ Gemini（預設 " + (settings.voice || "Kore") + "）" + bracket;
+}
+function fillVoiceGenForm(){
+  $("vgProvider").textContent = vgProviderText();
+  const isFish = settings.voiceProvider === "fish";
+  $("vgGeminiWrap").style.display = isFish ? "none" : "";
+  $("vgFishWrap").style.display = isFish ? "" : "none";
+  $("vgGeminiVoice").innerHTML = GEMINI_VOICES.map(([v, label]) =>
+    '<option value="' + v + '">' + v + "（" + label + "）</option>").join("");
+  $("vgGeminiVoice").value = GEMINI_VOICES.some(([v]) => v === settings.voice) ? settings.voice : "Kore";
+  const defName = effectiveFishVoiceName();
+  $("vgFishVoice").innerHTML =
+    '<option value="">預設' + (defName ? "（" + escapeHtml(defName) + "）" : "（尚未設定）") + "</option>"
+    + fishVoices.map(v => '<option value="' + escapeHtml(v.id) + '">' + escapeHtml(v.name) + "</option>").join("");
+  $("vgCount").textContent = $("vgText").value.length + " 字";
+  renderVoiceItems();
+}
+function renderVoiceItems(){
+  const list = $("vgList");
+  list.innerHTML = voiceItems.length ? "" : '<p class="hint">還沒有產生紀錄。輸入文字按「🔊 產生語音」就會出現在這裡。</p>';
+  voiceItems.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "conv-row";
+    const grow = document.createElement("div"); grow.className = "grow"; grow.style.cursor = "default";
+    grow.innerHTML = '<div class="title" style="white-space:normal">' + escapeHtml(item.text) + "</div>"
+      + '<div class="sub">' + escapeHtml(item.voiceName || "") + " · "
+      + (item.provider === "fish" ? "🐟 Fish Audio" : "✨ Gemini") + " · "
+      + new Date(item.ts || 0).toLocaleString("zh-TW", { hour12:false }) + "</div>";
+    const play = document.createElement("button"); play.className = "btn"; play.textContent = "▶️ 播放";
+    play.addEventListener("click", async () => {
+      const rec = await idbGetAudio(item.id);
+      if(!rec || !rec.blob){ alert("▶️ 找不到這段已存語音\n\n可能已被清除（清除全部已存語音／匯入覆蓋）。文字還在紀錄裡，可以重新產生。"); return; }
+      unlockAudio();
+      try{ await playBlob(rec.blob); }
+      catch(e){ reportVoiceError(e, "播放產生紀錄"); }
+    });
+    const copy = document.createElement("button"); copy.className = "btn"; copy.textContent = "📋 複製對話";
+    copy.addEventListener("click", async () => {
+      try{ await navigator.clipboard.writeText(item.text); copy.textContent = "✅ 已複製"; }
+      catch(e){ alert("📋 複製失敗\n\n瀏覽器不允許存取剪貼簿，請長按或選取文字手動複製。"); return; }
+      setTimeout(() => copy.textContent = "📋 複製對話", 1500);
+    });
+    const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "🗑️ 刪除對話";
+    del.addEventListener("click", async () => {
+      if(!confirm("刪除這筆產生紀錄與它的語音？")) return;
+      voiceItems = voiceItems.filter(x => x.id !== item.id);
+      store.set("voiceItems", voiceItems);
+      await idbDeleteAudio(item.id);
+      renderVoiceItems();
+      refreshAudioStorageInfo();
+    });
+    row.append(grow, play, copy, del);
+    list.appendChild(row);
+  });
+}
+$("voiceGenBtn").addEventListener("click", () => { fillVoiceGenForm(); openOverlay("voiceGenOverlay"); });
+$("vgText").addEventListener("input", () => { $("vgCount").textContent = $("vgText").value.length + " 字"; });
+$("vgClearBtn").addEventListener("click", () => {
+  $("vgText").value = "";
+  $("vgCount").textContent = "0 字";
+  $("vgText").focus();
+});
+$("vgGenBtn").addEventListener("click", async () => {
+  const text = $("vgText").value.trim();
+  if(!text){ alert("❌ 先輸入要唸的文字。"); $("vgText").focus(); return; }
+  const isFish = settings.voiceProvider === "fish";
+  const fishSel = isFish ? fishVoices.find(v => v.id === $("vgFishVoice").value) : null;
+  const voiceName = isFish
+    ? (fishSel ? fishSel.name : (effectiveFishVoiceName() || "預設聲音"))
+    : $("vgGeminiVoice").value;
+  /* 暫時 character 帶所選聲音，不改全域 settings */
+  const tempCharacter = { name:"語音產生", voice:{
+    geminiVoice: $("vgGeminiVoice").value,
+    fishVoiceId: fishSel ? fishSel.voiceId : "",
+    fishVoiceName: fishSel ? fishSel.name : ""
+  } };
+  const btn = $("vgGenBtn");
+  btn.disabled = true;
+  btn.textContent = "⏳ 合成中…";
+  unlockAudio();
+  try{
+    const { blob, provider } = await synthesize(text, tempCharacter);
+    const item = { id:newId(), text, voiceName, provider, ts:Date.now() };
+    voiceItems.unshift(item);
+    store.set("voiceItems", voiceItems);
+    await idbPutAudio(item.id, blob, { role:"語音產生", text, provider, voiceName });
+    renderVoiceItems();
+    refreshAudioStorageInfo();
+    setStatus("🎙️ 語音已產生（" + voiceName + "），已存進產生紀錄。");
+    try{ await playBlob(blob); }
+    catch(e){ reportVoiceError(e, "播放剛產生的語音（已存進產生紀錄，可按 ▶️ 重播）"); }
+  }catch(e){
+    reportVoiceError(e, "語音產生");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "🔊 產生語音";
+  }
+});
+
 /* ===== ℹ️ 技術說明 ===== */
 $("infoBtn").addEventListener("click", () => {
   $("infoTextModel").textContent = settings.textModel;
@@ -2461,7 +2598,7 @@ $("exportDataBtn").addEventListener("click", () => {
   const payload = {
     app:"roleplayer-next-settings", source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
     settings: includeKeys ? settings : { ...settings, key:"", fishKey:"" },
-    characters: customCharacters
+    characters: customCharacters, voiceItems
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
@@ -2482,6 +2619,10 @@ $("importDataFile").addEventListener("change", async e => {
     if(!confirm("匯入設定會覆蓋目前的設定與自訂角色" + (Array.isArray(data.conversations) ? "，以及對話列表（" + data.conversations.length + " 串對話）" : "") + "，確定要匯入嗎？")) return;
     settings = Object.assign(settings, data.settings || {});
     customCharacters = Array.isArray(data.characters) ? data.characters : customCharacters;
+    if(Array.isArray(data.voiceItems)){
+      voiceItems = data.voiceItems.filter(v => v && v.id && v.text);
+      store.set("voiceItems", voiceItems);
+    }
     if(Array.isArray(data.conversations)){
       conversations = sanitizeConversations(data.conversations);
       currentConvId = conversations[0]?.id || "";
@@ -2783,7 +2924,7 @@ function buildSettingsPayload(includeKeys){
   return {
     app: "roleplayer-next-settings", source: "roleplayer-next", version: 1,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
-    settings: exportedSettings, characters: customCharacters, fishVoices
+    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems
   };
 }
 function applySettingsPayload(payload){
@@ -2795,6 +2936,10 @@ function applySettingsPayload(payload){
   if(Array.isArray(payload.fishVoices)){
     fishVoices = payload.fishVoices.filter(v => v && v.name && v.voiceId);
     store.set("fishVoices", fishVoices);
+  }
+  if(Array.isArray(payload.voiceItems)){
+    voiceItems = payload.voiceItems.filter(v => v && v.id && v.text);
+    store.set("voiceItems", voiceItems);
   }
   saveSettings();
   updateVoiceBtn();
