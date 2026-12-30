@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>服裝／姿勢挑選頁</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ef;--card:#fff;--text:#29231f;--muted:#766d64;--line:#e4dcd2;--accent:#176b52;--accent2:#8a5a2b;--soft:#e9f2ed;--danger:#9b3434;--shadow:0 12px 32px rgba(60,45,30,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#171512;--card:#23201c;--text:#f2ece4;--muted:#b8aa9b;--line:#3a342d;--accent:#63c7a5;--accent2:#d6a15f;--soft:#20362d;--danger:#ff9b9b;--shadow:0 12px 32px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+button,input,select,textarea{font:inherit}button{cursor:pointer}header{padding:34px 20px 18px;text-align:center}h1{margin:0;font-size:clamp(1.8rem,5vw,2.7rem);letter-spacing:.02em}.sub{max-width:780px;margin:10px auto 0;color:var(--muted)}
+.notice{max-width:1180px;margin:14px auto 0;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--muted);font-size:.92rem}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 150px}.tabs{display:flex;gap:10px;justify-content:center;margin:8px 0 18px}.tabs button,.chip,.smallbtn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:9px 16px}.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.toolbar{display:grid;grid-template-columns:1fr 190px 190px auto;gap:10px;margin-bottom:14px}.toolbar input,.toolbar select,.field select,.field input{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:11px 12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:thin}.chip{white-space:nowrap;padding:7px 12px;font-size:.92rem}.chip.active{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.status{color:var(--muted);margin:4px 2px 14px}.error{border:1px solid var(--danger);color:var(--danger);background:var(--card);border-radius:14px;padding:16px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}.card{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 3px 14px rgba(60,45,30,.06);display:flex;flex-direction:column}.card.selected{outline:3px solid var(--accent);outline-offset:-3px}.thumb{position:relative;aspect-ratio:3/4;background:#ddd;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover;display:block}.badge{position:absolute;left:10px;top:10px;background:rgba(20,18,16,.78);color:#fff;border-radius:999px;padding:3px 9px;font-size:.8rem}.fav{position:absolute;right:10px;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#8a5a2b;font-size:1.15rem}.body{padding:13px;display:flex;flex-direction:column;gap:7px;flex:1}.meta{color:var(--accent2);font-size:.86rem;font-weight:700}.title{font-weight:750;line-height:1.4}.summary{color:var(--muted);font-size:.9rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tags{color:var(--muted);font-size:.82rem}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.actions button{border:1px solid var(--line);border-radius:11px;padding:9px 8px;background:var(--card);color:var(--text)}.actions .pick{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}.marks{display:flex;gap:6px}.marks button{flex:1;border:0;background:transparent;color:var(--muted);padding:3px;font-size:.84rem}.marks button.on{color:var(--accent);font-weight:800}
+.load{display:block;margin:24px auto;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:12px 24px;font-weight:750}.load[hidden]{display:none}
+.tray{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(1180px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:14px;z-index:20}.traygrid{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr auto;gap:10px;align-items:end}.chosen{min-width:0}.chosen label,.field label{display:block;color:var(--muted);font-size:.82rem;margin-bottom:4px}.chosen div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:750}.copy{border:0;border-radius:13px;background:var(--accent);color:#fff;padding:12px 18px;font-weight:800;white-space:nowrap}.copy:disabled{opacity:.45;cursor:not-allowed}.toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);background:#211d19;color:#fff;border-radius:999px;padding:10px 18px;z-index:40;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(920px,94vw);background:var(--card);color:var(--text);box-shadow:var(--shadow)}dialog::backdrop{background:rgba(0,0,0,.62)}.modal{display:grid;grid-template-columns:minmax(280px,1fr) 320px}.modal img{width:100%;height:min(78vh,760px);object-fit:contain;background:#111}.modalinfo{padding:22px}.modalinfo h2{margin:4px 0 10px}.modalinfo p{color:var(--muted)}.modalinfo a{color:var(--accent);font-weight:700}.close{float:right;border:0;background:transparent;color:var(--text);font-size:1.6rem}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 170px;color:var(--muted);font-size:.9rem;text-align:center}footer a{color:var(--accent)}
+@media(max-width:900px){.toolbar{grid-template-columns:1fr 1fr}.traygrid{grid-template-columns:1fr 1fr}.copy{grid-column:1/-1}.modal{grid-template-columns:1fr}.modal img{height:58vh}main{padding-bottom:230px}footer{padding-bottom:250px}.toast{bottom:238px}}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.body{padding:10px}.summary{display:none}.toolbar{grid-template-columns:1fr}.tabs button{flex:1}header{padding-top:24px}.tray{bottom:8px;padding:11px}.chosen div{font-size:.92rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>服裝／姿勢挑選頁</h1>
+  <p class="sub">滑圖挑一套服裝、一個姿勢，再複製出圖指令回 Muse。不用記 A1、B2，也不會把不同組的編號搞混。</p>
+  <div class="notice">公開安全版：本頁不放身份圖、成品圖或 API key；收藏、已拍與最近選擇只存在這台裝置的瀏覽器。縮圖與資料即時連回 AI Pose Gallery 原站／公開 repo，不複製進本站。</div>
+</header>
+<main>
+  <nav class="tabs" aria-label="挑選類型">
+    <button id="tab-outfit" class="active" type="button">選服裝</button>
+    <button id="tab-pose" type="button">選姿勢</button>
+  </nav>
+  <section class="toolbar">
+    <input id="search" type="search" placeholder="搜尋：旗袍、墨綠、回眸、扶腰、char_056…">
+    <select id="category" aria-label="分類"></select>
+    <select id="view" aria-label="顯示方式">
+      <option value="all">全部顯示</option>
+      <option value="fav">只看收藏</option>
+      <option value="undone">隱藏已拍</option>
+      <option value="recent">最近選過</option>
+    </select>
+    <button id="random" class="smallbtn" type="button">隨機一組</button>
+  </section>
+  <div id="chips" class="chips"></div>
+  <div id="status" class="status">正在載入圖庫資料…</div>
+  <div id="error"></div>
+  <section id="grid" class="grid" aria-live="polite"></section>
+  <button id="load" class="load" type="button" hidden>載入更多</button>
+</main>
+<footer>
+  資料與縮圖來源：<a href="https://ai-pose-gallery.anhao.app" target="_blank" rel="noopener">AI Pose Gallery</a>／
+  <a href="https://github.com/anhao/ai-pose-gallery-zh" target="_blank" rel="noopener">anhao/ai-pose-gallery-zh</a>。
+  圖片與原始資料權利歸原作者／原站；本頁僅作挑選索引與連結。
+</footer>
+
+<section class="tray" aria-label="目前組合">
+  <div class="traygrid">
+    <div class="chosen"><label>服裝</label><div id="chosen-outfit">尚未選擇</div></div>
+    <div class="chosen"><label>姿勢</label><div id="chosen-pose">尚未選擇</div></div>
+    <div class="field"><label for="identity">身份代號</label><select id="identity">
+      <option>長黑直髮身份圖</option><option>目前替身</option><option>影片第 2 張幀</option><option>我會另外上傳身份圖</option>
+    </select></div>
+    <div class="field"><label for="scene">場景</label><select id="scene">
+      <option>由 Muse 依服裝搭配</option><option>老街茶館門口・傍晚</option><option>老屋咖啡館庭院・午後</option><option>現代辦公室窗邊・白天</option><option>晚宴會場入口・夜晚</option><option>城市街道・傍晚</option><option>海邊度假場景・午後</option>
+    </select></div>
+    <div class="field"><label for="realism">真人感</label><select id="realism">
+      <option value="2">2 日常手機</option><option value="1">1 乾淨寫真</option><option value="3">3 紀實抓拍</option>
+    </select></div>
+    <button id="copy" class="copy" type="button" disabled>複製出圖指令</button>
+  </div>
+</section>
+<div id="toast" class="toast" role="status"></div>
+
+<dialog id="dialog">
+  <div class="modal">
+    <img id="modal-img" alt="">
+    <div class="modalinfo">
+      <button class="close" id="close" type="button" aria-label="關閉">×</button>
+      <div class="meta" id="modal-meta"></div>
+      <h2 id="modal-title"></h2>
+      <p id="modal-summary"></p>
+      <p id="modal-tags"></p>
+      <p><a id="modal-source" target="_blank" rel="noopener">在原站開啟縮圖來源</a></p>
+      <button id="modal-pick" class="copy" type="button">選這個</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const SOURCE='https://ai-pose-gallery.anhao.app/';
+const DATA={
+ outfit:'https://raw.githubusercontent.com/anhao/ai-pose-gallery-zh/main/data/character-zh.json',
+ pose:'https://raw.githubusercontent.com/anhao/ai-pose-gallery-zh/main/data/pose-zh.json'
+};
+const EXCLUDED_POSE_CATEGORIES=new Set(['性感・大胆系','挤胸・强调事业线系','趴卧','跪立・四肢着地','正常位（传教士）','后入位','背向坐位','骑乘位','立位','立位贴身','侧卧位','坐位','面对面坐位','坐位贴身','贴身']);
+const state={tab:'outfit',items:{outfit:[],pose:[]},filtered:[],shown:60,selected:{outfit:null,pose:null},modal:null};
+const $=id=>document.getElementById(id);
+const store={
+ get(k,f){try{return JSON.parse(localStorage.getItem('picker:'+k))??f}catch{return f}},
+ set(k,v){try{localStorage.setItem('picker:'+k,JSON.stringify(v))}catch{}}
+};
+let favorites=new Set(store.get('favorites',[]));
+let done=new Set(store.get('done',[]));
+let recent=store.get('recent',[]);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const trad=s=>String(s??'').replaceAll('国风雅韵','國風雅韻').replaceAll('礼服派对','禮服派對').replaceAll('纯欲辣妹','純欲辣妹').replaceAll('法式复古','法式復古').replaceAll('日韩日常','日韓日常').replaceAll('街头潮酷','街頭潮酷').replaceAll('甜美哥特','甜美哥德').replaceAll('学院制服','學院制服').replaceAll('运动休闲','運動休閒').replaceAll('泳装度假','泳裝度假').replaceAll('幻想立绘','幻想立繪').replaceAll('都市职场','都市職場').replaceAll('全身单人・标准系','全身單人・標準系').replaceAll('全身单人・性感系','全身單人・性感系').replaceAll('上半身单人','上半身單人');
+function normalize(type,x){
+ if(type==='outfit')return{id:x.id,type,category:trad(x['分类']),title:x['标题'],summary:x['穿搭摘要'],tags:x['标签']||[],thumb:SOURCE+x['缩略图'],search:x['检索']||''};
+ return{id:x.id,type,category:trad(x['分类']),system:trad(x['体系']),title:x['姿势名称'],summary:`${trad(x['体系'])}・${trad(x['分类'])}・${trad(x['角度'])}`,tags:[x['姿势编号'],trad(x['角度'])],thumb:SOURCE+x['缩略图'],search:x['检索']||''};
+}
+async function loadData(){
+ try{
+  const [o,p]=await Promise.all(Object.values(DATA).map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' HTTP '+r.status);return r.json()}));
+  state.items.outfit=o.map(x=>normalize('outfit',x));
+  state.items.pose=p.filter(x=>x['体系']!=='双人缠绵'&&!EXCLUDED_POSE_CATEGORIES.has(x['分类'])).map(x=>normalize('pose',x));
+  restoreSelection();buildCategories();applyFilters();
+ }catch(e){
+  $('status').textContent='圖庫資料載入失敗。';
+  $('error').innerHTML=`<div class="error">無法從原站公開資料載入清單。請檢查網路後重新整理，或直接前往 <a href="${SOURCE}" target="_blank" rel="noopener">AI Pose Gallery</a> 挑選。<br><small>${esc(e.message)}</small></div>`;
+ }
+}
+function categories(){return [...new Set(state.items[state.tab].map(x=>x.category))].sort((a,b)=>a.localeCompare(b,'zh-Hant'))}
+function buildCategories(){
+ const cats=categories();$('category').innerHTML='<option value="">全部分類</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+ $('chips').innerHTML='<button class="chip active" data-cat="">全部</button>'+cats.map(c=>`<button class="chip" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+ document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{$('category').value=b.dataset.cat;syncChips();applyFilters()});
+}
+function syncChips(){document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.cat===$('category').value))}
+function applyFilters(){
+ const q=$('search').value.trim().toLowerCase(),cat=$('category').value,view=$('view').value;
+ let list=state.items[state.tab].filter(x=>(!cat||x.category===cat)&&(!q||(`${x.id} ${x.title} ${x.summary} ${x.tags.join(' ')} ${x.search}`).toLowerCase().includes(q)));
+ if(view==='fav')list=list.filter(x=>favorites.has(x.type+':'+x.id));
+ if(view==='undone')list=list.filter(x=>!done.has(x.type+':'+x.id));
+ if(view==='recent'){const order=new Map(recent.map((id,i)=>[id,i]));list=list.filter(x=>order.has(x.type+':'+x.id)).sort((a,b)=>order.get(a.type+':'+a.id)-order.get(b.type+':'+b.id))}
+ state.filtered=list;state.shown=60;render();
+}
+function render(){
+ const list=state.filtered.slice(0,state.shown);
+ $('status').textContent=`${state.tab==='outfit'?'服裝':'姿勢'}共 ${state.filtered.length} 項，目前顯示 ${list.length} 項。`;
+ $('grid').innerHTML=list.map(card).join('')||'<p>沒有符合條件的項目。</p>';
+ $('load').hidden=state.shown>=state.filtered.length;
+ bindCards();
+}
+function card(x){
+ const key=x.type+':'+x.id,sel=state.selected[x.type]?.id===x.id;
+ return `<article class="card ${sel?'selected':''}" data-id="${esc(x.id)}">
+  <div class="thumb"><img loading="lazy" src="${esc(x.thumb)}" alt="${esc(x.title)}" referrerpolicy="no-referrer"><span class="badge">${esc(x.id)}</span><button class="fav" data-fav="${esc(key)}" aria-label="收藏">${favorites.has(key)?'★':'☆'}</button></div>
+  <div class="body"><div class="meta">${esc(x.category)}</div><div class="title">${esc(x.title)}</div><div class="summary">${esc(x.summary)}</div><div class="tags">${esc(x.tags.join('・'))}</div>
+  <div class="marks"><button data-done="${esc(key)}" class="${done.has(key)?'on':''}">${done.has(key)?'✓ 已拍':'標記已拍'}</button></div>
+  <div class="actions"><button data-preview="${esc(x.id)}">放大看</button><button class="pick" data-pick="${esc(x.id)}">${sel?'已選':'選這個'}</button></div></div></article>`;
+}
+function find(id){return state.items[state.tab].find(x=>x.id===id)}
+function bindCards(){
+ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>select(find(b.dataset.pick)));
+ document.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>preview(find(b.dataset.preview)));
+ document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>{toggleSet(favorites,b.dataset.fav);store.set('favorites',[...favorites]);render()});
+ document.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{toggleSet(done,b.dataset.done);store.set('done',[...done]);applyFilters()});
+}
+function toggleSet(set,key){set.has(key)?set.delete(key):set.add(key)}
+function select(x){
+ if(!x)return;state.selected[x.type]=x;
+ const key=x.type+':'+x.id;recent=[key,...recent.filter(v=>v!==key)].slice(0,80);store.set('recent',recent);
+ store.set('selected',{outfit:state.selected.outfit?.id||null,pose:state.selected.pose?.id||null});
+ updateTray();render();toast(`已選${x.type==='outfit'?'服裝':'姿勢'} ${x.id}`);
+}
+function restoreSelection(){
+ const s=store.get('selected',{});
+ state.selected.outfit=state.items.outfit.find(x=>x.id===s.outfit)||null;
+ state.selected.pose=state.items.pose.find(x=>x.id===s.pose)||null;
+ updateTray();
+}
+function updateTray(){
+ $('chosen-outfit').textContent=state.selected.outfit?`${state.selected.outfit.id}｜${state.selected.outfit.title}`:'尚未選擇';
+ $('chosen-pose').textContent=state.selected.pose?`${state.selected.pose.id}｜${state.selected.pose.title}`:'尚未選擇';
+ $('copy').disabled=!(state.selected.outfit&&state.selected.pose);
+}
+function preview(x){
+ if(!x)return;state.modal=x;$('modal-img').src=x.thumb;$('modal-img').alt=x.title;$('modal-meta').textContent=`${x.id}・${x.category}`;$('modal-title').textContent=x.title;$('modal-summary').textContent=x.summary;$('modal-tags').textContent=x.tags.join('・');$('modal-source').href=x.thumb;$('dialog').showModal();
+}
+function command(){
+ const o=state.selected.outfit,p=state.selected.pose;
+ return `用「${$('identity').value}」作身份錨點，只鎖臉和髮型，不取原服裝、原姿勢與背景。\n服裝選 ${o.id}「${o.title}」：${o.summary}\n姿勢選 ${p.id}「${p.title}」：${p.summary}\n場景：${$('scene').value}。真人感強度 ${$('realism').value}，直式 9:16 全身圖。\n服裝參考只取款式、顏色、材質與配件；姿勢參考只取姿勢、重心與鏡頭角度。請下載原圖後出圖並檢查臉、手指與雙腳。`;
+}
+async function copyText(text){
+ try{await navigator.clipboard.writeText(text);return true}catch{
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();return ok;
+ }
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),2200)}
+function setTab(tab){state.tab=tab;$('tab-outfit').classList.toggle('active',tab==='outfit');$('tab-pose').classList.toggle('active',tab==='pose');$('search').value='';buildCategories();applyFilters();window.scrollTo({top:0,behavior:'smooth'})}
+$('tab-outfit').onclick=()=>setTab('outfit');$('tab-pose').onclick=()=>setTab('pose');
+$('search').oninput=applyFilters;$('category').onchange=()=>{syncChips();applyFilters()};$('view').onchange=applyFilters;
+$('load').onclick=()=>{state.shown+=60;render()};
+$('random').onclick=()=>{const pick=a=>a[Math.floor(Math.random()*a.length)];select(pick(state.items.outfit));select(pick(state.items.pose));toast('已隨機配好一組')};
+$('copy').onclick=async()=>{const ok=await copyText(command());toast(ok?'出圖指令已複製，貼回 Muse 即可':'複製失敗，請再按一次或手動選取')};
+$('close').onclick=()=>$('dialog').close();$('modal-pick').onclick=()=>{select(state.modal);$('dialog').close()};
+$('dialog').addEventListener('click',e=>{if(e.target===$('dialog'))$('dialog').close()});
+loadData();
+</script>
+</body>
+</html>
