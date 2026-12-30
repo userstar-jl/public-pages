@@ -574,7 +574,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.9.4"; // 2026-12-30：OpenAI 相容空回覆診斷（finish_reason/實際模型）＋測試額度加大
+const APP_VERSION = "v0.9.5"; // 2026-12-30：括號動作處理放寬長度（長描寫不再被唸出）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1614,13 +1614,13 @@ $("ceSaveBtn").addEventListener("click", () => {
 /* ===== 語音合成（沿用舊兩頁引擎） ===== */
 const FISH_TAGS = [[/輕笑|偷笑|呵呵/,"[laugh]"],[/大笑|哈哈/,"[laugh]"],[/耳邊|小聲|悄悄|低語/,"[whisper]"],[/嘆氣|嘆了口氣/,"[sigh]"],[/喘息|喘氣/,"[breath]"],[/哭|哽咽|啜泣/,"[crying]"],[/害羞|臉紅/,"[shy]"],[/生氣|怒/,"[angry]"],[/驚訝|嚇/,"[surprised]"],[/撒嬌/,"[soft]"]];
 function convertStageDirections(text){
-  return text.replace(/[（(]([^）)]{1,30})[）)]/g, (m, inner) => {
+  return text.replace(/[（(]([^）)]{1,200})[）)]/g, (m, inner) => {
     for(const [re, tag] of FISH_TAGS) if(re.test(inner)) return " " + tag + " ";
     return " ";
   }).replace(/\s+/g, " ").trim();
 }
 function stripStageDirections(text){
-  return text.replace(/[（(][^）)]{1,60}[）)]/g, " ").replace(/\[[a-z ]+\]/gi, " ").replace(/\s+/g, " ").trim();
+  return text.replace(/[（(][^）)]{1,200}[）)]/g, " ").replace(/\[[a-z ]+\]/gi, " ").replace(/\s+/g, " ").trim();
 }
 let ttsCtx = null;
 function ensureAudioCtx(){
