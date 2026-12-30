@@ -370,6 +370,10 @@
     <p class="hint" id="fvHint" style="margin:6px 0 0">先填名稱與 ID，按「測試這個聲音」成功後才能新增。修改時若換了 ID，也要重新測試成功才能儲存。</p>
     <label>🤖 文字模型供應商（聊天／招呼語／記憶摘要用，新增／修改／刪除／選用）</label>
     <div id="tpList"></div>
+    <div class="btns" style="margin:4px 0 2px">
+      <button class="btn" id="tpPresetOrFree" type="button">⚡ OpenRouter 免費（openrouter/free）</button>
+      <button class="btn" id="tpPresetOrVenice" type="button">⚡ OpenRouter Venice Uncensored 免費</button>
+    </div>
     <label for="tpName">供應商名稱</label>
     <input type="text" id="tpName" placeholder="例如：Grok、OpenRouter" autocomplete="off">
     <label for="tpType">類型</label>
@@ -570,7 +574,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.9.1"; // 2026-12-30：NSFW 劇本回覆加長、細節描寫更詳細
+const APP_VERSION = "v0.9.2"; // 2026-12-30：OpenRouter 免費預設一鍵填入＋Referer/Title headers
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -702,7 +706,7 @@ async function callOpenAiText(provider, systemText, contents, opts){
     res = await fetch(baseUrl + "/chat/completions", {
       method:"POST",
       signal: AbortSignal.timeout(opts.timeoutMs || 60000),
-      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + provider.apiKey },
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + provider.apiKey, "HTTP-Referer": location.origin, "X-Title": "roleplayer-next" },
       body: JSON.stringify({
         model: provider.model,
         messages: contentsToOpenAiMessages(systemText, contents),
@@ -2976,6 +2980,17 @@ function renderTextProviders(){
   });
 }
 ["tpName","tpBaseUrl","tpApiKey","tpModel"].forEach(id => $(id).addEventListener("input", tpRefreshAddBtn));
+function tpFillPreset(name, model){
+  tpEditingId = null; tpTestedFor = "";
+  $("tpName").value = name;
+  $("tpBaseUrl").value = "https://openrouter.ai/api/v1";
+  $("tpModel").value = model;
+  $("tpHint").textContent = "已填入 OpenRouter 預設。貼上你的 OpenRouter API key，按「測試這個供應商」成功後新增。";
+  tpRefreshAddBtn();
+  $("tpApiKey").focus();
+}
+$("tpPresetOrFree").addEventListener("click", () => tpFillPreset("OpenRouter 免費", "openrouter/free"));
+$("tpPresetOrVenice").addEventListener("click", () => tpFillPreset("OpenRouter Venice", "cognitivecomputations/dolphin-mistral-24b-venice-edition:free"));
 $("tpCancelEditBtn").addEventListener("click", () =>
   tpClearForm("先填名稱、Base URL、key 與模型，按「測試這個供應商」成功後才能新增。"));
 $("tpTestBtn").addEventListener("click", async () => {
