@@ -85,6 +85,36 @@
   #sendBtn{background:linear-gradient(135deg,var(--accent),var(--accent2))}
   #voiceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem;opacity:.65}
   #voiceBtn.on{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;opacity:1}
+  #callBtn{background:var(--green)}
+  #callBtn.on{background:var(--red);animation:pulse 1.4s infinite}
+  #diceBtn{background:var(--panel);border:1px solid var(--line);width:46px;height:46px;font-size:1.1rem}
+  #playAllBar{display:inline-flex;gap:6px;align-items:center;flex:0 0 auto}
+  .playall-btn{flex:0 0 auto;width:46px;height:46px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);font:inherit;font-size:1.1rem;cursor:pointer;display:grid;place-items:center}
+  .playall-btn:hover{background:var(--panel2)}
+  .playall-btn svg{width:20px;height:20px;display:block;fill:currentColor}
+  .playall-btn:disabled{opacity:.45;cursor:default}
+  #playAllProgress{color:var(--muted);font-size:.8rem;white-space:nowrap}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
+  #status.calling{color:#bbf7d0;border-color:rgba(34,197,94,.5)}
+  .bubble.playing{outline:2px solid var(--accent2);box-shadow:0 0 0 4px rgba(236,72,153,.25)}
+  .typing{color:var(--muted);font-size:.9rem;padding-left:42px}
+  .stt-btn.listening{background:var(--red);color:#fff;opacity:1;animation:pulse 1.4s infinite}
+  details.advanced{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  details.advanced summary{cursor:pointer;font-weight:700;padding:2px 0}
+  .info-card h3{margin:20px 0 6px;font-size:1rem}
+  .info-card h3:first-child{margin-top:6px}
+  .info-card ul{margin:6px 0;padding-left:20px;color:var(--muted);line-height:1.7;font-size:.92rem}
+  .info-card li{margin:4px 0}
+  .info-card b{color:var(--text)}
+  .info-models{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--muted);line-height:1.8;font-size:.9rem;word-break:break-all}
+  .btn.danger{background:#451a2b;border-color:#7f1d3d;color:#fecdd3}
+  #audioListOverlay{z-index:30}
+  #editAudioOverlay{z-index:40}
+  .audio-list-item{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .audio-list-meta{font-size:.8rem;color:var(--muted);margin-bottom:5px;line-height:1.6}
+  .audio-list-text{white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:.95rem}
+  .audio-list-text.unknown{color:var(--muted)}
+  .audio-list-empty{color:var(--muted);text-align:center;padding:26px 0;line-height:1.8}
   .hint{max-width:820px;width:100%;margin:0 auto;padding:0 14px 10px;color:var(--muted);font-size:.78rem;text-align:center}
   .overlay{
     position:fixed;inset:0;background:rgba(10,6,18,.72);backdrop-filter:blur(4px);
@@ -142,7 +172,7 @@
     footer .input-wrap{flex:1 1 100%;order:-1}
     #textInput{padding:11px 44px 11px 13px;font-size:16px}
     .round-btn{width:44px;height:44px;font-size:1.1rem}
-    #voiceBtn{width:40px;height:40px;font-size:1rem}
+    #voiceBtn,#diceBtn,.playall-btn{width:40px;height:40px;font-size:1rem}
     .stt-btn{width:32px;height:32px;font-size:1rem}
     .hint{display:none}
     .overlay{padding:10px}
@@ -158,7 +188,7 @@
   @media (max-width:380px){
     .logo{display:none}
     .round-btn{width:42px;height:42px}
-    #voiceBtn{width:38px;height:38px}
+    #voiceBtn,#diceBtn,.playall-btn{width:38px;height:38px}
     .bubble{max-width:88%}
   }
 </style>
@@ -170,17 +200,31 @@
   <button class="icon-btn" id="libraryBtn" title="劇本庫：選劇本再選角色">📚</button>
   <button class="icon-btn" id="convBtn" title="對話列表">💬</button>
   <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
+  <button class="icon-btn" id="saveArchiveBtn" aria-label="存檔" title="存檔：把目前對話與語音存成一個存檔包下載">💾</button>
+  <button class="icon-btn" id="openArchiveBtn" aria-label="開啟存檔" title="開啟：選之前存的存檔包，載入為一串新對話">📂</button>
+  <input type="file" id="openArchiveFile" accept="application/zip,.zip" style="display:none">
+  <button class="icon-btn" id="clearBtn" title="清除目前對話">🗑️</button>
+  <button class="icon-btn" id="infoBtn" aria-label="技術說明" title="技術說明：角色設定什麼時候送、資料存哪裡、備份格式">ℹ️</button>
 </header>
 <div id="sceneBar">尚未選擇劇本，點「📚 劇本庫」開始。</div>
 <div id="status"></div>
 <main id="chat"></main>
+<div id="providerBadge" style="text-align:center;font-size:.8rem;color:var(--muted);padding:4px 10px 0"></div>
 <footer>
+  <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（可修改再送出）">🎲</button>
   <div class="input-wrap">
-    <textarea id="textInput" rows="1" placeholder="打字聊天…（Enter 送出）" autocomplete="off"></textarea>
+    <textarea id="textInput" rows="1" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off"></textarea>
     <button class="stt-btn" id="micBtn" aria-label="語音輸入" title="語音輸入：用講的轉成文字，填進輸入框">🎙️</button>
   </div>
+  <span id="playAllBar">
+    <button class="playall-btn" id="playAllBtn" aria-label="連續播放" title="連續播放：依序播放目前對話已存的語音（沒有已存音訊的訊息會跳過，不重新合成）"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5.5v13l8-6.5zM12.5 5.5v13l8-6.5z"/></svg></button>
+    <button class="playall-btn" id="playAllPauseBtn" aria-label="暫停" title="暫停" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="playall-btn" id="playAllStopBtn" aria-label="停止" title="停止" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <span id="playAllProgress"></span>
+  </span>
   <button class="round-btn" id="voiceBtn" title="語音回覆：你打字，她用聲音回（開／關）">🔇</button>
   <button class="round-btn" id="sendBtn" title="送出">➤</button>
+  <button class="round-btn" id="callBtn" title="即時通話（Gemini Live，聲音對聲音）">📞</button>
 </footer>
 <div class="hint">自備 Gemini／Fish API key，key 只存在你的瀏覽器，聊天與語音由瀏覽器直接連 Google／Fish Audio。免費層的對話內容可能被 Google 用於改進產品。</div>
 
@@ -228,26 +272,152 @@
     <p style="margin:.5rem 0"><button class="btn" id="testFishBtn">🔊 測試 Fish 語音</button> <span class="hint" id="testFishHint"></span></p>
     <label for="geminiVoice">Gemini 語音</label>
     <select id="geminiVoice"></select>
-    <label for="textModel">文字模型</label>
-    <input type="text" id="textModel">
-    <label for="ttsModel">Gemini 語音合成模型（TTS）</label>
-    <input type="text" id="ttsModel">
+    <details class="advanced"><summary>進階設定（模型名稱、備份與已存語音）</summary>
+    <label for="textModel">文字模型（忙碌時會自動切換備援模型）</label>
+    <input type="text" id="textModel" autocomplete="off">
+    <label for="liveModel">Live 語音模型</label>
+    <input type="text" id="liveModel" autocomplete="off">
+    <label for="ttsModel">語音回覆合成模型（TTS）</label>
+    <input type="text" id="ttsModel" autocomplete="off">
     <label for="fishModel">Fish 模型</label>
-    <input type="text" id="fishModel">
-    <label>資料備份（設定＋對話列表，不含 key 以外的音訊；含 key 時為明文）</label>
-    <p style="display:flex;gap:.5rem;flex-wrap:wrap">
-      <button class="btn" id="exportDataBtn">匯出資料（JSON）</button>
-      <button class="btn" id="importDataBtn">匯入資料（JSON）</button>
-      <input type="file" id="importDataFile" accept=".json,application/json" style="display:none">
-    </p>
-    <p class="hint">骨架版 v0.1：劇本庫、角色、對話列表、聊天＋語音回覆。屬性編輯器、語音產生分頁、完整備份（含語音）依藍圖後續期別加入。</p>
+    <select id="fishModel">
+      <option value="s3-pro-free">s3-pro-free（免費）</option>
+      <option value="s3-pro">s3-pro（付費）</option>
+      <option value="drama-3">drama-3（付費，戲劇感）</option>
+    </select>
+    <label>設定備份（含自訂角色，不含對話記錄與音訊）</label>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportDataBtn">匯出設定（JSON）</button>
+      <button class="btn" id="importDataBtn">匯入設定（JSON）</button>
+      <input type="file" id="importDataFile" accept="application/json,.json" style="display:none">
+    </div>
+    <label>已存語音（重聽用，存在這台瀏覽器）</label>
+    <p id="audioStorageInfo" style="margin:0">計算中…</p>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="viewAudioListBtn">查看清單</button>
+      <button class="btn" id="exportAudioBtn">匯出全部已存語音（ZIP）</button>
+      <button class="btn danger" id="clearAudioBtn">清除全部已存語音</button>
+    </div>
+    <label>完整備份（設定＋全部對話＋全部語音，一個 ZIP 匯出／匯入）</label>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="exportBackupBtn">完整備份匯出（設定＋對話＋語音）</button>
+      <button class="btn" id="importBackupBtn">完整備份匯入</button>
+      <input type="file" id="importBackupFile" accept="application/zip,.zip" style="display:none">
+    </div>
+    </details>
   </div>
   <div class="card-foot"><div class="btns"><button class="btn" data-close="settingsOverlay">取消</button><button class="btn primary" id="saveSettingsBtn">儲存</button></div></div>
 </div></div>
 
+<!-- 技術說明 -->
+<div class="overlay" id="infoOverlay">
+  <div class="card settings-card info-card">
+    <div class="card-head"><h2>ℹ️ 技術說明</h2></div>
+    <div class="card-body">
+      <h3>角色設定什麼時候送</h3>
+      <ul>
+        <li><b>打字聊天</b>（含語音回覆的文字產生）：每一則訊息都送。角色屬性（活潑／溫柔／幽默／主動滑桿、MBTI、個性描述）先編譯成 system prompt，連同劇本開場情境與最近 30 則對話一起送給模型，因為這種呼叫是無狀態的，模型不記得上一輪。</li>
+        <li><b>即時通話（📞 Live）</b>：只在通話連線建立時送一次，整通電話共用。換劇本或角色要重撥才生效。</li>
+        <li><b>語音合成</b>（Gemini TTS／Fish）：不送角色設定，只送要唸的那段文字（Fish 另外送聲音 ID）。</li>
+      </ul>
+      <h3>資料存哪裡</h3>
+      <ul>
+        <li>內建劇本與角色：放在本站的 <b>data/scripts.json</b> 與 <b>data/characters.json</b>，開啟頁面時載入，所有人看到同一份。</li>
+        <li>API key、設定、自訂角色、對話列表：存在<b>這台瀏覽器</b>的 localStorage。已存語音：存在這台瀏覽器的 IndexedDB，重聽不重新合成、不扣額度。</li>
+        <li>本站是純靜態頁面，沒有伺服器接收你的資料；聊天與通話由你的瀏覽器直接連 Google，Fish 語音直接連 Fish Audio。</li>
+        <li>換瀏覽器、換裝置或清除網站資料，你的資料就不見了，所以要靠下面的備份搬家。</li>
+      </ul>
+      <h3>備份格式對照</h3>
+      <ul>
+        <li><b>完整備份</b>（⚙️ 設定 → 進階設定）：設定＋自訂角色＋全部對話＋全部語音，一個 ZIP。換裝置帶這個就夠，匯入也從同一個地方。</li>
+        <li><b>設定備份 JSON</b>（⚙️ 設定 → 進階設定）：只有設定與自訂角色，沒有對話、沒有語音。</li>
+        <li><b>💾 對話存檔</b>（頂欄）：目前這一串對話＋對應語音，用頂欄 📂 開啟，會載入為一串新對話，不覆蓋現有對話。</li>
+        <li><b>語音 ZIP</b>（匯出全部已存語音／單段匯出）：只能拿出來聽，不能匯回這頁；要還原語音請用完整備份。</li>
+        <li>選錯檔案時頁面會提示正確的匯入入口，不會動到資料。</li>
+      </ul>
+      <h3>第一句話（招呼語）</h3>
+      <ul>
+        <li>每個角色有一句招呼語，開新對話時顯示；你送出第一句話時，它會正式寫進對話記錄，模型才知道自己說過什麼，備份也會帶上。</li>
+        <li>先按 📞 通話的話，招呼語不會進記錄，通話逐字稿會直接寫進目前對話。</li>
+      </ul>
+      <h3>key 與隱私</h3>
+      <ul>
+        <li>key 只存在這台瀏覽器，呼叫時由瀏覽器直接送給 Google／Fish，不經過本站。</li>
+        <li>匯出備份時若選擇包含 API key，備份檔就是明文存著 key，<b>檔案等同密碼</b>，請妥善保管，不要隨便傳給別人。</li>
+        <li>免費層的對話內容可能被 Google 用於改進產品，敏感內容請自行斟酌。</li>
+      </ul>
+      <h3>目前使用的模型</h3>
+      <div class="info-models">
+        文字模型：<span id="infoTextModel"></span><br>
+        Live 語音模型：<span id="infoLiveModel"></span><br>
+        語音合成模型（TTS）：<span id="infoTtsModel"></span><br>
+        語音回覆供應商：<span id="infoVoiceProvider"></span>
+      </div>
+      <p>打開這份說明不送任何資料、不扣額度。</p>
+    </div>
+    <div class="card-foot"><div class="btns">
+      <button class="btn primary" data-close="infoOverlay">關閉</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- 完整備份匯入確認 -->
+<div class="overlay" id="backupImportOverlay">
+  <div class="card">
+    <h2>📦 完整備份匯入</h2>
+    <p id="backupImportInfo">讀取中…</p>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="both" checked style="width:auto">全部匯入（參數＋對話＋語音）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="settings" style="width:auto">只匯參數（設定與自訂角色）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="conversations" style="width:auto">只匯對話（覆蓋目前全部對話）</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="backupImportMode" value="audio" style="width:auto">只匯語音</label>
+    <div class="btns">
+      <button class="btn" id="backupImportCancel">取消</button>
+      <button class="btn primary" id="backupImportConfirm">確定匯入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 開啟存檔確認 -->
+<div class="overlay" id="archiveOpenOverlay">
+  <div class="card">
+    <h2>📂 開啟存檔</h2>
+    <p id="archiveOpenInfo">讀取中…</p>
+    <div class="btns">
+      <button class="btn" id="archiveOpenCancel">取消</button>
+      <button class="btn primary" id="archiveOpenConfirm">確定開啟為新對話</button>
+    </div>
+  </div>
+</div>
+
+<!-- 已存語音清單 -->
+<div class="overlay" id="audioListOverlay">
+  <div class="card settings-card">
+    <div class="card-head"><h2>🎧 已存語音清單</h2><p id="audioListInfo" style="margin:6px 0 0">讀取中…</p></div>
+    <div class="card-body"><div id="audioListItems"></div></div>
+    <div class="card-foot"><div class="btns">
+      <button class="btn" data-close="audioListOverlay">關閉</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- 修改對話 -->
+<div class="overlay" id="editAudioOverlay">
+  <div class="card settings-card">
+    <div class="card-head"><h2>✏️ 修改對話</h2><p id="editAudioInfo" style="margin:6px 0 0">改完按儲存，會自動用目前供應商與聲音重新合成語音。</p></div>
+    <div class="card-body">
+      <label for="editAudioText">對話文字</label>
+      <textarea id="editAudioText" lang="zh-Hant" autocomplete="off" style="min-height:120px"></textarea>
+    </div>
+    <div class="card-foot"><div class="btns">
+      <button class="btn" id="editAudioCancel">取消</button>
+      <button class="btn primary" id="editAudioSave" data-kind="replay" data-restore-label="儲存並重新合成">儲存並重新合成</button>
+    </div></div>
+  </div>
+</div>
+
 <script>
 "use strict";
-const APP_VERSION = "v0.2.0"; // 2026-12-30：UI/UX 仿照 roleplayer（配色、圓形按鈕、泡泡頭像、彈窗）
+const APP_VERSION = "v0.3.0"; // 2026-12-30：移植 roleplayer 功能（📞即時通話、🎲隨機話題、連續播放、ℹ️技術說明、💾/📂對話存檔、🗑️清除對話、已存語音清單、泡泡修改/匯出/刪除、供應商標籤、完整備份ZIP、設定進階摺疊）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -255,7 +425,7 @@ const store = {
 };
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
 function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function setStatus(t){ const el = $("status"); el.textContent = t || ""; el.classList.toggle("show", !!t); }
+function setStatus(t, calling){ const el = $("status"); el.textContent = t || ""; el.className = t ? "show" + (calling ? " calling" : "") : ""; }
 
 /* ===== 劇本庫（內建資料放在 data/*.json，頁面開啟時載入） ===== */
 let CATEGORIES = [];
@@ -299,7 +469,7 @@ function compilePrompt(character, script){
 
 /* ===== 狀態 ===== */
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"" },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"" },
   store.get("settings", {})
 );
 let customCharacters = store.get("characters", []);
@@ -311,6 +481,8 @@ const allCharacters = () => [...CHARACTERS, ...customCharacters];
 const characterOf = id => allCharacters().find(c => c.id === id) || CHARACTERS[0];
 const scriptOf = id => SCRIPTS.find(s => s.id === id) || null;
 const currentConv = () => conversations.find(c => c.id === currentConvId) || null;
+const characterForConv = conv => (conv && (allCharacters().find(c => c.id === conv.characterId) || conv.characterSnapshot)) || CHARACTERS[0] || { name:"角色", attrs:{}, voice:{} };
+const scriptForConv = conv => (conv && (scriptOf(conv.scriptId) || conv.scriptSnapshot)) || null;
 function saveConversations(){ store.set("conversations", conversations); store.set("currentConv", currentConvId); }
 function saveSettings(){ store.set("settings", settings); }
 
@@ -330,6 +502,344 @@ const idbTx = (mode, fn) => idbOpen().then(db => new Promise((resolve, reject) =
 const idbPutAudio = (id, blob, meta) => idbTx("readwrite", s => s.put({ id, blob, ts:Date.now(), ...(meta || {}) })).catch(() => {});
 const idbGetAudio = id => idbTx("readonly", s => s.get(id)).catch(() => null);
 const idbDeleteAudio = id => idbTx("readwrite", s => s.delete(id)).catch(() => {});
+const idbClearAudio = () => idbTx("readwrite", s => s.clear());
+const idbGetAllAudio = () => idbTx("readonly", s => s.getAll()).catch(() => []);
+async function refreshAudioStorageInfo(){
+  const el = $("audioStorageInfo");
+  if(!el) return;
+  try{
+    const all = await idbGetAllAudio();
+    const bytes = (all || []).reduce((sum, item) => sum + (item.blob ? item.blob.size : 0), 0);
+    el.textContent = "目前存了 " + (all ? all.length : 0) + " 段，約 " + (bytes / 1024 / 1024).toFixed(2) + " MB。清除後重聽舊回覆會重新合成、扣一次額度。";
+  }catch(e){ el.textContent = "無法讀取已存語音資訊。"; }
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function audioFilename(roleName, text, blob){
+  const ext = blob && blob.type.includes("mpeg") ? "mp3" : "wav";
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const snippet = (text || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 12);
+  return "roleplayer-next-" + (roleName || "voice") + "-" + stamp + (snippet ? "-" + snippet : "") + "." + ext;
+}
+function encodeWavBlob(int16, sampleRate){
+  const buffer = new ArrayBuffer(44 + int16.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, str) => { for(let i=0;i<str.length;i++) view.setUint8(offset+i, str.charCodeAt(i)); };
+  writeStr(0, "RIFF"); view.setUint32(4, 36 + int16.length * 2, true); writeStr(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); writeStr(36, "data");
+  view.setUint32(40, int16.length * 2, true);
+  for(let i=0;i<int16.length;i++) view.setInt16(44 + i * 2, int16[i], true);
+  return new Blob([buffer], { type:"audio/wav" });
+}
+function bufferToWavBlob(buf){
+  const ch = buf.getChannelData(0);
+  const int16 = new Int16Array(ch.length);
+  for(let i=0;i<ch.length;i++) int16[i] = Math.max(-1, Math.min(1, ch[i])) * 32767;
+  return encodeWavBlob(int16, buf.sampleRate);
+}
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; table[n]=c; }
+  return table;
+})();
+function crc32(bytes){
+  let crc = -1;
+  for(let i=0;i<bytes.length;i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+  return (crc ^ -1) >>> 0;
+}
+async function makeZipBlob(entries){ // entries: [{name, blob}]，store 不壓縮（比照 roleplayer）
+  const encoder = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  for(const entry of entries){
+    const nameBytes = encoder.encode(entry.name);
+    const data = new Uint8Array(await entry.blob.arrayBuffer());
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  const centralSize = central.reduce((sum, c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type:"application/zip" });
+}
+async function readZipEntries(buffer){
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  let eocd = -1;
+  for(let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65536); i--){
+    if(view.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("這不是有效的 ZIP 檔");
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder("utf-8");
+  const files = new Map();
+  for(let n = 0; n < count; n++){
+    if(offset + 46 > bytes.length || view.getUint32(offset, true) !== 0x02014b50)
+      throw new Error("ZIP 目錄損壞，無法匯入");
+    const method = view.getUint16(offset + 10, true);
+    const crc = view.getUint32(offset + 16, true);
+    const compSize = view.getUint32(offset + 20, true);
+    const nameLen = view.getUint16(offset + 28, true);
+    const extraLen = view.getUint16(offset + 30, true);
+    const commentLen = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLen));
+    if(localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50)
+      throw new Error("ZIP 內容損壞，無法匯入");
+    const localNameLen = view.getUint16(localOffset + 26, true);
+    const localExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const comp = bytes.subarray(dataStart, dataStart + compSize);
+    if(comp.length !== compSize) throw new Error("ZIP 內容不完整，無法匯入");
+    let data;
+    if(method === 0){
+      data = comp.slice();
+    }else if(method === 8){
+      if(typeof DecompressionStream === "undefined")
+        throw new Error("這個瀏覽器不支援解開壓縮過的 ZIP，請改用本頁匯出的備份檔");
+      const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    }else{
+      throw new Error("不支援的 ZIP 壓縮方式（method " + method + "），請改用本頁匯出的備份檔");
+    }
+    if(crc32(data) !== crc) throw new Error("ZIP 檔案校驗失敗（" + name + "），檔案可能損壞");
+    files.set(name, data);
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+function messageTextFile(roleName, provider, text){
+  return [
+    "角色：" + (roleName || ""),
+    "語音供應商：" + (provider === "fish" ? "Fish Audio" : provider === "gemini" ? "Gemini" : (provider || "")),
+    "匯出時間：" + new Date().toLocaleString("zh-TW", { hour12:false }),
+    "",
+    "訊息：",
+    text || "（此音訊存檔時未記錄訊息文字，且對話記錄中已找不到對應訊息）"
+  ].join("\n");
+}
+function sanitizeMessages(messages){
+  if(!Array.isArray(messages)) throw new Error("對話格式不對，無法匯入");
+  return messages.map(m => {
+    if(!m || (m.role !== "user" && m.role !== "model") || typeof m.text !== "string")
+      throw new Error("對話格式不對，無法匯入");
+    const out = { id: m.id ? String(m.id) : newId(), role: m.role, text: m.text };
+    return out;
+  });
+}
+function sanitizeConversations(list){
+  if(!Array.isArray(list)) throw new Error("備份包內的對話格式不對，無法匯入");
+  return list.map(c => {
+    if(!c || typeof c !== "object") throw new Error("備份包內的對話格式不對，無法匯入");
+    return {
+      id: c.id ? String(c.id) : newId(),
+      scriptId: c.scriptId || "", characterId: c.characterId || "",
+      title: typeof c.title === "string" ? c.title : "未命名對話",
+      createdAt: c.createdAt || Date.now(), updatedAt: c.updatedAt || Date.now(),
+      messages: sanitizeMessages(c.messages || []),
+      ...(c.scriptSnapshot ? { scriptSnapshot: c.scriptSnapshot } : {}),
+      ...(c.characterSnapshot ? { characterSnapshot: c.characterSnapshot } : {})
+    };
+  });
+}
+function audioEntriesForZip(audioItems, messagesById){
+  const audioMeta = [], entries = [];
+  const sorted = (audioItems || []).filter(item => item && item.blob)
+    .slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  sorted.forEach((item, i) => {
+    const ext = item.blob.type && item.blob.type.includes("mpeg") ? "mp3" : "wav";
+    const file = "audio/" + String(i + 1).padStart(4, "0") + "." + ext;
+    const known = (messagesById && messagesById[item.id]) || {};
+    audioMeta.push({
+      id: item.id, file, ts: item.ts || null,
+      role: item.role || known.role || "", text: item.text || known.text || "",
+      provider: item.provider || "", type: item.blob.type || ("audio/" + ext)
+    });
+    entries.push({ name: file, blob: item.blob });
+    entries.push({
+      name: file.replace(/\.(mp3|wav)$/, ".txt"),
+      blob: new Blob([messageTextFile(item.role || known.role || "", item.provider || "", item.text || known.text || "")], { type:"text/plain;charset=utf-8" })
+    });
+  });
+  return { audioMeta, entries };
+}
+function knownMessagesById(){
+  const known = {};
+  conversations.forEach(conv => {
+    const ch = characterForConv(conv);
+    (conv.messages || []).forEach(m => { if(m.id) known[m.id] = { text: m.text || "", role: ch.name || "", convId: conv.id, msgRole: m.role }; });
+  });
+  return known;
+}
+async function buildBackupZipBlob(settingsPayload, audioItems, conversationsPayload){
+  const { audioMeta, entries } = audioEntriesForZip(audioItems, knownMessagesById());
+  const cleanConversations = conversationsPayload ? sanitizeConversations(conversationsPayload) : null;
+  const messageCount = cleanConversations ? cleanConversations.reduce((sum, c) => sum + c.messages.length, 0) : 0;
+  const manifest = {
+    app: "roleplayer-next-full-backup", source: "roleplayer-next", version: 1,
+    exportedAt: new Date().toISOString(),
+    includesKeys: !!(settingsPayload && settingsPayload.includesKeys),
+    includesConversations: !!cleanConversations,
+    conversationCount: cleanConversations ? cleanConversations.length : 0,
+    messageCount, audioCount: audioMeta.length, audio: audioMeta
+  };
+  const allEntries = [
+    { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
+    { name: "settings.json", blob: new Blob([JSON.stringify(settingsPayload, null, 2)], { type:"application/json" }) },
+    ...(cleanConversations ? [{
+      name: "conversations.json",
+      blob: new Blob([JSON.stringify({ app: "roleplayer-next-conversations", version: 1, conversations: cleanConversations }, null, 2)], { type:"application/json" })
+    }] : []),
+    ...entries
+  ];
+  return { zip: await makeZipBlob(allEntries), manifest };
+}
+async function parseBackupZip(buffer){
+  const files = await readZipEntries(buffer);
+  const manifestBytes = files.get("manifest.json");
+  const settingsBytes = files.get("settings.json");
+  if(!manifestBytes || !settingsBytes) throw new Error("這不是完整備份包（缺 manifest.json 或 settings.json）");
+  let manifest, settingsPayload;
+  try{
+    manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+    settingsPayload = JSON.parse(new TextDecoder("utf-8").decode(settingsBytes));
+  }catch(e){ throw new Error("備份包內的設定資料損壞，無法匯入"); }
+  if(manifest && manifest.source && manifest.source !== "roleplayer-next")
+    throw new Error("這是" + (manifest.source === "roleplayer" ? "舊 roleplayer" : "其他頁面") + "的完整備份包，與新版頁面獨立，不能匯入這裡");
+  if(!manifest || manifest.app !== "roleplayer-next-full-backup" || !Array.isArray(manifest.audio))
+    throw new Error("這不是新版頁面的完整備份包");
+  if(!settingsPayload || settingsPayload.app !== "roleplayer-next-settings" || !settingsPayload.settings)
+    throw new Error("備份包內的設定格式不對，無法匯入");
+  let convs = null;
+  const convBytes = files.get("conversations.json");
+  if(convBytes){
+    let payload;
+    try{ payload = JSON.parse(new TextDecoder("utf-8").decode(convBytes)); }
+    catch(e){ throw new Error("備份包內的對話損壞，無法匯入"); }
+    if(!payload || payload.app !== "roleplayer-next-conversations")
+      throw new Error("備份包內的對話格式不對，無法匯入");
+    convs = sanitizeConversations(payload.conversations);
+  }
+  const audio = manifest.audio.map(meta => {
+    const data = files.get(meta.file);
+    if(!meta.id || !data) throw new Error("備份包缺音訊檔（" + (meta.file || "?") + "），無法匯入");
+    return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
+  });
+  return { manifest, settingsPayload, conversations: convs, audio };
+}
+async function buildChatArchiveZipBlob(conv, character, script, audioItems){
+  const cleanMessages = sanitizeMessages(conv.messages || []);
+  const messageIds = new Set(cleanMessages.map(m => m.id).filter(Boolean));
+  const items = (audioItems || []).filter(item => item && item.blob && messageIds.has(item.id));
+  const { audioMeta, entries } = audioEntriesForZip(items, knownMessagesById());
+  const manifest = {
+    app: "roleplayer-next-chat-archive", source: "roleplayer-next", version: 1,
+    exportedAt: new Date().toISOString(),
+    conversation: {
+      title: conv.title || "", scriptId: conv.scriptId || "", characterId: conv.characterId || "",
+      script: script || conv.scriptSnapshot || null,
+      character: character || conv.characterSnapshot || null
+    },
+    messageCount: cleanMessages.length, audioCount: audioMeta.length, audio: audioMeta
+  };
+  const chatPayload = { app: "roleplayer-next-chat-archive", version: 1, conversation: manifest.conversation, messages: cleanMessages };
+  const allEntries = [
+    { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
+    { name: "chat.json", blob: new Blob([JSON.stringify(chatPayload, null, 2)], { type:"application/json" }) },
+    ...entries
+  ];
+  return { zip: await makeZipBlob(allEntries), manifest };
+}
+async function parseChatArchiveZip(buffer){
+  const files = await readZipEntries(buffer);
+  const manifestBytes = files.get("manifest.json");
+  const chatBytes = files.get("chat.json");
+  if(!manifestBytes || !chatBytes) throw new Error("這不是對話存檔包（缺 manifest.json 或 chat.json）");
+  let manifest, chatPayload;
+  try{
+    manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+    chatPayload = JSON.parse(new TextDecoder("utf-8").decode(chatBytes));
+  }catch(e){ throw new Error("存檔包內的對話資料損壞，無法開啟"); }
+  if(manifest && manifest.source && manifest.source !== "roleplayer-next")
+    throw new Error("這是" + (manifest.source === "roleplayer" ? "舊 roleplayer" : "其他頁面") + "的對話存檔包，與新版頁面獨立，不能在這裡開啟");
+  if(!manifest || manifest.app !== "roleplayer-next-chat-archive" || !manifest.conversation || !Array.isArray(manifest.audio))
+    throw new Error("這不是新版頁面的對話存檔包");
+  if(!chatPayload || chatPayload.app !== "roleplayer-next-chat-archive")
+    throw new Error("存檔包內的對話格式不對，無法開啟");
+  const messages = sanitizeMessages(chatPayload.messages);
+  const audio = manifest.audio.map(meta => {
+    const data = files.get(meta.file);
+    if(!meta.id || !data) throw new Error("存檔包缺音訊檔（" + (meta.file || "?") + "），無法開啟");
+    return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
+  });
+  return { manifest, messages, audio };
+}
+/* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉）。
+   expected：settings／backup／archive；種類相符但損壞時回 null，沿用原錯誤訊息。 */
+async function wrongImportGuidance(buffer, expected){
+  let kind = null, guidance = null;
+  try{
+    const files = await readZipEntries(buffer);
+    const manifestBytes = files.get("manifest.json");
+    if(manifestBytes){
+      try{
+        const manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
+        if(manifest && manifest.source && manifest.source !== "roleplayer-next"){
+          kind = "other";
+          guidance = "這是" + (manifest.source === "roleplayer" ? "舊 roleplayer" : "其他頁面") + "的備份包，與新版頁面獨立，不能匯入這裡。";
+        }else if(manifest && manifest.app === "roleplayer-next-full-backup"){
+          kind = "backup";
+          guidance = "這是「完整備份」包（設定＋對話＋語音），這個入口不能匯入。請改到 ⚙️ 設定 → 進階設定 →「完整備份匯入」，再選這個檔案。";
+        }else if(manifest && manifest.app === "roleplayer-next-chat-archive"){
+          kind = "archive";
+          guidance = "這是 💾 對話存檔包（單一串對話），這個入口不能匯入。請改按頂欄的 📂，再選這個檔案開啟。";
+        }
+      }catch(e){}
+    }
+    if(!kind && [...files.keys()].some(name => /\.(mp3|wav)$/i.test(name))){
+      kind = "audio";
+      guidance = "這是匯出的語音 ZIP，只能拿出來聽，不能匯回這頁。要還原語音，請用「完整備份」包，經 ⚙️ 設定 → 進階設定 →「完整備份匯入」。";
+    }
+  }catch(e){}
+  if(!kind){
+    try{
+      const payload = JSON.parse(new TextDecoder("utf-8").decode(buffer));
+      if(payload && payload.source && payload.source !== "roleplayer-next"){
+        kind = "other";
+        guidance = "這是" + (payload.source === "roleplayer" ? "舊 roleplayer" : "其他頁面") + "的設定檔，與新版頁面獨立，不能匯入這裡。";
+      }else if(payload && (payload.app === "roleplayer-next-settings" || payload.kind === "data-backup")){
+        kind = "settings";
+        guidance = "這是「設定備份」JSON（只有設定與自訂角色），這個入口不能匯入。請改到 ⚙️ 設定 → 進階設定 →「匯入設定（JSON）」，再選這個檔案。";
+      }
+    }catch(e){}
+  }
+  return kind && kind !== expected ? guidance : null;
+}
 
 /* ===== 畫面 ===== */
 function openOverlay(id){ $(id).classList.add("open"); }
@@ -339,38 +849,102 @@ document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click
 function renderSceneBar(){
   const conv = currentConv();
   if(!conv){ $("sceneBar").textContent = "尚未選擇劇本，點「📚 劇本庫」開始。"; return; }
-  const script = scriptOf(conv.scriptId), ch = characterOf(conv.characterId);
+  const script = scriptForConv(conv), ch = characterForConv(conv);
   $("sceneBar").innerHTML = "🎬 <b>" + escapeHtml(script ? script.title : "自由對話") + "</b> · 與 <b>" + escapeHtml(ch.name) + "</b> 對話中";
 }
 function addBubble(msg){
   const row = document.createElement("div");
   row.className = "row " + (msg.role === "user" ? "me" : "ai");
-  const avatar = document.createElement("div");
-  avatar.className = "avatar";
   const conv = currentConv();
-  avatar.textContent = msg.role === "user" ? "🙂" : ((conv && characterOf(conv.characterId).gender === "男") ? "🧑" : "👩");
+  const ch = conv ? characterForConv(conv) : null;
+  if(msg.role !== "user"){
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = (ch && ch.gender === "男") ? "🧑" : "👩";
+    row.appendChild(avatar);
+  }
   const div = document.createElement("div");
   div.className = "bubble";
+  if(msg.id) div.dataset.audioId = msg.id;
   div.textContent = msg.text;
+  const acts = document.createElement("div");
+  const mkBtn = (label, title, fn, kind) => {
+    const b = document.createElement("button");
+    b.className = "replay-btn"; b.textContent = label; b.title = title;
+    if(kind){ b.dataset.kind = kind; b.dataset.restoreLabel = label; }
+    b.addEventListener("click", () => fn(b));
+    acts.appendChild(b);
+    return b;
+  };
   if(msg.role === "model"){
-    const acts = document.createElement("div");
-    const replay = document.createElement("button"); replay.className = "replay-btn"; replay.textContent = "▶️ 重聽";
-    replay.addEventListener("click", () => replayMessage(msg, replay));
-    const copy = document.createElement("button"); copy.className = "replay-btn"; copy.textContent = "📋 複製";
-    copy.addEventListener("click", async () => {
-      try{ await navigator.clipboard.writeText(msg.text); copy.textContent = "✅ 已複製"; }
-      catch(e){ alert("📋 複製失敗\n\n瀏覽器不允許存取剪貼簿，請長按或選取文字手動複製。"); return; }
-      setTimeout(() => copy.textContent = "📋 複製", 1500);
-    });
-    acts.append(replay, copy);
-    div.appendChild(acts);
+    mkBtn("▶️ 重聽", "重聽這則回覆（有快取直接播，沒有就重新合成）", b => replayMessage(msg, b), "replay");
+    mkBtn("⬇️ 匯出", "把這則語音下載成 ZIP（音訊＋同名訊息文字檔）", b => exportBubble(msg, b));
   }
-  row.append(avatar, div);
+  mkBtn("✏️ 修改對話", msg.role === "model" ? "修改這則對話文字，存檔後自動重新合成語音" : "修改這則訊息文字（不重新合成）",
+    () => openEditDialogue({ id: msg.id }, ch ? ch.name : "", msg.text, conv ? conv.id : null, msg.role));
+  mkBtn("📋 複製", "複製這則訊息文字", async b => {
+    try{ await navigator.clipboard.writeText(msg.text); b.textContent = "✅ 已複製"; }
+    catch(e){ alert("📋 複製失敗\n\n瀏覽器不允許存取剪貼簿，請長按或選取文字手動複製。"); return; }
+    setTimeout(() => b.textContent = "📋 複製", 1500);
+  });
+  mkBtn("🗑️ 刪除", "刪除這則訊息" + (msg.role === "model" ? "與它的語音" : ""), () => deleteBubbleMessage(msg));
+  if(conv && msg.id && conv.messages.some(m => m.id === msg.id)) div.appendChild(acts);
+  row.appendChild(div);
   $("chat").appendChild(row);
   $("chat").scrollTop = $("chat").scrollHeight;
   return div;
 }
+async function deleteBubbleMessage(msg){
+  const conv = currentConv();
+  if(!conv) return;
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再刪除。"); return; }
+  const label = "「" + msg.text.slice(0, 30) + (msg.text.length > 30 ? "…" : "") + "」";
+  if(!confirm("刪除這則訊息？\n" + label + "\n\n" + (msg.role === "model" ? "訊息文字和它的語音會一起刪除，無法復原。" : "無法復原。"))) return;
+  conv.messages = conv.messages.filter(m => m.id !== msg.id);
+  conv.updatedAt = Date.now();
+  saveConversations();
+  await idbDeleteAudio(msg.id);
+  document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+    if(b.dataset.audioId === msg.id) audioCache.delete(b);
+  });
+  renderChat();
+  setStatus("已刪除這則訊息。");
+}
+async function exportBubble(msg, btn){
+  const conv = currentConv();
+  const ch = conv ? characterForConv(conv) : null;
+  const roleName = ch ? ch.name : "";
+  btn.disabled = true; btn.textContent = "⏳ 準備中…";
+  try{
+    let blob = null, provider = settings.voiceProvider;
+    const saved = await idbGetAudio(msg.id);
+    if(saved && saved.blob){ blob = saved.blob; provider = saved.provider || provider; }
+    if(!blob){
+      const bubble = document.querySelector('#chat .bubble[data-audio-id="' + msg.id + '"]');
+      if(bubble && audioCache.get(bubble)) blob = bufferToWavBlob(audioCache.get(bubble));
+    }
+    if(!blob){
+      setStatus("尚未存檔，先合成再匯出（扣一次語音額度）…");
+      const result = await synthesize(msg.text, ch);
+      blob = result.blob; provider = result.provider;
+      await idbPutAudio(msg.id, blob, { role: roleName, text: msg.text, provider });
+    }
+    const audioName = audioFilename(roleName, msg.text, blob);
+    const baseName = audioName.replace(/\.(mp3|wav)$/, "");
+    const zip = await makeZipBlob([
+      { name: audioName, blob },
+      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleName, provider, msg.text)], { type:"text/plain;charset=utf-8" }) }
+    ]);
+    downloadBlob(zip, baseName + ".zip");
+    setStatus("已匯出音訊與對應訊息（ZIP）。");
+  }catch(e){
+    reportVoiceError(e, "匯出語音失敗");
+  }finally{
+    btn.disabled = false; btn.textContent = "⬇️ 匯出";
+  }
+}
 function renderChat(){
+  if(typeof playAll !== "undefined" && playAll) stopPlayAll();
   $("chat").innerHTML = "";
   const conv = currentConv();
   if(!conv){
@@ -378,12 +952,13 @@ function renderChat(){
     renderSceneBar(); return;
   }
   if(!conv.messages.length){
-    const ch = characterOf(conv.characterId);
+    const ch = characterForConv(conv);
     addBubble({ role:"model", text: ch.greeting || "你好。" });
   }else{
     conv.messages.forEach(addBubble);
   }
   renderSceneBar();
+  if(typeof updateVoiceBtn === "function") updateVoiceBtn();
 }
 
 /* ===== 劇本庫 ===== */
@@ -436,6 +1011,8 @@ function pickScript(script){
   });
 }
 function startConversation(script, ch){
+  stopPlayAll();
+  if(typeof call !== "undefined" && call) endCall();
   const conv = {
     id: newId(), scriptId: script.id, characterId: ch.id,
     title: script.title + " · " + ch.name,
@@ -458,7 +1035,7 @@ function renderConvList(){
   const list = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
   $("convList").innerHTML = list.length ? "" : '<p class="hint">還沒有對話。點下方「開新對話」選劇本開始。</p>';
   list.forEach(conv => {
-    const ch = characterOf(conv.characterId), script = scriptOf(conv.scriptId);
+    const ch = characterForConv(conv), script = scriptForConv(conv);
     const row = document.createElement("div");
     row.className = "conv-row";
     const grow = document.createElement("div"); grow.className = "grow";
@@ -466,6 +1043,8 @@ function renderConvList(){
       + escapeHtml(script ? script.title : "") + " · " + escapeHtml(ch.name) + " · " + conv.messages.length + " 則 · "
       + new Date(conv.updatedAt).toLocaleString("zh-TW", { hour12:false }) + "</div>";
     grow.addEventListener("click", () => {
+      stopPlayAll();
+      if(typeof call !== "undefined" && call) endCall();
       currentConvId = conv.id; saveConversations();
       closeOverlay("convOverlay"); renderChat();
     });
@@ -500,19 +1079,96 @@ function convertStageDirections(text){
 function stripStageDirections(text){
   return text.replace(/[（(][^）)]{1,60}[）)]/g, " ").replace(/\[[a-z ]+\]/gi, " ").replace(/\s+/g, " ").trim();
 }
-let audioCtx = null;
+let ttsCtx = null;
 function ensureAudioCtx(){
-  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if(audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
+  if(!ttsCtx) ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(ttsCtx.state === "suspended") ttsCtx.resume();
+  return ttsCtx;
 }
-async function playBlob(blob){
+function unlockAudio(){
+  try{ ensureAudioCtx(); }catch(e){}
+}
+async function decodeBlob(blob){
   const ctx = ensureAudioCtx();
-  const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+  await ctx.resume();
+  return ctx.decodeAudioData(await blob.arrayBuffer());
+}
+async function playAudioBuffer(buf){
+  const ctx = ensureAudioCtx();
+  await ctx.resume();
   const src = ctx.createBufferSource();
   src.buffer = buf; src.connect(ctx.destination);
-  src.start();
+  registerPlaybackSource(src);
+  await new Promise(resolve => {
+    activePlaybackResolve = resolve;
+    activePlaybackTimer = setTimeout(() => {
+      activePlaybackTimer = null;
+      if(activePlaybackResolve === resolve) activePlaybackResolve = null;
+      resolve();
+    }, buf.duration * 1000 + 1500);
+    src.onended = () => {
+      if(activePlaybackSrc === src) activePlaybackSrc = null;
+      if(activePlaybackTimer){ clearTimeout(activePlaybackTimer); activePlaybackTimer = null; }
+      if(activePlaybackResolve === resolve) activePlaybackResolve = null;
+      resolve();
+    };
+    src.start();
+  });
+}
+async function playBlob(blob){
+  const buf = await decodeBlob(blob);
+  await playAudioBuffer(buf);
   return buf;
+}
+/* 重聽鎖定：一段播放時鎖住其他重聽按鈕，避免多段重疊播放（比照 roleplayer） */
+let audioCache = new WeakMap(); // bubble -> AudioBuffer
+let replayBusy = false;
+let activePlaybackBtn = null;
+let activePlaybackSrc = null;
+let activePlaybackResolve = null;
+let activePlaybackTimer = null;
+function registerPlaybackSource(src){ activePlaybackSrc = src; }
+function stopActivePlayback(){
+  if(activePlaybackSrc){
+    const src = activePlaybackSrc;
+    activePlaybackSrc = null;
+    try{ src.onended = null; }catch(e){}
+    try{ src.stop(); }catch(e){}
+  }
+  if(activePlaybackTimer){ clearTimeout(activePlaybackTimer); activePlaybackTimer = null; }
+  if(activePlaybackResolve){ const r = activePlaybackResolve; activePlaybackResolve = null; r(); }
+  setStatus("⏹️ 已停止播放。");
+}
+function lockReplayButtons(activeBtn, label){
+  const playing = !!(activeBtn && label && label.includes("播放中"));
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = !(playing && b === activeBtn); });
+  document.querySelectorAll('[data-kind="audio-action"]').forEach(b => { b.disabled = true; });
+  if(activeBtn){
+    activePlaybackBtn = activeBtn;
+    if(!activeBtn.dataset.restoreTitle) activeBtn.dataset.restoreTitle = activeBtn.title || "";
+    activeBtn.textContent = playing ? "⏹️ 停止" : (label || "🔊 播放中…");
+    if(playing) activeBtn.title = "停止播放（再按一次）";
+  }
+}
+function unlockReplayButtons(activeBtn){
+  document.querySelectorAll('[data-kind="replay"]').forEach(b => { b.disabled = false; });
+  document.querySelectorAll('[data-kind="audio-action"]').forEach(b => { if(!b.dataset.orphanDisabled) b.disabled = false; });
+  if(activeBtn){
+    activeBtn.textContent = activeBtn.dataset.restoreLabel || "▶️ 重聽";
+    if(activeBtn.dataset.restoreTitle) activeBtn.title = activeBtn.dataset.restoreTitle;
+  }
+  activePlaybackBtn = null;
+  activePlaybackSrc = null;
+}
+function waitPlayback(buf){
+  return new Promise(resolve => {
+    activePlaybackResolve = resolve;
+    activePlaybackTimer = setTimeout(() => {
+      activePlaybackTimer = null;
+      if(activePlaybackResolve === resolve) activePlaybackResolve = null;
+      resolve();
+    }, Math.max(0, (buf ? buf.duration : 0) * 1000));
+  });
 }
 function fishHttpGuidance(status){
   if(status === 401 || status === 403) return "Fish API key 可能錯誤或沒有權限，請到 ⚙️ 設定確認 key。";
@@ -601,36 +1257,73 @@ function reportVoiceError(err, context){
   alert("🔊 " + context + "失敗\n\n" + msg);
 }
 async function replayMessage(msg, btn){
+  if(replayBusy){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
   const conv = currentConv();
-  const ch = conv ? characterOf(conv.characterId) : null;
-  btn.disabled = true;
+  const ch = conv ? characterForConv(conv) : null;
+  replayBusy = true;
+  unlockAudio();
+  lockReplayButtons(btn, "⏳ 準備中…");
   try{
-    const stored = await idbGetAudio(msg.id);
-    if(stored && stored.blob){ await playBlob(stored.blob); return; }
-    const { blob, provider } = await synthesize(msg.text, ch);
-    await idbPutAudio(msg.id, blob, { text: msg.text, provider });
-    await playBlob(blob);
-  }catch(e){ reportVoiceError(e, "重聽"); }
-  finally{ btn.disabled = false; }
+    const bubble = document.querySelector('#chat .bubble[data-audio-id="' + msg.id + '"]');
+    let buf = bubble ? audioCache.get(bubble) : null;
+    if(!buf){
+      const stored = await idbGetAudio(msg.id);
+      if(stored && stored.blob){
+        buf = await decodeBlob(stored.blob);
+      }else{
+        lockReplayButtons(btn, "⏳ 合成中…");
+        const { blob, provider } = await synthesize(msg.text, ch);
+        await idbPutAudio(msg.id, blob, { role: ch ? ch.name : "", text: msg.text, provider });
+        buf = await decodeBlob(blob);
+      }
+      if(bubble) audioCache.set(bubble, buf);
+    }
+    lockReplayButtons(btn, "🔊 播放中…");
+    await playAudioBuffer(buf);
+  }catch(e){ reportVoiceError(e, "重聽失敗"); }
+  finally{
+    replayBusy = false;
+    unlockReplayButtons(btn);
+  }
 }
 
 /* ===== 聊天 ===== */
-async function callTextModel(systemText, contents){
+async function callTextModel(systemText, contents, onBusy){
   if(!settings.key) throw new Error("還沒填 Gemini API key，請到 ⚙️ 設定填寫。");
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + settings.textModel + ":generateContent", {
-    method:"POST",
-    headers:{ "Content-Type":"application/json", "x-goog-api-key": settings.key },
-    body: JSON.stringify({
-      systemInstruction:{ parts:[{ text: systemText }] },
-      contents,
-      generationConfig:{ temperature:0.9, maxOutputTokens:2048 }
-    })
-  });
-  if(!res.ok) throw new Error("文字模型呼叫失敗（HTTP " + res.status + "），請確認 key 與模型名稱。");
-  const data = await res.json();
-  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-  if(!text) throw new Error("模型沒有回覆文字，請再試一次。");
-  return text;
+  const candidates = [...new Set([
+    settings.textModel.replace(/^models\//, ""),
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite"
+  ])];
+  let lastError = "";
+  for(const model of candidates){
+    try{
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method:"POST",
+        signal: AbortSignal.timeout(30000),
+        headers:{ "Content-Type":"application/json", "x-goog-api-key": settings.key },
+        body: JSON.stringify({
+          systemInstruction:{ parts:[{ text: systemText }] },
+          contents,
+          generationConfig:{ temperature:0.9, maxOutputTokens:2048 }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok){
+        lastError = (data.error && data.error.message) || ("HTTP " + res.status);
+        if([429,500,502,503,504].includes(res.status)){ if(onBusy) onBusy("模型忙碌，自動切換備援模型…"); continue; }
+        break;
+      }
+      const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+      const text = parts.filter(part => part.text && !part.thought).map(part => part.text).join("").trim();
+      if(text) return text;
+      lastError = "模型沒有回覆文字";
+    }catch(e){
+      lastError = (e.name === "TimeoutError" || e.name === "AbortError") ? (model + " 回應逾時") : e.message;
+      if(onBusy) onBusy("模型沒回應，自動切換備援模型…");
+    }
+  }
+  throw new Error(lastError || "未知錯誤");
 }
 let sending = false;
 async function sendText(){
@@ -641,7 +1334,7 @@ async function sendText(){
   sending = true;
   $("sendBtn").disabled = true;
   $("textInput").value = "";
-  const ch = characterOf(conv.characterId), script = scriptOf(conv.scriptId);
+  const ch = characterForConv(conv), script = scriptForConv(conv);
   if(!conv.messages.length && ch.greeting){
     const greet = { id:newId(), role:"model", text:ch.greeting };
     conv.messages.push(greet);
@@ -653,24 +1346,46 @@ async function sendText(){
   addBubble(userMsg);
   conv.updatedAt = Date.now();
   saveConversations();
-  setStatus(ch.name + " 思考中…");
+  if(call && call.ws.readyState === WebSocket.OPEN){
+    // 通話中打字：送進通話即時回（比照 roleplayer）
+    call.ws.send(JSON.stringify({ realtimeInput:{ text } }));
+    sending = false;
+    $("sendBtn").disabled = false;
+    return;
+  }
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.textContent = ch.name + " 輸入中…（等模型回覆，逾時會自動換備援）";
+  $("chat").appendChild(typing);
+  $("chat").scrollTop = $("chat").scrollHeight;
   try{
     const contents = conv.messages.slice(-30).map(m => ({ role:m.role, parts:[{ text:m.text }] }));
-    const reply = await callTextModel(compilePrompt(ch, script), contents);
+    const reply = await callTextModel(compilePrompt(ch, script), contents, msg => { typing.textContent = msg; });
+    typing.remove();
     const modelMsg = { id:newId(), role:"model", text:reply };
     conv.messages.push(modelMsg);
     conv.updatedAt = Date.now();
     saveConversations();
-    addBubble(modelMsg);
+    const bubble = addBubble(modelMsg);
     setStatus("");
     if(settings.voiceReply){
+      const replayBtn = bubble.querySelector('[data-kind="replay"]');
+      const lockBtn = !replayBusy;
+      if(lockBtn){ replayBusy = true; lockReplayButtons(replayBtn, "⏳ 合成中…"); }
       try{
         const { blob, provider } = await synthesize(reply, ch);
-        await idbPutAudio(modelMsg.id, blob, { text:reply, provider });
-        await playBlob(blob);
-      }catch(e){ reportVoiceError(e, "語音回覆"); }
+        await idbPutAudio(modelMsg.id, blob, { role: ch.name, text:reply, provider });
+        const buf = await decodeBlob(blob);
+        audioCache.set(bubble, buf);
+        if(lockBtn){
+          lockReplayButtons(replayBtn, "🔊 播放中…");
+          await playAudioBuffer(buf);
+        }
+      }catch(e){ reportVoiceError(e, "語音回覆失敗（文字回覆如上）"); }
+      finally{ if(lockBtn){ replayBusy = false; unlockReplayButtons(replayBtn); } }
     }
   }catch(e){
+    typing.remove();
     setStatus("");
     alert("💬 送出失敗\n\n" + ((e && e.message) || e));
   }finally{
@@ -679,30 +1394,607 @@ async function sendText(){
     $("textInput").focus();
   }
 }
-$("sendBtn").addEventListener("click", sendText);
+$("sendBtn").addEventListener("click", () => { unlockAudio(); sendText(); });
 $("textInput").addEventListener("keydown", e => {
-  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendText(); }
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); unlockAudio(); sendText(); }
 });
-function updateVoiceBtn(){ $("voiceBtn").textContent = settings.voiceReply ? "🔊" : "🔇"; $("voiceBtn").classList.toggle("on", !!settings.voiceReply); }
+function effectiveFishVoiceName(){
+  const conv = currentConv();
+  const ch = conv ? characterForConv(conv) : null;
+  return ((ch && ch.voice && ch.voice.fishVoiceId) ? ch.voice.fishVoiceName : settings.fishVoiceName) || "";
+}
+function fishConfigWarning(){
+  if(settings.voiceProvider !== "fish") return "";
+  const conv = currentConv();
+  const ch = conv ? characterForConv(conv) : null;
+  const missing = [];
+  if(!settings.fishKey) missing.push("Fish API key");
+  if(!((ch && ch.voice && ch.voice.fishVoiceId) || settings.fishVoiceId)) missing.push("Fish 聲音 ID（⚙️ 設定預設）");
+  else if(!effectiveFishVoiceName()) missing.push("Fish 聲音名稱（有填聲音 ID 時必填）");
+  return missing.length ? "目前語音回覆供應商是 Fish，但還沒填：" + missing.join("、") + "。填好後按儲存，可先按「🔊 測試 Fish 語音」確認。" : "";
+}
+function updateVoiceBtn(){
+  $("voiceBtn").textContent = settings.voiceReply ? "🔊" : "🔇";
+  $("voiceBtn").classList.toggle("on", !!settings.voiceReply);
+  const badge = $("providerBadge");
+  if(badge){
+    if(!settings.voiceReply) badge.textContent = "語音回覆：關閉（打字回文字）";
+    else if(settings.voiceProvider === "fish"){
+      const voiceName = effectiveFishVoiceName();
+      badge.textContent = "語音回覆：🐟 Fish Audio（" + (settings.fishModel || "s3-pro-free") + (voiceName ? " · " + voiceName : "") + "）";
+    }
+    else{
+      const conv = currentConv();
+      const ch = conv ? characterForConv(conv) : null;
+      badge.textContent = "語音回覆：✨ Gemini（" + ((ch && ch.voice && ch.voice.geminiVoice) || settings.voice) + "）";
+    }
+  }
+}
 $("voiceBtn").addEventListener("click", () => {
+  unlockAudio();
   settings.voiceReply = !settings.voiceReply;
   saveSettings(); updateVoiceBtn();
-  setStatus(settings.voiceReply ? "語音回覆已打開（" + (settings.voiceProvider === "fish" ? "🐟 Fish" : "✨ Gemini") + "）" : "語音回覆已關閉");
+  setStatus(settings.voiceReply ? "🔊 語音回覆開：你打字，她用聲音回。" : "🔇 語音回覆關：打字回文字。");
+  if(settings.voiceReply){
+    const warning = fishConfigWarning();
+    if(warning) alert("🔇 語音回覆已打開，但 Fish 設定還沒完整\n\n" + warning);
+  }
 });
-/* 語音輸入（瀏覽器內建 STT） */
-$("micBtn").addEventListener("click", () => {
+/* 語音轉文字輸入（瀏覽器內建辨識，講完先填輸入框、不自動送出；比照 roleplayer） */
+function setupSpeechInput(btn, inputEl){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR){ alert("🎙️ 這個瀏覽器不支援語音輸入，請改用 Chrome。"); return; }
-  const rec = new SR();
-  rec.lang = "zh-TW";
-  rec.onresult = e => { $("textInput").value += e.results[0][0].transcript; };
-  rec.onerror = () => setStatus("🎙️ 語音輸入失敗，請再試一次。");
-  rec.start();
-  setStatus("🎙️ 聆聽中…");
+  if(!SR){
+    btn.addEventListener("click", () => setStatus("這個瀏覽器不支援語音轉文字，請改用 Chrome，或直接打字。"));
+    return;
+  }
+  let rec = null, listening = false, baseText = "";
+  function stopUi(){
+    listening = false;
+    btn.classList.remove("listening");
+    btn.title = "語音輸入：用講的轉成文字，填進輸入框";
+    btn.setAttribute("aria-label", "語音輸入");
+  }
+  btn.addEventListener("click", () => {
+    if(listening){ try{ rec.stop(); }catch(e){} return; }
+    rec = new SR();
+    rec.lang = "zh-TW";
+    rec.interimResults = true;
+    rec.continuous = false;
+    baseText = inputEl.value ? inputEl.value.replace(/\s+$/, "") + " " : "";
+    rec.onresult = e => {
+      let finalText = "", interimText = "";
+      for(let i = 0; i < e.results.length; i++){
+        if(e.results[i].isFinal) finalText += e.results[i][0].transcript;
+        else interimText += e.results[i][0].transcript;
+      }
+      inputEl.value = baseText + finalText + interimText;
+    };
+    rec.onerror = e => {
+      stopUi();
+      if(e.error === "not-allowed" || e.error === "service-not-allowed") setStatus("麥克風權限被拒絕，無法語音輸入。請在瀏覽器設定允許麥克風。");
+      else if(e.error === "no-speech") setStatus("沒有聽到聲音，請再按一次語音輸入。");
+      else if(e.error !== "aborted") setStatus("語音輸入失敗：" + e.error);
+    };
+    rec.onend = () => {
+      stopUi();
+      inputEl.focus();
+      if(inputEl.value.trim()) setStatus("已填入輸入框，確認沒錯再按送出。");
+    };
+    try{
+      rec.start();
+      listening = true;
+      btn.classList.add("listening");
+      btn.title = "聆聽中…再按停止";
+      btn.setAttribute("aria-label", "聆聽中，再按停止");
+      setStatus("聆聽中…講完會自動填入輸入框。");
+    }catch(e){
+      stopUi();
+      setStatus("語音輸入啟動失敗：" + e.message);
+    }
+  });
+}
+setupSpeechInput($("micBtn"), $("textInput"));
+
+
+/* ===== 連續播放目前對話已存語音（比照 roleplayer：只播有已存音訊的回覆，不重新合成） ===== */
+function filterPlayableQueue(items){
+  return (items || []).filter(item => item && item.hasAudio);
+}
+function computePauseOffset(offset, startedAt, now, duration){
+  const played = Math.max(0, (now || 0) - (startedAt || 0));
+  const total = (offset || 0) + played;
+  return duration ? Math.min(total, duration) : total;
+}
+let playAll = null;
+let playAllCollecting = false;
+function updatePlayAllUi(){
+  const active = !!playAll;
+  $("playAllBtn").disabled = playAllCollecting;
+  $("playAllBtn").innerHTML = active
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5.5v13l8-6.5zM12.5 5.5v13l8-6.5z"/></svg>';
+  $("playAllBtn").title = active ? "停止連續播放（再按一次）" : "連續播放：依序播放目前對話已存的語音（沒有已存音訊的訊息會跳過，不重新合成）";
+  $("playAllBtn").setAttribute("aria-label", active ? "停止連續播放" : "連續播放");
+  $("playAllPauseBtn").style.display = active ? "" : "none";
+  $("playAllStopBtn").style.display = active ? "" : "none";
+  $("playAllPauseBtn").innerHTML = active && playAll.paused
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  $("playAllPauseBtn").title = active && playAll.paused ? "繼續" : "暫停";
+  $("playAllPauseBtn").setAttribute("aria-label", active && playAll.paused ? "繼續" : "暫停");
+  $("playAllProgress").textContent = active
+    ? "第 " + (playAll.index + 1) + " / " + playAll.queue.length + " 段" + (playAll.paused ? "（已暫停）" : "")
+    : "";
+}
+function clearPlayAllHighlight(){
+  document.querySelectorAll(".bubble.playing").forEach(b => b.classList.remove("playing"));
+}
+function stopPlayAll(){
+  if(!playAll) return;
+  playAll.stopped = true;
+  playAll.paused = false;
+  if(playAll.src){
+    const src = playAll.src;
+    playAll.src = null;
+    src.onended = null;
+    try{ src.stop(); }catch(e){}
+  }
+  if(playAll.resolveSeg){ const r = playAll.resolveSeg; playAll.resolveSeg = null; r(); }
+}
+function startPlayAllSource(){
+  const src = ttsCtx.createBufferSource();
+  src.buffer = playAll.buf;
+  src.connect(ttsCtx.destination);
+  playAll.src = src;
+  playAll.startedAt = ttsCtx.currentTime;
+  src.onended = () => {
+    if(playAll && playAll.src === src && !playAll.paused && !playAll.stopped){
+      playAll.src = null;
+      if(playAll.resolveSeg){ const r = playAll.resolveSeg; playAll.resolveSeg = null; r(); }
+    }
+  };
+  src.start(0, Math.min(playAll.offset, Math.max(0, playAll.buf.duration - 0.01)));
+}
+async function playAllSegment(item){
+  let buf = audioCache.get(item.bubble);
+  if(!buf){
+    buf = await decodeBlob(item.blob);
+    audioCache.set(item.bubble, buf);
+  }
+  if(playAll.stopped) return;
+  playAll.buf = buf;
+  playAll.offset = 0;
+  await new Promise(resolve => {
+    playAll.resolveSeg = resolve;
+    startPlayAllSource();
+  });
+}
+async function startPlayAll(){
+  if(playAll){ stopPlayAll(); return; }
+  if(playAllCollecting || replayBusy) return;
+  if(!currentConv()){ setStatus("先選劇本和角色開始對話，才能連續播放。"); return; }
+  unlockAudio();
+  playAllCollecting = true;
+  updatePlayAllUi();
+  let queue;
+  try{
+    const bubbles = [...document.querySelectorAll("#chat .row.ai .bubble[data-audio-id]")];
+    const candidates = [];
+    for(const bubble of bubbles){
+      const cached = audioCache.get(bubble);
+      let blob = null;
+      if(!cached){
+        const saved = await idbGetAudio(bubble.dataset.audioId);
+        if(saved && saved.blob) blob = saved.blob;
+      }
+      candidates.push({ bubble, blob, hasAudio: !!(cached || blob) });
+    }
+    queue = filterPlayableQueue(candidates);
+  }finally{
+    playAllCollecting = false;
+  }
+  if(queue.length === 0){
+    updatePlayAllUi();
+    setStatus("目前這串對話還沒有已存的語音可以連續播放。先用 🔊 語音回覆聊幾句，或按單則「▶️ 重聽」存下來再播。");
+    return;
+  }
+  playAll = { queue, index:0, paused:false, stopped:false, src:null, buf:null, offset:0, startedAt:0, resolveSeg:null };
+  replayBusy = true;
+  lockReplayButtons(null);
+  updatePlayAllUi();
+  try{
+    for(let i = 0; i < queue.length; i++){
+      if(playAll.stopped) break;
+      playAll.index = i;
+      clearPlayAllHighlight();
+      const bubble = queue[i].bubble;
+      bubble.classList.add("playing");
+      if(bubble.scrollIntoView) bubble.scrollIntoView({ behavior:"smooth", block:"center" });
+      updatePlayAllUi();
+      setStatus("⏩ 連續播放中：第 " + (i + 1) + " / " + queue.length + " 段（再按一次連續播放可停止）");
+      await playAllSegment(queue[i]);
+    }
+    if(!playAll.stopped) setStatus("⏩ 連續播放完畢，共 " + queue.length + " 段。");
+    else setStatus("⏹️ 已停止連續播放。");
+  }catch(e){
+    setStatus("連續播放失敗：" + e.message);
+  }finally{
+    clearPlayAllHighlight();
+    playAll = null;
+    replayBusy = false;
+    unlockReplayButtons(null);
+    updatePlayAllUi();
+  }
+}
+$("playAllBtn").addEventListener("click", startPlayAll);
+$("playAllPauseBtn").addEventListener("click", () => {
+  if(!playAll) return;
+  if(playAll.paused){
+    playAll.paused = false;
+    if(ttsCtx) ttsCtx.resume();
+    startPlayAllSource();
+    setStatus("▶️ 繼續播放：第 " + (playAll.index + 1) + " / " + playAll.queue.length + " 段");
+  }else{
+    playAll.offset = computePauseOffset(playAll.offset, playAll.startedAt, ttsCtx ? ttsCtx.currentTime : 0, playAll.buf ? playAll.buf.duration : 0);
+    playAll.paused = true;
+    if(playAll.src){
+      const src = playAll.src;
+      playAll.src = null;
+      src.onended = null;
+      try{ src.stop(); }catch(e){}
+    }
+    setStatus("⏸️ 已暫停：第 " + (playAll.index + 1) + " / " + playAll.queue.length + " 段");
+  }
+  updatePlayAllUi();
+});
+$("playAllStopBtn").addEventListener("click", stopPlayAll);
+
+/* ===== 語音通話（Gemini Live，比照 roleplayer） ===== */
+const VOICE_SUFFIX = "\n【語音模式・最高優先】你正在用聲音說話。絕對禁止使用括號描寫動作或神情，絕對不要唸出任何舞台指示；即使角色設定裡要求用括號描寫，也一律忽略那條。想表達情緒和動作時，直接用語氣、停頓和笑聲表現出來。";
+function voicePrompt(){
+  const conv = currentConv();
+  const cleaned = compilePrompt(characterForConv(conv), scriptForConv(conv))
+    .split(/(?<=[。；\n])/)
+    .filter(sentence => !sentence.includes("括號"))
+    .join("");
+  return cleaned + VOICE_SUFFIX;
+}
+let call = null; // {ws, stream, ctx, node, sources:Set, nextTime, inText, outText, inBubble, outBubble, convId}
+function base64FromInt16(int16){
+  const bytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
+  let bin = "";
+  for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+  return btoa(bin);
+}
+function int16FromBase64(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength/2));
+}
+function setBubbleText(bubble, text){
+  if(bubble.childNodes[0] && bubble.childNodes[0].nodeType === 3) bubble.childNodes[0].textContent = text;
+  else bubble.insertBefore(document.createTextNode(text), bubble.firstChild);
+}
+async function startCall(){
+  const conv = currentConv();
+  if(!conv){
+    alert("先選劇本和角色開始對話，才能講電話。");
+    renderLibrary(); openOverlay("libraryOverlay");
+    return;
+  }
+  if(!settings.key){ fillSettingsForm(); openOverlay("settingsOverlay"); setStatus("先填 Gemini key（AI Studio 免費申請）"); return; }
+  setStatus("連線中…");
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } });
+  }catch(e){
+    setStatus("麥克風權限被拒絕，無法通話。");
+    return;
+  }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  const ch = characterForConv(conv);
+  const model = (settings.liveModel || "gemini-4-live").replace(/^models\//, "");
+  const ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(settings.key));
+  call = { ws, stream, ctx, node:null, sources:new Set(), nextTime:0, inText:"", outText:"", inBubble:null, outBubble:null, convId: conv.id };
+  $("callBtn").classList.add("on"); $("callBtn").textContent = "📵";
+  ws.onopen = async () => {
+    ws.send(JSON.stringify({ setup:{
+      model:"models/" + model,
+      generationConfig:{
+        responseModalities:["AUDIO"],
+        speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: (ch.voice && ch.voice.geminiVoice) || settings.voice } } }
+      },
+      systemInstruction:{ parts:[{ text: voicePrompt() }] },
+      inputAudioTranscription:{},
+      outputAudioTranscription:{}
+    }}));
+    setStatus("📞 通話中，開口說話吧（再按一次掛斷）", true);
+    await startMic();
+  };
+  ws.onmessage = async ev => {
+    let msg;
+    try{ msg = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); }catch(e){ return; }
+    const sc = msg.serverContent;
+    if(!sc || !call) return;
+    if(sc.interrupted) stopCallPlayback();
+    if(sc.inputTranscription && sc.inputTranscription.text){
+      if(!call.inBubble) call.inBubble = addBubble({ id:newId(), role:"user", text:"" });
+      call.inText += sc.inputTranscription.text;
+      setBubbleText(call.inBubble, call.inText);
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }
+    if(sc.outputTranscription && sc.outputTranscription.text){
+      if(!call.outBubble) call.outBubble = addBubble({ id:newId(), role:"model", text:"" });
+      call.outText += sc.outputTranscription.text;
+      setBubbleText(call.outBubble, call.outText);
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }
+    const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+    for(const part of parts){
+      if(part.inlineData && part.inlineData.data) playPcm24k(part.inlineData.data);
+    }
+    if(sc.turnComplete) finalizeTurn();
+  };
+  ws.onerror = () => setStatus("通話連線錯誤，請檢查 key 與 Live 模型名稱。");
+  ws.onclose = ev => {
+    if(call){ cleanupCall(); setStatus("通話已結束" + (ev.code && ev.code !== 1000 ? "（連線關閉 " + ev.code + "，可再按 📞 重連）" : "")); }
+  };
+}
+async function startMic(){
+  const { ctx, stream } = call;
+  const workletCode = 'class Cap extends AudioWorkletProcessor{ process(inputs){ const ch = inputs[0] && inputs[0][0]; if(ch) this.port.postMessage(ch.slice(0)); return true; } } registerProcessor("cap", Cap);';
+  const url = URL.createObjectURL(new Blob([workletCode], {type:"application/javascript"}));
+  await ctx.audioWorklet.addModule(url);
+  URL.revokeObjectURL(url);
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "cap");
+  call.node = node;
+  let acc = [];
+  node.port.onmessage = e => {
+    if(!call || call.ws.readyState !== WebSocket.OPEN) return;
+    const input = e.data, ratio = ctx.sampleRate / 16000;
+    const outLen = Math.floor(input.length / ratio);
+    for(let i=0;i<outLen;i++){
+      const v = Math.max(-1, Math.min(1, input[Math.floor(i*ratio)]));
+      acc.push(v < 0 ? v*0x8000 : v*0x7FFF);
+    }
+    while(acc.length >= 1600){
+      const chunk = new Int16Array(acc.splice(0, 1600));
+      call.ws.send(JSON.stringify({ realtimeInput:{ audio:{ data: base64FromInt16(chunk), mimeType:"audio/pcm;rate=16000" } } }));
+    }
+  };
+  src.connect(node);
+}
+function playPcm24k(b64){
+  if(!call) return;
+  const { ctx } = call;
+  const int16 = int16FromBase64(b64);
+  const buf = ctx.createBuffer(1, int16.length, 24000);
+  const ch = buf.getChannelData(0);
+  for(let i=0;i<int16.length;i++) ch[i] = int16[i] / 32768;
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(ctx.destination);
+  const startAt = Math.max(ctx.currentTime + 0.02, call.nextTime);
+  src.start(startAt);
+  call.nextTime = startAt + buf.duration;
+  call.sources.add(src);
+  src.onended = () => call && call.sources.delete(src);
+}
+function stopCallPlayback(){
+  if(!call) return;
+  call.sources.forEach(src => { try{ src.stop(); }catch(e){} });
+  call.sources.clear(); call.nextTime = 0;
+}
+function finalizeTurn(){
+  if(!call) return;
+  const conv = conversations.find(c => c.id === call.convId) || currentConv();
+  if(conv){
+    if(call.inText.trim()) conv.messages.push({ id:newId(), role:"user", text:call.inText.trim() });
+    if(call.outText.trim()) conv.messages.push({ id:newId(), role:"model", text:call.outText.trim() });
+    if(call.inText.trim() || call.outText.trim()){
+      conv.updatedAt = Date.now();
+      saveConversations();
+      if(conv.id === currentConvId) renderChat();
+    }
+  }
+  call.inText = ""; call.outText = ""; call.inBubble = null; call.outBubble = null;
+}
+function cleanupCall(){
+  if(!call) return;
+  finalizeTurn();
+  stopCallPlayback();
+  try{ call.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+  try{ if(call.node) call.node.disconnect(); }catch(e){}
+  try{ call.ctx.close(); }catch(e){}
+  call = null;
+  $("callBtn").classList.remove("on"); $("callBtn").textContent = "📞";
+}
+function endCall(){
+  if(!call) return;
+  const ws = call.ws;
+  try{ ws.send(JSON.stringify({ realtimeInput:{ audioStreamEnd:true } })); }catch(e){}
+  cleanupCall();
+  try{ ws.close(); }catch(e){}
+  setStatus("通話已結束");
+}
+$("callBtn").addEventListener("click", () => { if(!call) stopPlayAll(); call ? endCall() : startCall(); });
+
+/* ===== 🎲 隨機話題（比照 roleplayer：隨機一句填輸入框、不重複上一句） ===== */
+const RANDOM_LINES = [
+  "我們接下來要做什麼？你決定。",
+  "你今天心情怎麼樣？跟我說說。",
+  "猜猜我現在在想什麼？提示，跟你有關。",
+  "如果等一下突然下雨，你會怎麼辦？",
+  "你有什麼一直想做、卻還沒做的事？",
+  "說一件最近讓你開心的小事給我聽。",
+  "你覺得我們現在這樣，算不算默契很好？",
+  "如果可以放一天假，你最想去哪裡？",
+  "你先開口，聊什麼都可以，我聽你說。",
+  "你有什麼拿手絕活，是我還不知道的？",
+  "今天的你，好像跟平常不太一樣。",
+  "你餓不餓？我們去找點東西吃好不好？",
+  "說一個你的小秘密，我保證不說出去。",
+  "你覺得我是什麼樣的人？老實說。",
+  "如果時間可以倒流，你最想回到哪一天？",
+  "你最近有沒有遇到什麼煩心事？",
+  "我們來玩個遊戲，你出題我來猜。",
+  "你笑起來的樣子很好看，再笑一個。",
+  "你有什麼話，一直想對我說卻沒說出口？",
+  "靠近一點，我有話想小聲跟你說。",
+  "你今天有沒有想我？老實說。",
+  "如果我突然不見了，你會找我嗎？",
+  "你說，我們是不是該出去走走了？",
+  "你最喜歡我哪一點？只能選一個。",
+  "今天辛苦了，過來休息一下，陪我聊聊天。",
+  "你猜我剛剛在想什麼？猜對有獎。",
+  "你有什麼夢想，是還沒跟別人說過的？",
+  "我們打個賭，看誰先忍不住笑出來。",
+  "你覺得幸福是什麼樣子？",
+  "別發呆了，看著我，陪我說說話。"
+];
+let lastRandomLine = "";
+$("diceBtn").addEventListener("click", () => {
+  let line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+  while(line === lastRandomLine) line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+  lastRandomLine = line;
+  $("textInput").value = line;
+  $("textInput").focus();
+});
+
+/* ===== 🗑️ 清除目前對話（比照 roleplayer，含已存語音一併刪） ===== */
+$("clearBtn").addEventListener("click", async () => {
+  const conv = currentConv();
+  if(!conv){ setStatus("還沒有對話可以清除。先選劇本和角色開始對話。"); return; }
+  const ch = characterForConv(conv);
+  if(!confirm("清除與「" + ch.name + "」的這串對話記錄？\n\n訊息與已存語音會一起刪除，無法復原（對話本身會保留，可以重新開始聊）。")) return;
+  stopPlayAll();
+  if(call) endCall();
+  for(const m of conv.messages) await idbDeleteAudio(m.id);
+  conv.messages = [];
+  conv.updatedAt = Date.now();
+  saveConversations();
+  audioCache = new WeakMap();
+  renderChat();
+  setStatus("已清除這串對話。");
+});
+
+/* ===== 💾/📂 對話存檔（開啟載入為新對話，不覆蓋現有對話） ===== */
+$("saveArchiveBtn").addEventListener("click", async () => {
+  const conv = currentConv();
+  if(!conv){ setStatus("還沒有對話可以存檔。先選劇本和角色開始對話。"); return; }
+  if(conv.messages.length === 0){ setStatus("目前這串對話還沒有訊息，沒有東西可存檔。"); return; }
+  const ch = characterForConv(conv), script = scriptForConv(conv);
+  try{
+    const all = await idbGetAllAudio();
+    const { zip, manifest } = await buildChatArchiveZipBlob(conv, ch, script, all);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    const safeName = (ch.name || "role").replace(/[\\/:*?"<>|\s]+/g, "");
+    downloadBlob(zip, "roleplayer-next-存檔-" + safeName + "-" + manifest.messageCount + "則訊息-" + manifest.audioCount + "段語音-" + stamp + ".zip");
+    setStatus("已存檔「" + conv.title + "」（" + manifest.messageCount + " 則訊息、" + manifest.audioCount + " 段語音）。之後按 📂 開啟就能載入為新對話。");
+  }catch(err){
+    setStatus("存檔失敗：" + err.message);
+  }
+});
+let pendingArchive = null;
+$("openArchiveBtn").addEventListener("click", () => $("openArchiveFile").click());
+$("openArchiveFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  const buffer = await file.arrayBuffer();
+  try{
+    pendingArchive = await parseChatArchiveZip(buffer);
+    const info = pendingArchive.manifest.conversation || {};
+    const roleName = (info.character && info.character.name) || "角色";
+    const savedAt = pendingArchive.manifest.exportedAt
+      ? new Date(pendingArchive.manifest.exportedAt).toLocaleString("zh-TW", { hour12:false }) : "未知時間";
+    $("archiveOpenInfo").textContent =
+      "這個存檔是「" + (info.title || roleName) + "」在 " + savedAt + " 存的對話，共 " + pendingArchive.messages.length +
+      " 則訊息、" + pendingArchive.audio.length + " 段語音。確定開啟後，會載入為一串新對話並切換過去，不會覆蓋現有對話；" +
+      "語音會寫回已存音訊，同 id 已存在的會以存檔版本覆蓋。";
+    openOverlay("archiveOpenOverlay");
+  }catch(err){
+    pendingArchive = null;
+    const guidance = await wrongImportGuidance(buffer, "archive").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "開啟存檔失敗：" + err.message + "（未改動任何資料）");
+  }
+});
+$("archiveOpenCancel").addEventListener("click", () => {
+  pendingArchive = null;
+  closeOverlay("archiveOpenOverlay");
+  setStatus("已取消開啟存檔，未改動任何資料。");
+});
+$("archiveOpenConfirm").addEventListener("click", async () => {
+  if(!pendingArchive){ closeOverlay("archiveOpenOverlay"); return; }
+  const archive = pendingArchive;
+  pendingArchive = null;
+  closeOverlay("archiveOpenOverlay");
+  try{
+    stopPlayAll();
+    if(call) endCall();
+    const existing = await idbGetAllAudio();
+    const existingIds = new Set((existing || []).map(item => item.id));
+    let added = 0, overwritten = 0;
+    for(const item of archive.audio){
+      if(existingIds.has(item.id)) overwritten++; else added++;
+      await idbTx("readwrite", store => store.put({
+        id: item.id, blob: item.blob, ts: item.ts || Date.now(),
+        role: item.role || "", text: item.text || "", provider: item.provider || ""
+      }));
+      existingIds.add(item.id);
+    }
+    const info = archive.manifest.conversation || {};
+    if(info.character && info.character.id && !allCharacters().some(c => c.id === info.character.id)){
+      customCharacters.push(info.character);
+      store.set("characters", customCharacters);
+    }
+    const conv = {
+      id: newId(),
+      scriptId: info.scriptId || "", characterId: info.characterId || (info.character && info.character.id) || "",
+      title: info.title || "存檔對話",
+      createdAt: Date.now(), updatedAt: Date.now(),
+      messages: archive.messages,
+      ...(info.script ? { scriptSnapshot: info.script } : {}),
+      ...(info.character ? { characterSnapshot: info.character } : {})
+    };
+    conversations.unshift(conv);
+    currentConvId = conv.id;
+    saveConversations();
+    audioCache = new WeakMap();
+    renderChat();
+    refreshAudioStorageInfo();
+    setStatus("已開啟存檔：「" + conv.title + "」" + archive.messages.length + " 則訊息已載入為新對話，語音新增 " +
+      added + " 段、覆蓋 " + overwritten + " 段，重聽與連續播放可直接播。");
+  }catch(err){
+    setStatus("開啟存檔失敗：" + err.message);
+  }
+});
+
+/* ===== ℹ️ 技術說明 ===== */
+$("infoBtn").addEventListener("click", () => {
+  $("infoTextModel").textContent = settings.textModel;
+  $("infoLiveModel").textContent = settings.liveModel || "gemini-4-live";
+  $("infoTtsModel").textContent = settings.ttsModel || "gemini-3.8-flash-tts";
+  $("infoVoiceProvider").textContent = settings.voiceProvider === "fish"
+    ? "Fish Audio（" + (settings.fishModel || "s3-pro-free") + (effectiveFishVoiceName() ? " · " + effectiveFishVoiceName() : "") + "）"
+    : "Gemini 語音（" + settings.voice + "）";
+  openOverlay("infoOverlay");
 });
 
 /* ===== 設定 ===== */
-const GEMINI_VOICES = ["Kore","Puck","Charon","Fenrir","Aoede","Leda","Orus","Zephyr"];
+const GEMINI_VOICES = [
+  ["Aoede","女聲，輕快"],["Kore","女聲，堅定"],["Leda","女聲，年輕"],["Zephyr","女聲，明亮"],
+  ["Autonoe","女聲，明亮"],["Callirrhoe","女聲，隨和"],["Despina","女聲，柔和"],["Erinome","女聲，清晰"],
+  ["Gacrux","女聲，成熟"],["Laomedeia","女聲，活潑"],["Pulcherrima","女聲，果斷"],["Sadachbia","女聲，活潑"],
+  ["Sulafat","女聲，溫暖"],["Vindemiatrix","女聲，溫柔"],["Achernar","女聲，柔軟"],["Sadaltager","女聲，博學"],
+  ["Puck","男聲，活潑"],["Charon","男聲，沉穩"],["Fenrir","男聲，熱情"],["Orus","男聲，堅定"],
+  ["Enceladus","男聲，氣聲"],["Iapetus","男聲，清晰"],["Umbriel","男聲，隨和"],["Algieba","男聲，柔滑"],
+  ["Algenib","男聲，沙啞"],["Rasalgethi","男聲，博學"],["Alnilam","男聲，堅定"],["Schedar","男聲，平穩"],
+  ["Achird","男聲，友善"],["Zubenelgenubi","男聲，隨性"]
+];
 function fillSettingsForm(){
   $("geminiKey").value = settings.key || "";
   $("providerSel").value = settings.voiceProvider || "gemini";
@@ -710,13 +2002,14 @@ function fillSettingsForm(){
   $("fishVoiceName").value = settings.fishVoiceName || "";
   $("fishVoiceId").value = settings.fishVoiceId || "";
   $("textModel").value = settings.textModel || "";
+  $("liveModel").value = settings.liveModel || "gemini-4-live";
   $("ttsModel").value = settings.ttsModel || "";
-  $("fishModel").value = settings.fishModel || "";
-  $("geminiVoice").innerHTML = GEMINI_VOICES.map(v => '<option value="' + v + '">' + v + "</option>").join("");
+  $("fishModel").value = ["s3-pro-free","s3-pro","drama-3"].includes(settings.fishModel) ? settings.fishModel : "s3-pro-free";
+  $("geminiVoice").innerHTML = GEMINI_VOICES.map(([v,label]) => '<option value="' + v + '">' + v + "（" + label + "）</option>").join("");
   $("geminiVoice").value = settings.voice || "Kore";
   $("testFishHint").textContent = "";
 }
-$("settingsBtn").addEventListener("click", () => { fillSettingsForm(); openOverlay("settingsOverlay"); });
+$("settingsBtn").addEventListener("click", () => { fillSettingsForm(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
 $("saveSettingsBtn").addEventListener("click", () => {
   const fishVoiceId = $("fishVoiceId").value.trim();
   const fishVoiceName = $("fishVoiceName").value.trim();
@@ -732,11 +2025,15 @@ $("saveSettingsBtn").addEventListener("click", () => {
   settings.fishVoiceId = fishVoiceId;
   settings.voice = $("geminiVoice").value;
   settings.textModel = $("textModel").value.trim() || settings.textModel;
+  settings.liveModel = $("liveModel").value.trim() || "gemini-4-live";
   settings.ttsModel = $("ttsModel").value.trim() || settings.ttsModel;
-  settings.fishModel = $("fishModel").value.trim() || settings.fishModel;
+  settings.fishModel = $("fishModel").value || settings.fishModel;
   saveSettings();
+  updateVoiceBtn();
   closeOverlay("settingsOverlay");
   setStatus("設定已儲存。");
+  const warning = fishConfigWarning();
+  if(warning) alert("⚠️ 設定已儲存，但 Fish 設定還沒完整\n\n" + warning);
 });
 $("testFishBtn").addEventListener("click", async () => {
   const fishVoiceId = $("fishVoiceId").value.trim();
@@ -751,7 +2048,7 @@ $("testFishBtn").addEventListener("click", async () => {
     const blob = await speakFish("你好，這是 Fish 語音測試，聽得到我的聲音嗎？", null, {
       key: $("fishKey").value.trim(),
       voiceId: fishVoiceId,
-      model: $("fishModel").value.trim() || "s3-pro-free"
+      model: $("fishModel").value || "s3-pro-free"
     });
     await playBlob(blob);
     $("testFishHint").textContent = "✅ 測試成功，記得按儲存。";
@@ -764,14 +2061,14 @@ $("testFishBtn").addEventListener("click", async () => {
 $("exportDataBtn").addEventListener("click", () => {
   const includeKeys = confirm("匯出資料包含 API key 嗎？\n\n確定＝包含（明文，等同密碼，請妥善保管）\n取消＝不含 key");
   const payload = {
-    source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
+    app:"roleplayer-next-settings", source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
     settings: includeKeys ? settings : { ...settings, key:"", fishKey:"" },
-    characters: customCharacters, conversations
+    characters: customCharacters
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "roleplayer-next-data.json";
+  a.download = "roleplayer-next-settings-" + new Date().toISOString().slice(0, 10) + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 });
@@ -782,20 +2079,460 @@ $("importDataFile").addEventListener("change", async e => {
   if(!file) return;
   try{
     const data = JSON.parse(await file.text());
-    if(data.source !== "roleplayer-next" || data.kind !== "data-backup")
-      throw new Error("這不是新版頁面的資料備份檔。舊 roleplayer／voice-studio 的備份請回原頁面匯入。");
-    if(!confirm("匯入會覆蓋目前的設定、自訂角色與對話列表（" + (data.conversations?.length || 0) + " 串對話），確定嗎？")) return;
+    if(data.source !== "roleplayer-next" || (data.kind !== "data-backup" && data.app !== "roleplayer-next-settings"))
+      throw new Error("這不是新版頁面的設定備份檔。舊 roleplayer／voice-studio 的備份請回原頁面匯入。");
+    if(!confirm("匯入設定會覆蓋目前的設定與自訂角色" + (Array.isArray(data.conversations) ? "，以及對話列表（" + data.conversations.length + " 串對話）" : "") + "，確定要匯入嗎？")) return;
     settings = Object.assign(settings, data.settings || {});
-    customCharacters = Array.isArray(data.characters) ? data.characters : [];
-    conversations = Array.isArray(data.conversations) ? data.conversations : [];
-    currentConvId = conversations[0]?.id || "";
+    customCharacters = Array.isArray(data.characters) ? data.characters : customCharacters;
+    if(Array.isArray(data.conversations)){
+      conversations = sanitizeConversations(data.conversations);
+      currentConvId = conversations[0]?.id || "";
+    }
     saveSettings(); store.set("characters", customCharacters); saveConversations();
     closeOverlay("settingsOverlay");
     updateVoiceBtn(); renderChat();
-    setStatus("資料匯入完成。");
+    setStatus("設定匯入完成。");
   }catch(err){
-    alert("📦 匯入失敗\n\n" + ((err && err.message) || err));
+    const buffer = await file.arrayBuffer().catch(() => null);
+    const guidance = buffer ? await wrongImportGuidance(buffer, "settings").catch(() => null) : null;
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    else alert("📦 匯入失敗\n\n" + ((err && err.message) || err) + "\n\n（未改動任何資料）");
+    if(guidance) setStatus(guidance + "（未改動任何資料）");
   }
+});
+
+
+/* ===== 已存語音清單（比照 roleplayer） ===== */
+function sortAudioListItems(list){
+  return (list || []).filter(item => item && item.blob).slice().sort((a, b) => {
+    const ta = (typeof a.ts === "number" && isFinite(a.ts) && a.ts > 0) ? a.ts : null;
+    const tb = (typeof b.ts === "number" && isFinite(b.ts) && b.ts > 0) ? b.ts : null;
+    if(ta !== null && tb !== null && ta !== tb) return tb - ta;
+    if(ta !== null && tb === null) return -1;
+    if(ta === null && tb !== null) return 1;
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
+}
+function formatAudioSize(bytes){
+  if(!bytes || bytes <= 0) return "0 KB";
+  if(bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  return (bytes / 1024 / 1024).toFixed(2) + " MB";
+}
+function audioProviderLabel(provider){
+  if(provider === "fish") return "🐟 Fish Audio";
+  if(provider === "gemini") return "✨ Gemini";
+  return provider ? String(provider) : "供應商未知";
+}
+function findMessageLocation(id){
+  for(const conv of conversations){
+    const index = (conv.messages || []).findIndex(m => m && m.id === id);
+    if(index >= 0) return { conv, index, message: conv.messages[index] };
+  }
+  return null;
+}
+async function renderAudioList(){
+  const box = $("audioListItems");
+  const info = $("audioListInfo");
+  box.innerHTML = "";
+  info.textContent = "讀取中…";
+  let all = [];
+  try{ all = await idbGetAllAudio() || []; }
+  catch(e){ info.textContent = "無法讀取已存語音。"; return; }
+  const sorted = sortAudioListItems(all);
+  const bytes = sorted.reduce((sum, item) => sum + (item.blob ? item.blob.size : 0), 0);
+  info.textContent = "共 " + sorted.length + " 段，約 " + formatAudioSize(bytes) + "（新到舊，無時間記錄的排後面）。";
+  if(sorted.length === 0){
+    const empty = document.createElement("div");
+    empty.className = "audio-list-empty";
+    empty.textContent = "目前沒有已存語音。用 🔊 語音回覆產生後，或完整備份匯入語音後，就會出現在這裡。";
+    box.appendChild(empty);
+    return;
+  }
+  const known = knownMessagesById();
+  sorted.forEach(item => {
+    const k = known[item.id] || {};
+    const roleName = item.role || k.role || "";
+    const text = item.text || k.text || "";
+    const div = document.createElement("div");
+    div.className = "audio-list-item";
+    const meta = document.createElement("div");
+    meta.className = "audio-list-meta";
+    const timeText = (typeof item.ts === "number" && isFinite(item.ts) && item.ts > 0)
+      ? new Date(item.ts).toLocaleString("zh-TW", { hour12:false }) : "時間未知";
+    meta.textContent = (roleName || "來源未知") + " · " + timeText + " · "
+      + audioProviderLabel(item.provider) + " · " + formatAudioSize(item.blob ? item.blob.size : 0);
+    const textEl = document.createElement("div");
+    textEl.className = "audio-list-text" + (text ? "" : " unknown");
+    textEl.textContent = text || "（無文字記錄）";
+    const play = document.createElement("button");
+    play.className = "replay-btn"; play.dataset.kind = "replay";
+    play.dataset.restoreLabel = "▶️ 播放"; play.textContent = "▶️ 播放";
+    play.title = "播放這段已存語音（不重新合成、不扣額度）";
+    play.addEventListener("click", () => playStoredAudio(item, play));
+    const exp = document.createElement("button");
+    exp.className = "replay-btn"; exp.textContent = "⬇️ 匯出";
+    exp.title = "把這段語音下載成 ZIP（音訊＋同名訊息文字檔）";
+    exp.addEventListener("click", () => exportStoredAudio(item, roleName, text, exp));
+    const del = document.createElement("button");
+    del.className = "replay-btn"; del.dataset.kind = "audio-action"; del.textContent = "🗑️ 刪除語音";
+    del.title = "只刪除這段已存語音，對話文字保留";
+    del.addEventListener("click", () => deleteStoredAudio(item, roleName, text));
+    const delChat = document.createElement("button");
+    delChat.className = "replay-btn"; delChat.dataset.kind = "audio-action"; delChat.textContent = "🗑️ 刪除對話";
+    if(k.convId){
+      delChat.title = "刪除這則對話文字，連同它的語音一起刪";
+      delChat.addEventListener("click", () => deleteStoredDialogue(item, roleName, text));
+    }else{
+      delChat.disabled = true; delChat.dataset.orphanDisabled = "1";
+      delChat.title = "找不到對應對話（可能是匯入的語音），只能刪除語音";
+    }
+    const edit = document.createElement("button");
+    edit.className = "replay-btn"; edit.dataset.kind = "audio-action"; edit.textContent = "✏️ 修改對話";
+    edit.title = k.convId ? "修改這則對話文字，存檔後自動重新合成語音" : "找不到對應對話，可修改這段語音的文字並重新合成";
+    edit.addEventListener("click", () => openEditDialogue(item, roleName, text, k.convId || null, k.msgRole || "model"));
+    div.append(meta, textEl, play, exp, edit, del, delChat);
+    box.appendChild(div);
+  });
+}
+async function playStoredAudio(item, btn){
+  if(replayBusy){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
+  replayBusy = true;
+  unlockAudio();
+  lockReplayButtons(btn, "⏳ 準備中…");
+  try{
+    const saved = await idbGetAudio(item.id);
+    if(!saved || !saved.blob) throw new Error("這段語音已不存在，請重新打開清單。");
+    const buf = await decodeBlob(saved.blob);
+    lockReplayButtons(btn, "🔊 播放中…");
+    await playAudioBuffer(buf);
+  }catch(e){
+    reportVoiceError(e, "重聽失敗");
+  }finally{
+    replayBusy = false;
+    unlockReplayButtons(btn);
+  }
+}
+async function exportStoredAudio(item, roleName, text, btn){
+  btn.disabled = true; btn.textContent = "⏳ 準備中…";
+  try{
+    const saved = await idbGetAudio(item.id);
+    if(!saved || !saved.blob) throw new Error("這段語音已不存在，請重新打開清單。");
+    const audioName = audioFilename(roleName || "voice", text, saved.blob);
+    const baseName = audioName.replace(/\.(mp3|wav)$/, "");
+    const zip = await makeZipBlob([
+      { name: audioName, blob: saved.blob },
+      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleName, item.provider, text)], { type:"text/plain;charset=utf-8" }) }
+    ]);
+    downloadBlob(zip, baseName + ".zip");
+    setStatus("已匯出音訊與對應訊息（ZIP）。");
+  }catch(e){
+    reportVoiceError(e, "匯出語音失敗");
+  }finally{
+    btn.disabled = false; btn.textContent = "⬇️ 匯出";
+  }
+}
+async function deleteStoredAudio(item, roleName, text){
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再刪除。"); return; }
+  const label = (roleName || "來源未知") + (text ? "：「" + text.slice(0, 30) + (text.length > 30 ? "…" : "") + "」" : "");
+  if(!confirm("只刪除這段已存語音？\n" + label + "\n\n對話文字會保留；之後按重聽會重新合成、扣一次額度。")) return;
+  await idbDeleteAudio(item.id);
+  document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+    if(b.dataset.audioId === item.id) audioCache.delete(b);
+  });
+  await renderAudioList();
+  refreshAudioStorageInfo();
+  setStatus("已刪除這段已存語音。");
+}
+async function deleteStoredDialogue(item, roleName, text){
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再刪除對話。"); return; }
+  const loc = findMessageLocation(item.id);
+  if(!loc){ setStatus("找不到對應對話，只能用「刪除語音」刪這段語音。"); return; }
+  const shownText = loc.message.text || text || "";
+  const label = (roleName || "來源未知") + (shownText ? "：「" + shownText.slice(0, 30) + (shownText.length > 30 ? "…" : "") + "」" : "");
+  if(!confirm("刪除這則對話？\n" + label + "\n\n對話文字和它的語音會一起刪除，無法復原。")) return;
+  loc.conv.messages.splice(loc.index, 1);
+  loc.conv.updatedAt = Date.now();
+  saveConversations();
+  await idbDeleteAudio(item.id);
+  document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+    if(b.dataset.audioId === item.id) audioCache.delete(b);
+  });
+  if(loc.conv.id === currentConvId) renderChat();
+  await renderAudioList();
+  refreshAudioStorageInfo();
+  setStatus("已刪除這則對話與它的語音。");
+}
+let pendingEdit = null;
+let editSaving = false;
+function openEditDialogue(item, roleName, text, convId, msgRole){
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再修改對話。"); return; }
+  pendingEdit = { item, roleName, convId, msgRole: msgRole || "model" };
+  $("editAudioText").value = text || "";
+  const isUser = pendingEdit.msgRole === "user";
+  $("editAudioInfo").textContent = isUser
+    ? "改完按儲存，只更新這則訊息文字，不重新合成語音。"
+    : convId
+      ? "改完按儲存，會更新對話文字，並自動用目前供應商與聲音重新合成語音取代舊語音。"
+      : "找不到對應對話；改完按儲存，會更新這段語音的文字，並自動重新合成取代舊語音。";
+  const saveBtn = $("editAudioSave");
+  saveBtn.textContent = isUser ? "儲存" : "儲存並重新合成";
+  saveBtn.dataset.restoreLabel = saveBtn.textContent;
+  openOverlay("editAudioOverlay");
+  setTimeout(() => $("editAudioText").focus(), 50);
+}
+$("editAudioCancel").addEventListener("click", () => {
+  if(editSaving){ setStatus("正在重新合成，請等完成或按停止播放後再關閉。"); return; }
+  pendingEdit = null;
+  closeOverlay("editAudioOverlay");
+});
+$("editAudioSave").addEventListener("click", async () => {
+  const btn = $("editAudioSave");
+  if(editSaving){ if(activePlaybackBtn === btn) stopActivePlayback(); return; }
+  if(!pendingEdit) return;
+  if(replayBusy){ setStatus("正在播放，請先等播完或停止，再修改對話。"); return; }
+  const newText = $("editAudioText").value.trim();
+  if(!newText){ setStatus("對話文字不能空白。"); $("editAudioText").focus(); return; }
+  const { item, roleName, convId, msgRole } = pendingEdit;
+  const loc = findMessageLocation(item.id);
+  if(loc){
+    loc.message.text = newText;
+    loc.conv.updatedAt = Date.now();
+    saveConversations();
+    if(loc.conv.id === currentConvId) renderChat();
+  }
+  if(msgRole === "user"){
+    pendingEdit = null;
+    closeOverlay("editAudioOverlay");
+    setStatus("訊息已修改。");
+    return;
+  }
+  editSaving = true;
+  replayBusy = true;
+  unlockAudio();
+  lockReplayButtons(btn, "⏳ 合成中…");
+  $("editAudioCancel").disabled = true;
+  try{
+    const conv = loc ? loc.conv : currentConv();
+    const ch = conv ? characterForConv(conv) : null;
+    const result = await synthesize(newText, ch);
+    await idbTx("readwrite", store => store.put({
+      id: item.id, blob: result.blob, ts: Date.now(),
+      role: roleName || (ch ? ch.name : ""), text: newText, provider: result.provider
+    }));
+    const buf = await decodeBlob(result.blob);
+    document.querySelectorAll("#chat .bubble[data-audio-id]").forEach(b => {
+      if(b.dataset.audioId === item.id) audioCache.set(b, buf);
+    });
+    lockReplayButtons(btn, "🔊 播放中…");
+    await playAudioBuffer(buf);
+    pendingEdit = null;
+    closeOverlay("editAudioOverlay");
+    if($("audioListOverlay").classList.contains("open")) await renderAudioList();
+    refreshAudioStorageInfo();
+    setStatus("對話已修改，語音已用目前供應商重新合成。");
+  }catch(e){
+    $("editAudioInfo").textContent = "重新合成失敗：" + e.message + "。文字修改已保留，舊語音未刪除（唸的仍是舊內容），修正後可再按儲存重試。";
+    setStatus("重新合成失敗：" + e.message + "（文字修改已保留，舊語音未刪除）");
+    if(loc && $("audioListOverlay").classList.contains("open")) await renderAudioList();
+  }finally{
+    editSaving = false;
+    replayBusy = false;
+    $("editAudioCancel").disabled = false;
+    unlockReplayButtons(btn);
+  }
+});
+$("viewAudioListBtn").addEventListener("click", () => {
+  openOverlay("audioListOverlay");
+  renderAudioList();
+});
+$("exportAudioBtn").addEventListener("click", async () => {
+  const all = await idbGetAllAudio();
+  if(!all || all.length === 0){ setStatus("目前沒有已存語音可匯出。"); return; }
+  const known = knownMessagesById();
+  const entries = [];
+  all.filter(item => item.blob)
+    .sort((a, b) => (a.ts || 0) - (b.ts || 0))
+    .forEach((item, i) => {
+      const k = known[item.id] || {};
+      const text = item.text || k.text || "";
+      const roleName = item.role || k.role || "";
+      const audioName = String(i + 1).padStart(3, "0") + "-" + audioFilename(roleName, text, item.blob);
+      entries.push({ name: audioName, blob: item.blob });
+      entries.push({
+        name: audioName.replace(/\.(mp3|wav)$/, ".txt"),
+        blob: new Blob([messageTextFile(roleName, item.provider, text)], { type:"text/plain;charset=utf-8" })
+      });
+    });
+  const zip = await makeZipBlob(entries);
+  downloadBlob(zip, "roleplayer-next-audio-" + new Date().toISOString().slice(0, 10) + ".zip");
+  setStatus("已匯出 " + (entries.length / 2) + " 段音訊與對應訊息（ZIP）。");
+});
+$("clearAudioBtn").addEventListener("click", async () => {
+  if(!confirm("清除全部已存語音？之後重聽舊回覆會重新合成、扣一次額度。")) return;
+  await idbClearAudio();
+  audioCache = new WeakMap();
+  refreshAudioStorageInfo();
+  setStatus("已清除全部已存語音。");
+});
+
+/* ===== 完整備份匯出／匯入（設定＋全部對話＋全部語音，比照 roleplayer） ===== */
+function buildSettingsPayload(includeKeys){
+  const exportedSettings = { ...settings };
+  if(!includeKeys){ exportedSettings.key = ""; exportedSettings.fishKey = ""; }
+  return {
+    app: "roleplayer-next-settings", source: "roleplayer-next", version: 1,
+    exportedAt: new Date().toISOString(), includesKeys: includeKeys,
+    settings: exportedSettings, characters: customCharacters
+  };
+}
+function applySettingsPayload(payload){
+  settings = { ...settings, ...(payload.settings || {}) };
+  if(Array.isArray(payload.characters)){
+    customCharacters = payload.characters;
+    store.set("characters", customCharacters);
+  }
+  saveSettings();
+  updateVoiceBtn();
+  renderChat();
+}
+let pendingBackup = null;
+$("exportBackupBtn").addEventListener("click", async () => {
+  const includeKeys = confirm("完整備份要包含 API key（Gemini 與 Fish）嗎？\n\n按「確定」包含 key（換裝置最方便，但檔案等同密碼，請妥善保管）；按「取消」不含 key（匯入後要重新填 key）。");
+  try{
+    const all = await idbGetAllAudio();
+    const { zip, manifest } = await buildBackupZipBlob(buildSettingsPayload(includeKeys), all, conversations);
+    downloadBlob(zip, "roleplayer-next-full-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
+    setStatus("已匯出完整備份（設定＋" + manifest.conversationCount + " 串對話、" + manifest.messageCount + " 則訊息＋" + manifest.audioCount + " 段語音" + (includeKeys ? "，含 API key，請妥善保管這個檔案" : "，不含 API key") + "）。");
+  }catch(err){
+    setStatus("完整備份匯出失敗：" + err.message);
+  }
+});
+$("importBackupBtn").addEventListener("click", () => $("importBackupFile").click());
+$("importBackupFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  const buffer = await file.arrayBuffer();
+  try{
+    pendingBackup = await parseBackupZip(buffer);
+    const backupConvCount = pendingBackup.conversations ? pendingBackup.conversations.length : null;
+    const backupMsgCount = pendingBackup.conversations
+      ? pendingBackup.conversations.reduce((sum, c) => sum + c.messages.length, 0) : null;
+    const currentMsgCount = conversations.reduce((sum, c) => sum + (c.messages || []).length, 0);
+    $("backupImportInfo").textContent =
+      "這個備份包有 " + pendingBackup.audio.length + " 段語音、" +
+      (backupConvCount === null ? "不含對話（匯入不會動目前的對話）" : backupConvCount + " 串對話、" + backupMsgCount + " 則訊息") +
+      "，設定" + (pendingBackup.manifest.includesKeys ? "包含 API key" : "不含 API key") +
+      "。匯參數會覆蓋目前的設定與自訂角色" +
+      (backupConvCount === null ? "" : "；匯對話會覆蓋目前全部對話（現有 " + conversations.length + " 串、" + currentMsgCount + " 則）") +
+      "；匯語音會新增到已存語音（同 id 已存在的跳過）。請選匯入方式：";
+    document.querySelector('input[name="backupImportMode"][value="conversations"]').disabled = backupConvCount === null;
+    document.querySelector('input[name="backupImportMode"][value="both"]').checked = true;
+    openOverlay("backupImportOverlay");
+  }catch(err){
+    pendingBackup = null;
+    const guidance = await wrongImportGuidance(buffer, "backup").catch(() => null);
+    if(guidance) alert(guidance + "\n\n（未改動任何資料）");
+    setStatus(guidance ? guidance + "（未改動任何資料）" : "完整備份匯入失敗：" + err.message + "（未改動任何資料）");
+  }
+});
+$("backupImportCancel").addEventListener("click", () => {
+  pendingBackup = null;
+  closeOverlay("backupImportOverlay");
+  setStatus("已取消完整備份匯入，未改動任何資料。");
+});
+$("backupImportConfirm").addEventListener("click", async () => {
+  if(!pendingBackup){ closeOverlay("backupImportOverlay"); return; }
+  const mode = (document.querySelector('input[name="backupImportMode"]:checked') || {}).value || "both";
+  const backup = pendingBackup;
+  pendingBackup = null;
+  closeOverlay("backupImportOverlay");
+  const parts = [];
+  try{
+    if(mode === "both" || mode === "settings"){
+      applySettingsPayload(backup.settingsPayload);
+      parts.push("參數已還原" + (backup.manifest.includesKeys ? "（含 API key）" : "（不含 API key，請到 ⚙️ 設定補填）"));
+    }
+    if((mode === "both" || mode === "conversations") && backup.conversations){
+      stopPlayAll();
+      if(call) endCall();
+      conversations = backup.conversations;
+      currentConvId = conversations[0]?.id || "";
+      saveConversations();
+      audioCache = new WeakMap();
+      renderChat();
+      const restoredCount = conversations.reduce((sum, c) => sum + c.messages.length, 0);
+      parts.push("對話已還原（" + conversations.length + " 串、" + restoredCount + " 則，覆蓋原本全部對話）");
+    }
+    if(mode === "both" || mode === "audio"){
+      const existing = await idbGetAllAudio();
+      const existingIds = new Set((existing || []).map(item => item.id));
+      let added = 0, skipped = 0;
+      for(const item of backup.audio){
+        if(existingIds.has(item.id)){ skipped++; continue; }
+        await idbTx("readwrite", store => store.put({
+          id: item.id, blob: item.blob, ts: item.ts || Date.now(),
+          role: item.role || "", text: item.text || "", provider: item.provider || ""
+        }));
+        existingIds.add(item.id);
+        added++;
+      }
+      parts.push("語音新增 " + added + " 段、跳過 " + skipped + " 段（同 id 已存在），可在 ⚙️ 設定「進階設定」→「查看清單」查看與播放");
+      refreshAudioStorageInfo();
+    }
+    closeOverlay("settingsOverlay");
+    updateVoiceBtn();
+    setStatus("完整備份匯入完成：" + parts.join("；") + "。");
+  }catch(err){
+    setStatus("完整備份匯入失敗：" + err.message + (parts.length ? "（已完成：" + parts.join("；") + "）" : "（未改動任何資料）"));
+  }
+});
+
+/* 點彈窗外空白處自動關閉（成年確認除外；比照 roleplayer） */
+document.querySelectorAll(".overlay").forEach(ov => {
+  if(ov.id === "ageOverlay") return;
+  let downOnBackdrop = false;
+  ov.addEventListener("pointerdown", e => { downOnBackdrop = (e.target === ov); });
+  ov.addEventListener("click", e => {
+    if(e.target !== ov || !downOnBackdrop) return;
+    downOnBackdrop = false;
+    if(ov.id === "backupImportOverlay") $("backupImportCancel").click();
+    else if(ov.id === "archiveOpenOverlay") $("archiveOpenCancel").click();
+    else if(ov.id === "editAudioOverlay") $("editAudioCancel").click();
+    else closeOverlay(ov.id);
+  });
+});
+
+/* Android 返回鍵：先關彈窗／掛電話，不要直接跳上一頁（比照 roleplayer） */
+let lastBackAt = 0;
+try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
+window.addEventListener("popstate", () => {
+  const ageOpen = $("ageOverlay").classList.contains("open");
+  const openOverlays = [...document.querySelectorAll(".overlay.open")]
+    .filter(el => el.id !== "ageOverlay");
+  if(ageOpen){
+    try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
+    return;
+  }
+  if(openOverlays.length > 0){
+    openOverlays[openOverlays.length - 1].classList.remove("open");
+    try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
+    return;
+  }
+  if(call){
+    endCall();
+    try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
+    setStatus("已掛斷通話。");
+    return;
+  }
+  const now = Date.now();
+  if(now - lastBackAt < 2000){
+    window.history.back();
+    return;
+  }
+  lastBackAt = now;
+  try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
+  setStatus("再按一次返回鍵離開。");
 });
 
 /* ===== 初始化 ===== */
@@ -816,6 +2553,8 @@ $("ageOk").addEventListener("click", () => {
     alert("📚 劇本庫載入失敗\n\n" + ((e && e.message) || e) + "\n\n請確認網路後重新整理。");
   }
   renderChat();
+  updateVoiceBtn();
+  if(!settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能打字聊天或講電話。");
   let ageOk = false;
   try{ ageOk = sessionStorage.getItem("rn:ageOk") === "1"; }catch(e){}
   if(!ageOk) openOverlay("ageOverlay");
