@@ -368,6 +368,24 @@
       <button class="btn" id="fvCancelEditBtn" type="button" style="display:none">取消修改</button>
     </div>
     <p class="hint" id="fvHint" style="margin:6px 0 0">先填名稱與 ID，按「測試這個聲音」成功後才能新增。修改時若換了 ID，也要重新測試成功才能儲存。</p>
+    <label>🤖 文字模型供應商（聊天／招呼語／記憶摘要用，新增／修改／刪除／選用）</label>
+    <div id="tpList"></div>
+    <label for="tpName">供應商名稱</label>
+    <input type="text" id="tpName" placeholder="例如：Grok、OpenRouter" autocomplete="off">
+    <label for="tpType">類型</label>
+    <select id="tpType"><option value="openai">OpenAI 相容 API</option></select>
+    <label for="tpBaseUrl">Base URL</label>
+    <input type="text" id="tpBaseUrl" placeholder="例如：https://api.x.ai/v1 或 https://openrouter.ai/api/v1" autocomplete="off">
+    <label for="tpApiKey">API key（只存這台瀏覽器）</label>
+    <input type="password" id="tpApiKey" placeholder="貼上 API key" autocomplete="off">
+    <label for="tpModel">模型名稱</label>
+    <input type="text" id="tpModel" placeholder="例如：grok-4、openai/gpt-5" autocomplete="off">
+    <div class="btns" style="margin-top:10px">
+      <button class="btn" id="tpTestBtn" type="button">🧪 測試這個供應商</button>
+      <button class="btn primary" id="tpAddBtn" type="button" disabled>＋ 新增供應商</button>
+      <button class="btn" id="tpCancelEditBtn" type="button" style="display:none">取消修改</button>
+    </div>
+    <p class="hint" id="tpHint" style="margin:6px 0 0">先填名稱、Base URL、key 與模型，按「測試這個供應商」成功後才能新增。修改時只改名稱可直接儲存；換 Base URL／key／模型要重新測試。注意：供應商必須支援瀏覽器直連（CORS），不支援的會測試失敗。</p>
     <label for="geminiVoice">Gemini 語音</label>
     <select id="geminiVoice"></select>
     <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
@@ -469,9 +487,15 @@
         <li><b>用量統計</b>（⚙️ 設定 → 進階設定）：文字模型呼叫（含招呼語／摘要產出）、Gemini TTS、Fish 合成（成功才計，含測試合成）、即時通話連線次數，分今日與累計。字數是<b>估算</b>：以實際送出與回覆的字元數計，不是 Google／Fish 的官方計費單位。統計只存在這台瀏覽器，跟著設定備份／完整備份一起匯出。</li>
         <li><b>長期記憶摘要</b>：每串對話超過 40 則、且距上次摘要又新增 20 則時，會在背景用文字模型把舊摘要＋最近 40 則濃縮成 200 字內的重點（關係、喜好、重要事件、約定），扣一次文字額度；失敗不會擋聊天。摘要存在該串對話裡，之後每一則訊息與通話都會附在角色設定後面一起送。頂欄 🧠 可查看、手寫修改、清除或立即重新摘要。</li>
       </ul>
+      <h3>🤖 文字模型供應商</h3>
+      <ul>
+        <li>⚙️ 設定可新增多個 <b>OpenAI 相容 API</b> 供應商（例如 Grok、OpenRouter 或自架轉接），填 Base URL、key、模型名稱，<b>測試成功才能新增</b>；選用後聊天、招呼語產出、記憶摘要都改走該供應商，即時通話與語音合成仍是 Gemini／Fish。</li>
+        <li>供應商必須支援<b>瀏覽器直連（CORS）</b>，不支援的會連不上；key 只存在這台瀏覽器，備份選「含 key」時才會一起匯出。</li>
+        <li>Gemini 對成人向劇本的過濾較嚴、容易降溫；NSFW 劇本可切到尺度較寬的供應商聊，日常再切回 Gemini。</li>
+      </ul>
       <h3>key 與隱私</h3>
       <ul>
-        <li>key 只存在這台瀏覽器，呼叫時由瀏覽器直接送給 Google／Fish，不經過本站。</li>
+        <li>key 只存在這台瀏覽器，呼叫時由瀏覽器直接送給 Google／Fish／你選用的文字模型供應商，不經過本站。</li>
         <li>匯出備份時若選擇包含 API key，備份檔就是明文存著 key，<b>檔案等同密碼</b>，請妥善保管，不要隨便傳給別人。</li>
         <li>免費層的對話內容可能被 Google 用於改進產品，敏感內容請自行斟酌。</li>
       </ul>
@@ -546,7 +570,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.8.0"; // 2026-12-30：用量統計＋長期記憶摘要
+const APP_VERSION = "v0.9.0"; // 2026-12-30：多文字模型供應商管理（Gemini 內建＋OpenAI 相容 API，測試成功才能新增）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -598,7 +622,7 @@ function compilePrompt(character, script){
 
 /* ===== 狀態 ===== */
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true, activeTextProviderId:"gemini" },
   store.get("settings", {})
 );
 /* 括號動作處理預設打開：既有設定一次性切成打開，之後自行關閉不再強制 */
@@ -611,6 +635,103 @@ let fishVoices = store.get("fishVoices", []);
 if(settings.fishVoiceName && settings.fishVoiceId && !fishVoices.some(v => v.voiceId === settings.fishVoiceId)){
   fishVoices.push({ id:newId(), name:settings.fishVoiceName, voiceId:settings.fishVoiceId });
   store.set("fishVoices", fishVoices);
+}
+/* ===== 🤖 文字模型供應商（Gemini 內建＋OpenAI 相容） ===== */
+function sanitizeTextProviders(list){
+  if(!Array.isArray(list)) return [];
+  return list.filter(v => v && v.id && v.name && v.baseUrl && v.model).map(v => ({
+    id:String(v.id), name:String(v.name), type:"openai",
+    baseUrl:String(v.baseUrl).replace(/\/+$/, ""),
+    apiKey:String(v.apiKey || ""), model:String(v.model)
+  }));
+}
+let textProviders = sanitizeTextProviders(store.get("textProviders", []));
+function activeTextProvider(){
+  const id = settings.activeTextProviderId;
+  if(!id || id === "gemini") return null;
+  return textProviders.find(v => v.id === id) || null;
+}
+function hasActiveTextKey(){
+  const provider = activeTextProvider();
+  return provider ? !!provider.apiKey : !!settings.key;
+}
+function textProviderDisplayName(){
+  const provider = activeTextProvider();
+  return provider ? provider.name + "（" + provider.model + "）" : "Gemini（" + settings.textModel + "）";
+}
+function exportTextProviders(includeKeys){
+  return textProviders.map(v => includeKeys ? { ...v } : { ...v, apiKey:"" });
+}
+function applyImportedTextProviders(list){
+  if(!Array.isArray(list)) return;
+  textProviders = sanitizeTextProviders(list);
+  store.set("textProviders", textProviders);
+  if(settings.activeTextProviderId && settings.activeTextProviderId !== "gemini"
+     && !textProviders.some(v => v.id === settings.activeTextProviderId)){
+    settings.activeTextProviderId = "gemini";
+  }
+}
+function normalizeBaseUrl(url){
+  return String(url || "").trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+}
+function contentsToOpenAiMessages(systemText, contents){
+  const messages = [];
+  if(systemText) messages.push({ role:"system", content:String(systemText) });
+  (contents || []).forEach(c => {
+    const text = (c.parts || []).map(part => String(part.text || "")).join("");
+    messages.push({ role: c.role === "model" ? "assistant" : "user", content:text });
+  });
+  return messages;
+}
+function openAiErrorGuidance(status, raw){
+  const detail = raw ? "（供應商訊息：" + raw + "）" : "";
+  if(status === 401 || status === 403) return "API key 無效或沒有權限，請確認 key 是否正確、帳號是否開通這個模型" + detail;
+  if(status === 404) return "找不到模型或端點，請確認 Base URL 與模型名稱是否正確" + detail;
+  if(status === 429) return "額度用完或請求太頻繁，請稍後再試或確認帳號餘額" + detail;
+  if(status === 400 || status === 422) return "請求參數被供應商拒絕，請確認模型名稱與 Base URL" + detail;
+  if(status >= 500) return "供應商服務忙碌或出錯，請稍後再試" + detail;
+  return "供應商回傳錯誤（HTTP " + status + "）" + detail;
+}
+async function callOpenAiText(provider, systemText, contents, opts){
+  opts = opts || {};
+  const baseUrl = normalizeBaseUrl(provider.baseUrl);
+  let res;
+  try{
+    res = await fetch(baseUrl + "/chat/completions", {
+      method:"POST",
+      signal: AbortSignal.timeout(opts.timeoutMs || 60000),
+      headers:{ "Content-Type":"application/json", "Authorization":"Bearer " + provider.apiKey },
+      body: JSON.stringify({
+        model: provider.model,
+        messages: contentsToOpenAiMessages(systemText, contents),
+        temperature: opts.temperature ?? 0.9,
+        max_tokens: opts.maxTokens || 2048
+      })
+    });
+  }catch(e){
+    if(e.name === "TimeoutError" || e.name === "AbortError")
+      throw new Error(provider.name + " 回應逾時，請稍後再試。");
+    throw new Error("連不上 " + provider.name + "，可能網路問題，或該供應商不支援瀏覽器直連（CORS）。請確認 Base URL，或換一個支援 CORS 的供應商／轉接服務。");
+  }
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+    let raw = (data.error && (data.error.message || data.error.code)) || data.message || "";
+    if(provider.apiKey) raw = String(raw).split(provider.apiKey).join("***");
+    throw new Error(openAiErrorGuidance(res.status, String(raw).slice(0, 300)));
+  }
+  const message = (((data.choices || [])[0] || {}).message) || {};
+  let text = "";
+  if(typeof message.content === "string") text = message.content;
+  else if(Array.isArray(message.content))
+    text = message.content.map(part => (part && (part.text || part.content)) || "").join("");
+  text = text.trim();
+  if(!text) throw new Error(provider.name + " 沒有回覆文字（可能被供應商的內容過濾擋下）。");
+  try{
+    const charsIn = String(systemText || "").length +
+      (contents || []).reduce((sum, c) => sum + ((c.parts || []).reduce((s2, part) => s2 + String(part.text || "").length, 0)), 0);
+    bumpUsage({ textCalls:1, textCharsIn:charsIn, textCharsOut:text.length });
+  }catch(e){}
+  return text;
 }
 let customCharacters = store.get("characters", []);
 let voiceItems = store.get("voiceItems", []); // 🎙️ 語音產生紀錄（與舊 voice-studio 隔離）
@@ -692,7 +813,7 @@ async function summarizeConversation(conv){
 }
 function maybeAutoSummarize(conv){
   try{
-    if(!conv || !settings.key) return;
+    if(!conv || !hasActiveTextKey()) return;
     const count = (conv.messages || []).length;
     if(count <= 40) return;
     if(count - (conv.memoryAtCount || 0) < 20) return;
@@ -1698,6 +1819,12 @@ async function replayMessage(msg, btn){
 
 /* ===== 聊天 ===== */
 async function callTextModel(systemText, contents, onBusy){
+  const provider = activeTextProvider();
+  if(provider){
+    if(!provider.apiKey) throw new Error("文字模型供應商「" + provider.name + "」還沒填 API key，請到 ⚙️ 設定 → 🤖 文字模型供應商補填，或改選 Gemini（內建）。");
+    if(onBusy) onBusy(provider.name + " 回覆中…");
+    return callOpenAiText(provider, systemText, contents);
+  }
   if(!settings.key) throw new Error("還沒填 Gemini API key，請到 ⚙️ 設定填寫。");
   const candidates = [...new Set([
     settings.textModel.replace(/^models\//, ""),
@@ -1854,6 +1981,7 @@ function updateVoiceBtn(){
       badge.textContent = "語音回覆：✨ Gemini（" + ((ch && ch.voice && ch.voice.geminiVoice) || settings.voice) + "）";
     }
     if(settings.voiceReply) badge.textContent += "　括號處理：" + (settings.bracketProcessing ? "開" : "關");
+    badge.textContent += "　文字模型：" + textProviderDisplayName();
   }
 }
 $("voiceBtn").addEventListener("click", () => {
@@ -2511,7 +2639,7 @@ $("vgGenBtn").addEventListener("click", async () => {
 
 /* ===== ℹ️ 技術說明 ===== */
 $("infoBtn").addEventListener("click", () => {
-  $("infoTextModel").textContent = settings.textModel;
+  $("infoTextModel").textContent = textProviderDisplayName();
   $("infoLiveModel").textContent = settings.liveModel || "gemini-4-live";
   $("infoTtsModel").textContent = settings.ttsModel || "gemini-3.8-flash-tts";
   $("infoVoiceProvider").textContent = settings.voiceProvider === "fish"
@@ -2546,7 +2674,7 @@ function fillSettingsForm(){
   $("bracketToggle").checked = settings.bracketProcessing !== false;
   $("testFishHint").textContent = "";
 }
-$("settingsBtn").addEventListener("click", () => { fillSettingsForm(); renderFishVoices(); fvRefreshAddBtn(); renderUsage(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
+$("settingsBtn").addEventListener("click", () => { fillSettingsForm(); renderFishVoices(); fvRefreshAddBtn(); renderTextProviders(); tpRefreshAddBtn(); renderUsage(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
 $("clearUsageBtn").addEventListener("click", () => {
   if(!confirm("清除全部用量統計（今日與累計）？")) return;
   usage = sanitizeUsage(null);
@@ -2760,13 +2888,146 @@ $("fvAddBtn").addEventListener("click", () => {
   $("fvHint").textContent = "先填名稱與 ID，按「測試這個聲音」成功後才能新增。";
   renderFishVoices(); fvRefreshAddBtn();
 });
+/* ===== 🤖 文字模型供應商管理 ===== */
+let tpEditingId = null;
+let tpTestedFor = "";
+function tpFormValues(){
+  const editing = tpEditingId ? textProviders.find(v => v.id === tpEditingId) : null;
+  const typedKey = $("tpApiKey").value.trim();
+  return {
+    editing,
+    name: $("tpName").value.trim(),
+    baseUrl: normalizeBaseUrl($("tpBaseUrl").value),
+    apiKey: typedKey || (editing ? editing.apiKey : ""),
+    keyTyped: !!typedKey,
+    model: $("tpModel").value.trim()
+  };
+}
+function tpFormKey(v){ return v.baseUrl + "\n" + v.model + "\n" + v.apiKey; }
+function tpUnchangedFromEditing(v){
+  return !!(v.editing && v.baseUrl === v.editing.baseUrl && v.model === v.editing.model
+    && (!v.keyTyped || v.apiKey === v.editing.apiKey));
+}
+function tpRefreshAddBtn(){
+  const v = tpFormValues();
+  const ready = v.name && v.baseUrl && v.apiKey && v.model
+    && (tpTestedFor === tpFormKey(v) || tpUnchangedFromEditing(v));
+  $("tpAddBtn").disabled = !ready;
+  $("tpAddBtn").textContent = v.editing ? "💾 儲存修改" : "＋ 新增供應商";
+  $("tpCancelEditBtn").style.display = v.editing ? "" : "none";
+}
+function tpClearForm(hint){
+  tpEditingId = null; tpTestedFor = "";
+  $("tpName").value = ""; $("tpBaseUrl").value = ""; $("tpApiKey").value = ""; $("tpModel").value = "";
+  $("tpApiKey").placeholder = "貼上 API key";
+  if(hint) $("tpHint").textContent = hint;
+  tpRefreshAddBtn();
+}
+function renderTextProviders(){
+  const list = $("tpList");
+  list.innerHTML = "";
+  const rows = [{ id:"gemini", name:"Gemini（內建）", sub:"內建 · " + settings.textModel + " · key 用上方 Gemini API key 欄位", builtin:true }]
+    .concat(textProviders.map(v => ({ ...v, sub:"OpenAI 相容 · " + v.model + " · " + v.baseUrl })));
+  rows.forEach(v => {
+    const inUse = v.builtin ? !activeTextProvider() : settings.activeTextProviderId === v.id;
+    const row = document.createElement("div");
+    row.className = "conv-row";
+    const grow = document.createElement("div"); grow.className = "grow";
+    grow.innerHTML = '<div class="title">' + escapeHtml(v.name) + (inUse ? ' <span class="tag adult">使用中</span>' : "")
+      + '</div><div class="sub">' + escapeHtml(v.sub) + "</div>";
+    const use = document.createElement("button"); use.className = "btn"; use.textContent = inUse ? "使用中" : "選用";
+    use.disabled = inUse;
+    use.addEventListener("click", () => {
+      settings.activeTextProviderId = v.id;
+      saveSettings();
+      updateVoiceBtn();
+      renderTextProviders();
+      setStatus("已選用文字模型供應商：" + v.name);
+    });
+    row.append(grow, use);
+    if(!v.builtin){
+      const edit = document.createElement("button"); edit.className = "btn"; edit.textContent = "修改";
+      edit.addEventListener("click", () => {
+        tpEditingId = v.id; tpTestedFor = "";
+        $("tpName").value = v.name;
+        $("tpBaseUrl").value = v.baseUrl;
+        $("tpApiKey").value = "";
+        $("tpApiKey").placeholder = "留空＝不變更已存 key";
+        $("tpModel").value = v.model;
+        $("tpHint").textContent = "修改中：" + v.name + "。只改名稱可直接儲存；換 Base URL／key／模型要重新測試成功。key 留空表示不變更。";
+        tpRefreshAddBtn();
+        $("tpName").focus();
+      });
+      const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "刪除";
+      del.addEventListener("click", () => {
+        if(!confirm("刪除文字模型供應商「" + v.name + "」？" + (inUse ? "\n（目前使用中，刪除後會改回 Gemini（內建））" : ""))) return;
+        textProviders = textProviders.filter(x => x.id !== v.id);
+        store.set("textProviders", textProviders);
+        if(settings.activeTextProviderId === v.id){ settings.activeTextProviderId = "gemini"; saveSettings(); }
+        if(tpEditingId === v.id) tpClearForm();
+        updateVoiceBtn();
+        renderTextProviders(); tpRefreshAddBtn();
+      });
+      row.append(edit, del);
+    }
+    list.appendChild(row);
+  });
+}
+["tpName","tpBaseUrl","tpApiKey","tpModel"].forEach(id => $(id).addEventListener("input", tpRefreshAddBtn));
+$("tpCancelEditBtn").addEventListener("click", () =>
+  tpClearForm("先填名稱、Base URL、key 與模型，按「測試這個供應商」成功後才能新增。"));
+$("tpTestBtn").addEventListener("click", async () => {
+  const v = tpFormValues();
+  if(!v.name){ alert("❌ 先填供應商名稱。"); $("tpName").focus(); return; }
+  if(!/^https?:\/\//.test(v.baseUrl)){ alert("❌ Base URL 要以 https:// 開頭，例如 https://api.x.ai/v1"); $("tpBaseUrl").focus(); return; }
+  if(!v.apiKey){ alert("❌ 先填 API key。"); $("tpApiKey").focus(); return; }
+  if(!v.model){ alert("❌ 先填模型名稱。"); $("tpModel").focus(); return; }
+  $("tpTestBtn").disabled = true;
+  $("tpHint").textContent = "正在送測試訊息給 " + v.name + "…";
+  try{
+    const reply = await callOpenAiText(
+      { name:v.name, baseUrl:v.baseUrl, apiKey:v.apiKey, model:v.model },
+      "你是連線測試助手，只回一句短話。",
+      [{ role:"user", parts:[{ text:"請回覆：連線成功" }] }],
+      { maxTokens:32, temperature:0, timeoutMs:30000 }
+    );
+    tpTestedFor = tpFormKey(v);
+    $("tpHint").textContent = "✅ 測試成功，回覆：「" + reply.slice(0, 60) + "」可以" + (v.editing ? "儲存修改" : "新增") + "了。";
+  }catch(e){
+    tpTestedFor = "";
+    $("tpHint").textContent = "❌ 測試失敗，修正後再測。";
+    alert("🧪 供應商測試失敗\n\n" + ((e && e.message) || e));
+  }finally{
+    $("tpTestBtn").disabled = false;
+    tpRefreshAddBtn();
+  }
+});
+$("tpAddBtn").addEventListener("click", () => {
+  const v = tpFormValues();
+  if(!v.name || !v.baseUrl || !v.apiKey || !v.model) return;
+  if(tpTestedFor !== tpFormKey(v) && !tpUnchangedFromEditing(v)){
+    alert("❌ 要先按「測試這個供應商」成功，才能" + (v.editing ? "儲存修改" : "新增") + "。");
+    return;
+  }
+  if(v.editing){
+    Object.assign(v.editing, { name:v.name, baseUrl:v.baseUrl, apiKey:v.apiKey, model:v.model });
+    setStatus("文字模型供應商已修改：" + v.name);
+  }else{
+    textProviders.push({ id:newId(), name:v.name, type:"openai", baseUrl:v.baseUrl, apiKey:v.apiKey, model:v.model });
+    setStatus("已新增文字模型供應商：" + v.name + "（按「選用」切換使用）");
+  }
+  store.set("textProviders", textProviders);
+  tpClearForm("先填名稱、Base URL、key 與模型，按「測試這個供應商」成功後才能新增。");
+  updateVoiceBtn();
+  renderTextProviders();
+});
 /* 資料備份（設定＋自訂角色＋對話列表，不含語音） */
 $("exportDataBtn").addEventListener("click", () => {
   const includeKeys = confirm("匯出資料包含 API key 嗎？\n\n確定＝包含（明文，等同密碼，請妥善保管）\n取消＝不含 key");
   const payload = {
     app:"roleplayer-next-settings", source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
     settings: includeKeys ? settings : { ...settings, key:"", fishKey:"" },
-    characters: customCharacters, voiceItems, usage
+    characters: customCharacters, voiceItems, usage, textProviders: exportTextProviders(includeKeys)
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
@@ -2795,6 +3056,7 @@ $("importDataFile").addEventListener("change", async e => {
       usage = sanitizeUsage(data.usage);
       store.set("usage", usage);
     }
+    applyImportedTextProviders(data.textProviders);
     if(Array.isArray(data.conversations)){
       conversations = sanitizeConversations(data.conversations);
       currentConvId = conversations[0]?.id || "";
@@ -3096,7 +3358,7 @@ function buildSettingsPayload(includeKeys){
   return {
     app: "roleplayer-next-settings", source: "roleplayer-next", version: 1,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
-    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage
+    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage, textProviders: exportTextProviders(includeKeys)
   };
 }
 function applySettingsPayload(payload){
@@ -3117,6 +3379,7 @@ function applySettingsPayload(payload){
     usage = sanitizeUsage(payload.usage);
     store.set("usage", usage);
   }
+  applyImportedTextProviders(payload.textProviders);
   saveSettings();
   updateVoiceBtn();
   renderChat();
@@ -3280,7 +3543,7 @@ $("ageOk").addEventListener("click", () => {
   }
   renderChat();
   updateVoiceBtn();
-  if(!settings.key) setStatus("先到 ⚙️ 設定填 Gemini API key，就能打字聊天或講電話。");
+  if(!hasActiveTextKey()) setStatus("先到 ⚙️ 設定填 Gemini API key（或選用其他文字模型供應商），就能打字聊天。");
   let ageOk = false;
   try{ ageOk = sessionStorage.getItem("rn:ageOk") === "1"; }catch(e){}
   if(!ageOk) openOverlay("ageOverlay");
