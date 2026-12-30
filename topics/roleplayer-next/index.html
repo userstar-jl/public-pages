@@ -433,7 +433,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.4.0"; // 2026-12-30：Fish 聲音庫管理（新增/修改/刪除/選用，測試成功才能新增）
+const APP_VERSION = "v0.4.1"; // 2026-12-30：泡泡顯示括號動作與文字分行
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -879,6 +879,13 @@ function renderSceneBar(){
   const script = scriptForConv(conv), ch = characterForConv(conv);
   $("sceneBar").innerHTML = "🎬 <b>" + escapeHtml(script ? script.title : "自由對話") + "</b> · 與 <b>" + escapeHtml(ch.name) + "</b> 對話中";
 }
+function formatBubbleText(text){
+  /* 括號動作與文字分行顯示（只改顯示，不動儲存原文） */
+  return String(text || "")
+    .replace(/\s*([（(][^）)]{1,60}[）)])\s*/g, "\n$1\n")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}
 function addBubble(msg){
   const row = document.createElement("div");
   row.className = "row " + (msg.role === "user" ? "me" : "ai");
@@ -893,7 +900,7 @@ function addBubble(msg){
   const div = document.createElement("div");
   div.className = "bubble";
   if(msg.id) div.dataset.audioId = msg.id;
-  div.textContent = msg.text;
+  div.textContent = formatBubbleText(msg.text);
   const acts = document.createElement("div");
   const mkBtn = (label, title, fn, kind) => {
     const b = document.createElement("button");
@@ -1709,7 +1716,7 @@ function int16FromBase64(b64){
   return new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength/2));
 }
 function setBubbleText(bubble, text){
-  if(bubble.childNodes[0] && bubble.childNodes[0].nodeType === 3) bubble.childNodes[0].textContent = text;
+  if(bubble.childNodes[0] && bubble.childNodes[0].nodeType === 3) bubble.childNodes[0].textContent = formatBubbleText(text);
   else bubble.insertBefore(document.createTextNode(text), bubble.firstChild);
 }
 async function startCall(){
