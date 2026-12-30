@@ -400,7 +400,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.6.1"; // 2026-12-30：產生紀錄加「複製對話」按鈕
+const APP_VERSION = "v1.6.2"; // 2026-12-30：修已存語音匯出未定義變數
 const $ = id => document.getElementById(id);
 /* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
 let migrationError = "";
@@ -1376,7 +1376,7 @@ async function exportStoredAudio(item, roleName, text, btn){
     const baseName = audioName.replace(/\.(mp3|wav)$/, "");
     const zip = await makeZipBlob([
       { name: audioName, blob: saved.blob },
-      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleName, item.provider, text, item.voiceName || known.voiceName || "")], { type:"text/plain;charset=utf-8" }) }
+      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleName, item.provider, text, item.voiceName || "")], { type:"text/plain;charset=utf-8" }) }
     ]);
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
@@ -1648,7 +1648,7 @@ $("exportAudioBtn").addEventListener("click", async () => {
       entries.push({ name: audioName, blob: item.blob });
       entries.push({
         name: audioName.replace(/\.(mp3|wav)$/, ".txt"),
-        blob: new Blob([messageTextFile(roleName, item.provider, text, item.voiceName || known.voiceName || "")], { type:"text/plain;charset=utf-8" })
+        blob: new Blob([messageTextFile(roleName, item.provider, text, item.voiceName || "")], { type:"text/plain;charset=utf-8" })
       });
     });
   const zip = await makeZipBlob(entries);

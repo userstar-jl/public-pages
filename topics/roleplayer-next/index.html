@@ -612,7 +612,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.12.5"; // 2026-12-30：角色庫手機排版＋搜尋/分類篩選，列內按鈕不擠壓
+const APP_VERSION = "v0.12.6"; // 2026-12-30：資料備份補對話與 Fish 聲音庫
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -3382,7 +3382,7 @@ $("exportDataBtn").addEventListener("click", () => {
   const payload = {
     app:"roleplayer-next-settings", source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
     settings: includeKeys ? settings : { ...settings, key:"", fishKey:"" },
-    characters: customCharacters, voiceItems, usage, textProviders: exportTextProviders(includeKeys)
+    characters: customCharacters, conversations, fishVoices, voiceItems, usage, textProviders: exportTextProviders(includeKeys)
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
