@@ -211,7 +211,7 @@
 <div id="status"></div>
 <main>
   <div class="panel">
-    <label for="textInput">要唸的文字（打什麼唸什麼；括號處理可在 ⚙️ 設定打開）</label>
+    <label for="textInput">要唸的文字（括號動作處理預設打開，可在 ⚙️ 設定關閉）</label>
     <div class="input-wrap">
       <textarea id="textInput" inputmode="text" lang="zh-Hant" placeholder="在這裡打一段文字，或按右下角 🎙️ 用講的…" autocomplete="off" autocapitalize="sentences"></textarea>
       <button class="stt-btn" id="sttBtn" aria-label="語音輸入" data-title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按產生語音" title="語音輸入：用講的轉成文字，填進輸入框，確認沒錯再按產生語音">🎙️</button>
@@ -256,7 +256,7 @@
     <select id="voiceSelect"></select>
     <div class="switch-row">
       <input type="checkbox" id="bracketToggle">
-      <label for="bracketToggle">括號動作處理（預設關閉＝打什麼唸什麼）<br>打開後：Fish 把括號動作轉成情緒標籤（輕笑→[laugh]、耳邊小聲→[whisper] 等），Gemini 剝除括號動作不唸。</label>
+      <label for="bracketToggle">括號動作處理（預設打開）<br>打開時：Fish 把括號動作轉成情緒標籤（輕笑→[laugh]、耳邊小聲→[whisper] 等），Gemini 剝除括號動作不唸。</label>
     </div>
     
     <details class="advanced"><summary>進階設定（模型名稱、備份與已存語音）</summary><label for="textModelInput">文字模型（忙碌時會自動切換備援模型）</label>
@@ -310,7 +310,7 @@
       <h3>合成時送什麼</h3>
       <ul>
         <li><b>產生語音</b>：只送要唸的那段文字給供應商（Gemini TTS 或 Fish），Fish 另外送聲音 ID。不送任何角色設定，這頁也沒有聊天。</li>
-        <li><b>括號動作處理</b>：預設關閉，打什麼唸什麼；打開後 Fish 把括號動作轉成情緒標籤（輕笑→[laugh] 等），Gemini 剝除括號動作不唸。送出的是處理後的文字，產生紀錄存的是你打的原文。</li>
+        <li><b>括號動作處理</b>：預設打開；Fish 把括號動作轉成情緒標籤（輕笑→[laugh] 等），Gemini 剝除括號動作不唸。送出的是處理後的文字，產生紀錄存的是你打的原文。</li>
         <li><b>🎙️ 語音輸入</b>：用瀏覽器內建的語音轉文字（Chrome），不經過本站，也不扣 Gemini／Fish 額度。</li>
         <li><b>重聽已存語音</b>：直接播存在這台瀏覽器的音訊，不重新合成、不扣額度；沒有存檔才重新合成。</li>
       </ul>
@@ -400,7 +400,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.5.0"; // 2026-12-30：Fish 聲音 ID 加入聲音名稱（有填 ID 時名稱必填）
+const APP_VERSION = "v1.5.1"; // 2026-12-30：括號動作處理預設打開（既有設定一次性切換，之後可自行關閉）
 const $ = id => document.getElementById(id);
 /* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
 let migrationError = "";
@@ -435,9 +435,15 @@ const VOICES = [
 ];
 
 let settings = Object.assign(
-  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:false },
+  { key:"", textModel:"gemini-3.5-flash-lite", liveModel:"gemini-4-live", ttsModel:"gemini-3.8-flash-tts", voice:"Kore", voiceReply:false, voiceProvider:"gemini", fishKey:"", fishModel:"s3-pro-free", fishVoiceId:"", fishVoiceName:"", bracketProcessing:true },
   store.get("settings", {})
 );
+/* 括號動作處理改為預設打開：既有設定一次性切成打開，之後使用者自行關閉不再強制 */
+if(localStorage.getItem("vs:bracketDefaultOn") === null){
+  settings.bracketProcessing = true;
+  store.set("settings", settings);
+  try{ localStorage.setItem("vs:bracketDefaultOn", "1"); }catch(e){}
+}
 let items = store.get("voiceStudioItems", []); // [{id, text, provider, ts}]
 function saveItems(){ store.set("voiceStudioItems", items); }
 
