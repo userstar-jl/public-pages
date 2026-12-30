@@ -520,7 +520,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.6.0"; // 2026-12-30：藍圖第三期語音產生分頁（🎙️ 直接打字產生語音＋產生紀錄，併入 voice-studio 功能，資料與舊頁隔離）
+const APP_VERSION = "v0.7.0"; // 2026-12-30：內容擴充批（112 劇本/65 角色）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
