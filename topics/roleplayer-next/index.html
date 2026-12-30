@@ -421,7 +421,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.3.4"; // 2026-12-30：NSFW 分類新增 20 個日本 AV 風格劇情與 12 位角色
+const APP_VERSION = "v0.3.5"; // 2026-12-30：文字產生後語音合成改背景進行，可先送下一則
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1378,30 +1378,38 @@ async function sendText(){
     saveConversations();
     const bubble = addBubble(modelMsg);
     setStatus("");
+    /* 文字已產生：先解鎖送出，語音合成在背景進行，可先送下一則 */
+    sending = false;
+    $("sendBtn").disabled = false;
+    $("textInput").focus();
     if(settings.voiceReply){
       const replayBtn = bubble.querySelector('[data-kind="replay"]');
       const lockBtn = !replayBusy;
       if(lockBtn){ replayBusy = true; lockReplayButtons(replayBtn, "⏳ 合成中…"); }
-      try{
-        const { blob, provider } = await synthesize(reply, ch);
-        await idbPutAudio(modelMsg.id, blob, { role: ch.name, text:reply, provider });
-        const buf = await decodeBlob(blob);
-        audioCache.set(bubble, buf);
-        if(lockBtn){
-          lockReplayButtons(replayBtn, "🔊 播放中…");
-          await playAudioBuffer(buf);
-        }
-      }catch(e){ reportVoiceError(e, "語音回覆失敗（文字回覆如上）"); }
-      finally{ if(lockBtn){ replayBusy = false; unlockReplayButtons(replayBtn); } }
+      (async () => {
+        try{
+          const { blob, provider } = await synthesize(reply, ch);
+          await idbPutAudio(modelMsg.id, blob, { role: ch.name, text:reply, provider });
+          const buf = await decodeBlob(blob);
+          audioCache.set(bubble, buf);
+          if(lockBtn){
+            lockReplayButtons(replayBtn, "🔊 播放中…");
+            await playAudioBuffer(buf);
+          }
+        }catch(e){ reportVoiceError(e, "語音回覆失敗（文字回覆如上）"); }
+        finally{ if(lockBtn){ replayBusy = false; unlockReplayButtons(replayBtn); } }
+      })();
     }
   }catch(e){
     typing.remove();
     setStatus("");
     alert("💬 送出失敗\n\n" + ((e && e.message) || e));
   }finally{
-    sending = false;
-    $("sendBtn").disabled = false;
-    $("textInput").focus();
+    if(sending){
+      sending = false;
+      $("sendBtn").disabled = false;
+      $("textInput").focus();
+    }
   }
 }
 $("sendBtn").addEventListener("click", () => { unlockAudio(); sendText(); });
