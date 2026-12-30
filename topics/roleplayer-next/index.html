@@ -574,7 +574,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.9.3"; // 2026-12-30：Venice 免費版已下架，預設改付費 slug
+const APP_VERSION = "v0.9.4"; // 2026-12-30：OpenAI 相容空回覆診斷（finish_reason/實際模型）＋測試額度加大
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -731,7 +731,16 @@ async function callOpenAiText(provider, systemText, contents, opts){
   else if(Array.isArray(message.content))
     text = message.content.map(part => (part && (part.text || part.content)) || "").join("");
   text = text.trim();
-  if(!text) throw new Error(provider.name + " 沒有回覆文字（可能被供應商的內容過濾擋下）。");
+  if(!text){
+    const finish = (((data.choices || [])[0] || {}).finish_reason) || "";
+    const actualModel = data.model || provider.model;
+    const hint = finish === "length"
+      ? "回覆被長度上限截斷（推理型模型思考就用完額度），請再試一次或換模型。"
+      : finish === "content_filter"
+        ? "被供應商的內容過濾擋下。"
+        : "可能被內容過濾擋下，或免費路由到的模型不穩定，請再試一次或換模型。";
+    throw new Error(provider.name + " 沒有回覆文字（實際模型：" + actualModel + (finish ? "，finish_reason：" + finish : "") + "）。" + hint);
+  }
   try{
     const charsIn = String(systemText || "").length +
       (contents || []).reduce((sum, c) => sum + ((c.parts || []).reduce((s2, part) => s2 + String(part.text || "").length, 0)), 0);
