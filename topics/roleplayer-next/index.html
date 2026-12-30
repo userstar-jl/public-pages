@@ -212,6 +212,7 @@
   <button class="icon-btn" id="openArchiveBtn" aria-label="開啟存檔" title="開啟：選之前存的存檔包，載入為一串新對話">📂</button>
   <input type="file" id="openArchiveFile" accept="application/zip,.zip" style="display:none">
   <button class="icon-btn" id="clearBtn" title="清除目前對話">🗑️</button>
+  <button class="icon-btn" id="memoryBtn" title="長期記憶：查看／編輯目前對話的記憶摘要">🧠</button>
   <button class="icon-btn" id="infoBtn" aria-label="技術說明" title="技術說明：角色設定什麼時候送、資料存哪裡、備份格式">ℹ️</button>
 </header>
 <div id="sceneBar">尚未選擇劇本，點「📚 劇本庫」開始。</div>
@@ -405,9 +406,29 @@
       <button class="btn" id="importBackupBtn">完整備份匯入</button>
       <input type="file" id="importBackupFile" accept="application/zip,.zip" style="display:none">
     </div>
+    <label>📊 用量統計（本機估算，字數以送出／回覆字元數計）</label>
+    <div id="usageInfo" style="font-size:.9rem;line-height:1.7">計算中…</div>
+    <div class="btns" style="margin-top:8px">
+      <button class="btn danger" id="clearUsageBtn" type="button">清除統計</button>
+    </div>
     </details>
   </div>
   <div class="card-foot"><div class="btns"><button class="btn" data-close="settingsOverlay">取消</button><button class="btn primary" id="saveSettingsBtn">儲存</button></div></div>
+</div></div>
+
+<!-- 長期記憶摘要 -->
+<div class="overlay" id="memoryOverlay"><div class="card">
+  <h2>🧠 長期記憶摘要</h2>
+  <div class="card-body">
+    <p class="hint" id="memoryInfo">目前對話的記憶摘要會附在每次送給模型的角色設定後面，讓她記得更久以前的事。</p>
+    <textarea id="memoryText" rows="8" placeholder="（還沒有摘要。對話超過 40 則後會自動產生，也可以按「立即重新摘要」或直接手寫。）" style="width:100%;box-sizing:border-box"></textarea>
+  </div>
+  <div class="btns">
+    <button class="btn" id="memoryResummarizeBtn" type="button">🔄 立即重新摘要</button>
+    <button class="btn danger" id="memoryClearBtn" type="button">清除</button>
+    <button class="btn" data-close="memoryOverlay">取消</button>
+    <button class="btn primary" id="memorySaveBtn" type="button">儲存</button>
+  </div>
 </div></div>
 
 <!-- 技術說明 -->
@@ -442,6 +463,11 @@
       <ul>
         <li>每個角色有一句招呼語，開新對話時顯示；你送出第一句話時，它會正式寫進對話記錄，模型才知道自己說過什麼，備份也會帶上。</li>
         <li>先按 📞 通話的話，招呼語不會進記錄，通話逐字稿會直接寫進目前對話。</li>
+      </ul>
+      <h3>📊 用量統計與 🧠 長期記憶</h3>
+      <ul>
+        <li><b>用量統計</b>（⚙️ 設定 → 進階設定）：文字模型呼叫（含招呼語／摘要產出）、Gemini TTS、Fish 合成（成功才計，含測試合成）、即時通話連線次數，分今日與累計。字數是<b>估算</b>：以實際送出與回覆的字元數計，不是 Google／Fish 的官方計費單位。統計只存在這台瀏覽器，跟著設定備份／完整備份一起匯出。</li>
+        <li><b>長期記憶摘要</b>：每串對話超過 40 則、且距上次摘要又新增 20 則時，會在背景用文字模型把舊摘要＋最近 40 則濃縮成 200 字內的重點（關係、喜好、重要事件、約定），扣一次文字額度；失敗不會擋聊天。摘要存在該串對話裡，之後每一則訊息與通話都會附在角色設定後面一起送。頂欄 🧠 可查看、手寫修改、清除或立即重新摘要。</li>
       </ul>
       <h3>key 與隱私</h3>
       <ul>
@@ -520,7 +546,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.7.0"; // 2026-12-30：內容擴充批（112 劇本/65 角色）
+const APP_VERSION = "v0.8.0"; // 2026-12-30：用量統計＋長期記憶摘要
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -600,6 +626,84 @@ const characterForConv = conv => (conv && (allCharacters().find(c => c.id === co
 const scriptForConv = conv => (conv && (scriptOf(conv.scriptId) || conv.scriptSnapshot)) || null;
 function saveConversations(){ store.set("conversations", conversations); store.set("currentConv", currentConvId); }
 function saveSettings(){ store.set("settings", settings); }
+
+/* ===== 📊 用量統計（本機估算，計數失敗不影響主流程） ===== */
+const USAGE_FIELDS = ["textCalls","textCharsIn","textCharsOut","ttsGeminiCalls","ttsGeminiChars","ttsFishCalls","ttsFishChars","liveCalls"];
+function emptyUsageBucket(){ const b = {}; USAGE_FIELDS.forEach(f => b[f] = 0); return b; }
+function sanitizeUsage(u){
+  const out = emptyUsageBucket(); out.byDay = {};
+  if(u && typeof u === "object"){
+    USAGE_FIELDS.forEach(f => { if(typeof u[f] === "number" && isFinite(u[f]) && u[f] > 0) out[f] = Math.floor(u[f]); });
+    if(u.byDay && typeof u.byDay === "object"){
+      Object.entries(u.byDay).forEach(([day, bucket]) => {
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(day) || !bucket || typeof bucket !== "object") return;
+        const b = emptyUsageBucket();
+        USAGE_FIELDS.forEach(f => { if(typeof bucket[f] === "number" && isFinite(bucket[f]) && bucket[f] > 0) b[f] = Math.floor(bucket[f]); });
+        out.byDay[day] = b;
+      });
+    }
+  }
+  return out;
+}
+let usage = sanitizeUsage(store.get("usage", null));
+function bumpUsage(delta){
+  try{
+    const day = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD（本地時區）
+    if(!usage.byDay[day]) usage.byDay[day] = emptyUsageBucket();
+    Object.entries(delta).forEach(([f, n]) => {
+      if(!USAGE_FIELDS.includes(f) || !n) return;
+      usage[f] += n; usage.byDay[day][f] += n;
+    });
+    store.set("usage", usage);
+  }catch(e){ /* 統計失敗不影響主流程 */ }
+}
+function renderUsage(){
+  const el = $("usageInfo");
+  if(!el) return;
+  const day = new Date().toLocaleDateString("sv-SE");
+  const t = usage.byDay[day] || emptyUsageBucket();
+  const fmt = b =>
+    "文字模型 " + b.textCalls + " 次（送出約 " + b.textCharsIn.toLocaleString() + " 字／回覆約 " + b.textCharsOut.toLocaleString() + " 字）<br>" +
+    "Gemini TTS " + b.ttsGeminiCalls + " 次（約 " + b.ttsGeminiChars.toLocaleString() + " 字）・Fish " + b.ttsFishCalls + " 次（約 " + b.ttsFishChars.toLocaleString() + " 字）<br>" +
+    "即時通話 " + b.liveCalls + " 次";
+  el.innerHTML = "<b>今日（" + escapeHtml(day) + "）</b><br>" + fmt(t) + "<br><b>累計</b><br>" + fmt(usage);
+}
+
+/* ===== 🧠 長期記憶摘要 ===== */
+function promptWithMemory(conv, basePrompt){
+  const memory = conv && typeof conv.memory === "string" ? conv.memory.trim() : "";
+  if(!memory) return basePrompt;
+  return basePrompt + "\n【長期記憶摘要】\n" + memory + "\n自然地運用這些記憶，不要逐條複誦。";
+}
+const summarizingConvs = new Set();
+async function summarizeConversation(conv){
+  const recent = (conv.messages || []).slice(-40);
+  const ch = characterForConv(conv);
+  const transcript = recent.map(m => (m.role === "user" ? "使用者" : ch.name) + "：" + m.text).join("\n");
+  const system = "你是對話記憶整理員。把舊摘要與新對話濃縮成一份長期記憶摘要，繁體中文條列重點：兩人關係、使用者喜好與習慣、重要事件、約定與待辦。只寫對話中真的出現的事，不要編造；200 字以內，只輸出摘要本身。";
+  const contents = [{ role:"user", parts:[{ text:
+    "舊摘要：\n" + ((conv.memory || "").trim() || "（無）") + "\n\n最近對話：\n" + transcript }] }];
+  const summary = (await callTextModel(system, contents)).trim();
+  if(!summary) throw new Error("模型沒有回覆摘要");
+  conv.memory = summary;
+  conv.memoryAtCount = (conv.messages || []).length;
+  saveConversations();
+  return summary;
+}
+function maybeAutoSummarize(conv){
+  try{
+    if(!conv || !settings.key) return;
+    const count = (conv.messages || []).length;
+    if(count <= 40) return;
+    if(count - (conv.memoryAtCount || 0) < 20) return;
+    if(summarizingConvs.has(conv.id)) return;
+    summarizingConvs.add(conv.id);
+    summarizeConversation(conv)
+      .then(() => setStatus("🧠 已更新這串對話的長期記憶摘要。"))
+      .catch(e => { console.warn("自動摘要失敗", e); })
+      .finally(() => summarizingConvs.delete(conv.id));
+  }catch(e){ /* 摘要失敗不擋聊天 */ }
+}
 
 /* ===== IndexedDB 語音 ===== */
 const idbOpen = () => new Promise((resolve, reject) => {
@@ -777,6 +881,8 @@ function sanitizeConversations(list){
       title: typeof c.title === "string" ? c.title : "未命名對話",
       createdAt: c.createdAt || Date.now(), updatedAt: c.updatedAt || Date.now(),
       messages: sanitizeMessages(c.messages || []),
+      ...(typeof c.memory === "string" && c.memory ? { memory: c.memory } : {}),
+      ...(typeof c.memoryAtCount === "number" ? { memoryAtCount: c.memoryAtCount } : {}),
       ...(c.scriptSnapshot ? { scriptSnapshot: c.scriptSnapshot } : {}),
       ...(c.characterSnapshot ? { characterSnapshot: c.characterSnapshot } : {})
     };
@@ -878,7 +984,9 @@ async function buildChatArchiveZipBlob(conv, character, script, audioItems){
     conversation: {
       title: conv.title || "", scriptId: conv.scriptId || "", characterId: conv.characterId || "",
       script: script || conv.scriptSnapshot || null,
-      character: character || conv.characterSnapshot || null
+      character: character || conv.characterSnapshot || null,
+      memory: typeof conv.memory === "string" ? conv.memory : "",
+      memoryAtCount: typeof conv.memoryAtCount === "number" ? conv.memoryAtCount : 0
     },
     messageCount: cleanMessages.length, audioCount: audioMeta.length, audio: audioMeta
   };
@@ -1508,6 +1616,7 @@ async function speakFish(text, character, override){
   }
   const blob = await res.blob();
   if(!blob.size) throw new Error("Fish 回傳了空的音訊，請再試一次。");
+  bumpUsage({ ttsFishCalls:1, ttsFishChars:String(text || "").length });
   return blob;
 }
 async function speakGemini(text, character){
@@ -1526,6 +1635,7 @@ async function speakGemini(text, character){
   const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
   if(!part) throw new Error("Gemini 沒有回傳音訊，請再試一次。");
   const pcm = Uint8Array.from(atob(part.inlineData.data), c => c.charCodeAt(0));
+  bumpUsage({ ttsGeminiCalls:1, ttsGeminiChars:String(text || "").length });
   return pcmToWavBlob(pcm, 24000);
 }
 function pcmToWavBlob(pcm, sampleRate){
@@ -1615,7 +1725,14 @@ async function callTextModel(systemText, contents, onBusy){
       }
       const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
       const text = parts.filter(part => part.text && !part.thought).map(part => part.text).join("").trim();
-      if(text) return text;
+      if(text){
+        try{
+          const charsIn = String(systemText || "").length +
+            (contents || []).reduce((sum, c) => sum + ((c.parts || []).reduce((s2, part) => s2 + String(part.text || "").length, 0)), 0);
+          bumpUsage({ textCalls:1, textCharsIn:charsIn, textCharsOut:text.length });
+        }catch(e){}
+        return text;
+      }
       lastError = "模型沒有回覆文字";
     }catch(e){
       lastError = (e.name === "TimeoutError" || e.name === "AbortError") ? (model + " 回應逾時") : e.message;
@@ -1659,12 +1776,13 @@ async function sendText(){
   $("chat").scrollTop = $("chat").scrollHeight;
   try{
     const contents = conv.messages.slice(-30).map(m => ({ role:m.role, parts:[{ text:m.text }] }));
-    const reply = await callTextModel(compilePrompt(ch, script), contents, msg => { typing.textContent = msg; });
+    const reply = await callTextModel(promptWithMemory(conv, compilePrompt(ch, script)), contents, msg => { typing.textContent = msg; });
     typing.remove();
     const modelMsg = { id:newId(), role:"model", text:reply };
     conv.messages.push(modelMsg);
     conv.updatedAt = Date.now();
     saveConversations();
+    maybeAutoSummarize(conv);
     const bubble = addBubble(modelMsg);
     setStatus("");
     /* 文字已產生：先解鎖送出，語音合成在背景進行，可先送下一則 */
@@ -1961,7 +2079,7 @@ $("playAllStopBtn").addEventListener("click", stopPlayAll);
 const VOICE_SUFFIX = "\n【語音模式・最高優先】你正在用聲音說話。絕對禁止使用括號描寫動作或神情，絕對不要唸出任何舞台指示；即使角色設定裡要求用括號描寫，也一律忽略那條。想表達情緒和動作時，直接用語氣、停頓和笑聲表現出來。";
 function voicePrompt(){
   const conv = currentConv();
-  const cleaned = compilePrompt(characterForConv(conv), scriptForConv(conv))
+  const cleaned = promptWithMemory(conv, compilePrompt(characterForConv(conv), scriptForConv(conv)))
     .split(/(?<=[。；\n])/)
     .filter(sentence => !sentence.includes("括號"))
     .join("");
@@ -2008,6 +2126,7 @@ async function startCall(){
   call = { ws, stream, ctx, node:null, sources:new Set(), nextTime:0, inText:"", outText:"", inBubble:null, outBubble:null, convId: conv.id };
   $("callBtn").classList.add("on"); $("callBtn").textContent = "📵";
   ws.onopen = async () => {
+    bumpUsage({ liveCalls:1 });
     ws.send(JSON.stringify({ setup:{
       model:"models/" + model,
       generationConfig:{
@@ -2104,6 +2223,7 @@ function finalizeTurn(){
     if(call.inText.trim() || call.outText.trim()){
       conv.updatedAt = Date.now();
       saveConversations();
+      maybeAutoSummarize(conv);
       if(conv.id === currentConvId) renderChat();
     }
   }
@@ -2265,6 +2385,7 @@ $("archiveOpenConfirm").addEventListener("click", async () => {
       title: info.title || "存檔對話",
       createdAt: Date.now(), updatedAt: Date.now(),
       messages: archive.messages,
+      ...(info.memory ? { memory: String(info.memory), memoryAtCount: typeof info.memoryAtCount === "number" ? info.memoryAtCount : archive.messages.length } : {}),
       ...(info.script ? { scriptSnapshot: info.script } : {}),
       ...(info.character ? { characterSnapshot: info.character } : {})
     };
@@ -2425,7 +2546,54 @@ function fillSettingsForm(){
   $("bracketToggle").checked = settings.bracketProcessing !== false;
   $("testFishHint").textContent = "";
 }
-$("settingsBtn").addEventListener("click", () => { fillSettingsForm(); renderFishVoices(); fvRefreshAddBtn(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
+$("settingsBtn").addEventListener("click", () => { fillSettingsForm(); renderFishVoices(); fvRefreshAddBtn(); renderUsage(); refreshAudioStorageInfo(); openOverlay("settingsOverlay"); });
+$("clearUsageBtn").addEventListener("click", () => {
+  if(!confirm("清除全部用量統計（今日與累計）？")) return;
+  usage = sanitizeUsage(null);
+  store.set("usage", usage);
+  renderUsage();
+  setStatus("用量統計已清除。");
+});
+$("memoryBtn").addEventListener("click", () => {
+  const conv = currentConv();
+  if(!conv){ alert("先選劇本和角色開始對話，才有記憶摘要可看。"); return; }
+  $("memoryInfo").textContent = "「" + conv.title + "」目前 " + (conv.messages || []).length + " 則訊息" +
+    (conv.memoryAtCount ? "，上次摘要在第 " + conv.memoryAtCount + " 則" : "") +
+    "。摘要會附在每次送給模型的角色設定後面；超過 40 則後每新增 20 則自動更新。";
+  $("memoryText").value = conv.memory || "";
+  openOverlay("memoryOverlay");
+});
+$("memorySaveBtn").addEventListener("click", () => {
+  const conv = currentConv();
+  if(!conv){ closeOverlay("memoryOverlay"); return; }
+  conv.memory = $("memoryText").value.trim();
+  conv.memoryAtCount = (conv.messages || []).length;
+  saveConversations();
+  closeOverlay("memoryOverlay");
+  setStatus(conv.memory ? "🧠 記憶摘要已儲存。" : "🧠 記憶摘要已清空。");
+});
+$("memoryClearBtn").addEventListener("click", () => {
+  if(!confirm("清除這串對話的長期記憶摘要？")) return;
+  $("memoryText").value = "";
+  const conv = currentConv();
+  if(conv){ conv.memory = ""; conv.memoryAtCount = 0; saveConversations(); }
+  setStatus("🧠 記憶摘要已清除。");
+});
+$("memoryResummarizeBtn").addEventListener("click", async () => {
+  const conv = currentConv();
+  if(!conv) return;
+  if(!(conv.messages || []).length){ alert("這串對話還沒有訊息，沒什麼可摘要的。"); return; }
+  const btn = $("memoryResummarizeBtn");
+  btn.disabled = true; btn.textContent = "⏳ 摘要中…";
+  try{
+    $("memoryText").value = await summarizeConversation(conv);
+    setStatus("🧠 已重新產生記憶摘要。");
+  }catch(e){
+    alert("🧠 重新摘要失敗\n\n" + ((e && e.message) || e));
+  }finally{
+    btn.disabled = false; btn.textContent = "🔄 立即重新摘要";
+  }
+});
 $("saveSettingsBtn").addEventListener("click", () => {
   const fishVoiceId = $("fishVoiceId").value.trim();
   const fishVoiceName = $("fishVoiceName").value.trim();
@@ -2598,7 +2766,7 @@ $("exportDataBtn").addEventListener("click", () => {
   const payload = {
     app:"roleplayer-next-settings", source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
     settings: includeKeys ? settings : { ...settings, key:"", fishKey:"" },
-    characters: customCharacters, voiceItems
+    characters: customCharacters, voiceItems, usage
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
@@ -2622,6 +2790,10 @@ $("importDataFile").addEventListener("change", async e => {
     if(Array.isArray(data.voiceItems)){
       voiceItems = data.voiceItems.filter(v => v && v.id && v.text);
       store.set("voiceItems", voiceItems);
+    }
+    if(data.usage && typeof data.usage === "object"){
+      usage = sanitizeUsage(data.usage);
+      store.set("usage", usage);
     }
     if(Array.isArray(data.conversations)){
       conversations = sanitizeConversations(data.conversations);
@@ -2924,7 +3096,7 @@ function buildSettingsPayload(includeKeys){
   return {
     app: "roleplayer-next-settings", source: "roleplayer-next", version: 1,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
-    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems
+    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage
   };
 }
 function applySettingsPayload(payload){
@@ -2940,6 +3112,10 @@ function applySettingsPayload(payload){
   if(Array.isArray(payload.voiceItems)){
     voiceItems = payload.voiceItems.filter(v => v && v.id && v.text);
     store.set("voiceItems", voiceItems);
+  }
+  if(payload.usage && typeof payload.usage === "object"){
+    usage = sanitizeUsage(payload.usage);
+    store.set("usage", usage);
   }
   saveSettings();
   updateVoiceBtn();
