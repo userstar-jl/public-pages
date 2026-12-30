@@ -400,7 +400,7 @@ window.addEventListener("error", e => {
   const el = document.getElementById("status");
   if(el){ el.textContent = "程式錯誤：" + (e.message || "未知錯誤"); el.className = "show"; }
 });
-const APP_VERSION = "v1.5.1"; // 2026-12-30：括號動作處理預設打開（既有設定一次性切換，之後可自行關閉）
+const APP_VERSION = "v1.6.0"; // 2026-12-30：產生紀錄加上聲音名稱（Fish 名稱／Gemini 語音名），備份與匯出文字檔一併帶上
 const $ = id => document.getElementById(id);
 /* 獨立儲存：vs: 前綴，不與 roleplayer 共用。第一次開啟時把舊共用資料（rp:）複製一份過來，只做一次 */
 let migrationError = "";
@@ -444,7 +444,10 @@ if(localStorage.getItem("vs:bracketDefaultOn") === null){
   store.set("settings", settings);
   try{ localStorage.setItem("vs:bracketDefaultOn", "1"); }catch(e){}
 }
-let items = store.get("voiceStudioItems", []); // [{id, text, provider, ts}]
+let items = store.get("voiceStudioItems", []); // [{id, text, provider, voiceName, ts}]
+function currentVoiceName(provider){
+  return (provider || settings.voiceProvider) === "fish" ? (settings.fishVoiceName || "") : (settings.voice || "");
+}
 function saveItems(){ store.set("voiceStudioItems", items); }
 
 function setStatus(text, calling){
@@ -593,6 +596,7 @@ function sanitizeItems(raw){
     id: String(item.id || ""),
     text: typeof item.text === "string" ? item.text : "",
     provider: item.provider === "fish" ? "fish" : "gemini",
+    voiceName: typeof item.voiceName === "string" ? item.voiceName : "",
     ts: (typeof item.ts === "number" && isFinite(item.ts)) ? item.ts : null
   })).filter(item => item.id);
 }
@@ -607,12 +611,12 @@ async function buildBackupZipBlob(settingsPayload, audioItems, recordItems){
     audioMeta.push({
       id: item.id, file, ts: item.ts || null,
       role: item.role || "", text: item.text || "",
-      provider: item.provider || "", type: item.blob.type || ("audio/" + ext)
+      provider: item.provider || "", voiceName: item.voiceName || "", type: item.blob.type || ("audio/" + ext)
     });
     entries.push({ name: file, blob: item.blob });
     entries.push({
       name: file.replace(/\.(mp3|wav)$/, ".txt"),
-      blob: new Blob([messageTextFile(item.role || "", item.provider || "", item.text || "")], { type:"text/plain;charset=utf-8" })
+      blob: new Blob([messageTextFile(item.role || "", item.provider || "", item.text || "", item.voiceName || "")], { type:"text/plain;charset=utf-8" })
     });
   });
   const cleanItems = sanitizeItems(recordItems || []);
@@ -972,7 +976,8 @@ function renderItems(){
     div.className = "item";
     const meta = document.createElement("div");
     meta.className = "meta";
-    meta.textContent = (item.provider === "fish" ? "🐟 Fish 🔊 " : "✨ Gemini 🔊 ")
+    meta.textContent = (item.provider === "fish" ? "🐟 Fish" : "✨ Gemini")
+      + (item.voiceName ? "（" + item.voiceName + "）" : "") + " 🔊 "
       + new Date(item.ts).toLocaleString("zh-TW", { hour12:false });
     const text = document.createElement("div");
     text.className = "text";
@@ -1027,7 +1032,7 @@ async function replayItem(item, btn){
     lockReplayButtons(btn, "⏳ 合成中…");
     const result = await synthesize(item.text);
     audioCache.set(item.id, result.buf);
-    idbPutAudio(item.id, result.blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider });
+    idbPutAudio(item.id, result.blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider, voiceName: currentVoiceName() });
     if(result.playbackBlocked){
       alert("🔇 語音已合成並存檔，但瀏覽器擋住自動播放。\n\n請再按一次「▶️ 重聽」播放。");
       setStatus("語音已合成，瀏覽器擋住自動播放，請再按重聽。");
@@ -1042,10 +1047,11 @@ async function replayItem(item, btn){
     unlockReplayButtons(btn);
   }
 }
-function messageTextFile(roleName, provider, text){
+function messageTextFile(roleName, provider, text, voiceName){
   return [
     "角色：" + (roleName || ""),
     "語音供應商：" + (provider === "fish" ? "Fish Audio" : provider === "gemini" ? "Gemini" : (provider || "")),
+    ...(voiceName ? ["聲音名稱：" + voiceName] : []),
     "匯出時間：" + new Date().toLocaleString("zh-TW", { hour12:false }),
     "",
     "訊息：",
@@ -1064,13 +1070,13 @@ async function exportItem(item, btn){
       const result = await synthesize(item.text);
       blob = result.blob;
       audioCache.set(item.id, result.buf);
-      idbPutAudio(item.id, blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider });
+      idbPutAudio(item.id, blob, { role:"語音產生器", text:item.text, provider: settings.voiceProvider, voiceName: currentVoiceName() });
     }
     const audioName = audioFilename("語音產生器", item.text, blob);
     const baseName = audioName.replace(/\.(mp3|wav)$/, "");
     const zip = await makeZipBlob([
       { name: audioName, blob },
-      { name: baseName + ".txt", blob: new Blob([messageTextFile("語音產生器", item.provider, item.text)], { type:"text/plain;charset=utf-8" }) }
+      { name: baseName + ".txt", blob: new Blob([messageTextFile("語音產生器", item.provider, item.text, item.voiceName || "")], { type:"text/plain;charset=utf-8" }) }
     ]);
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
@@ -1101,11 +1107,11 @@ $("generateBtn").addEventListener("click", async () => {
   lockReplayButtons(null);
   try{
     const result = await synthesize(text);
-    const item = { id: newId(), text, provider: settings.voiceProvider, ts: Date.now() };
+    const item = { id: newId(), text, provider: settings.voiceProvider, voiceName: currentVoiceName(), ts: Date.now() };
     items.unshift(item);
     saveItems();
     audioCache.set(item.id, result.buf);
-    idbPutAudio(item.id, result.blob, { role:"語音產生器", text, provider: item.provider });
+    idbPutAudio(item.id, result.blob, { role:"語音產生器", text, provider: item.provider, voiceName: item.voiceName });
     renderItems();
     if(result.playbackBlocked){
       alert("🔇 語音已產生並存檔，但瀏覽器擋住自動播放。\n\n請按產生紀錄裡的「▶️ 重聽」播放。");
@@ -1285,7 +1291,8 @@ async function renderAudioList(){
     const timeText = (typeof item.ts === "number" && isFinite(item.ts) && item.ts > 0)
       ? new Date(item.ts).toLocaleString("zh-TW", { hour12:false }) : "時間未知";
     meta.textContent = (roleName || "來源未知") + " · " + timeText + " · "
-      + audioProviderLabel(item.provider) + " · " + formatAudioSize(item.blob ? item.blob.size : 0);
+      + audioProviderLabel(item.provider) + (item.voiceName ? "（" + item.voiceName + "）" : "")
+      + " · " + formatAudioSize(item.blob ? item.blob.size : 0);
     const textEl = document.createElement("div");
     textEl.className = "audio-list-text" + (text ? "" : " unknown");
     textEl.textContent = text || "（無文字記錄）";
@@ -1349,7 +1356,7 @@ async function exportStoredAudio(item, roleName, text, btn){
     const baseName = audioName.replace(/\.(mp3|wav)$/, "");
     const zip = await makeZipBlob([
       { name: audioName, blob: saved.blob },
-      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleName, item.provider, text)], { type:"text/plain;charset=utf-8" }) }
+      { name: baseName + ".txt", blob: new Blob([messageTextFile(roleName, item.provider, text, item.voiceName || known.voiceName || "")], { type:"text/plain;charset=utf-8" }) }
     ]);
     downloadBlob(zip, baseName + ".zip");
     setStatus("已匯出音訊與對應訊息（ZIP）。");
@@ -1419,6 +1426,7 @@ $("editAudioSave").addEventListener("click", async () => {
   const record = hasRecord ? updateItemTextById(items, item.id, newText) : null;
   if(record){
     record.provider = settings.voiceProvider;
+    record.voiceName = currentVoiceName();
     saveItems();
     renderItems();
   }
@@ -1429,7 +1437,7 @@ $("editAudioSave").addEventListener("click", async () => {
   $("editAudioCancel").disabled = true;
   try{
     const result = await synthesize(newText);
-    await idbTx("readwrite", store => store.put({ id: item.id, blob: result.blob, ts: Date.now(), role: roleName || "語音產生器", text: newText, provider: settings.voiceProvider }));
+    await idbTx("readwrite", store => store.put({ id: item.id, blob: result.blob, ts: Date.now(), role: roleName || "語音產生器", text: newText, provider: settings.voiceProvider, voiceName: currentVoiceName() }));
     audioCache.set(item.id, result.buf);
     lockReplayButtons(btn, "🔊 播放中…");
     await waitPlayback(result.buf);
@@ -1607,7 +1615,7 @@ $("exportAudioBtn").addEventListener("click", async () => {
   const all = await idbTx("readonly", store => store.getAll()).catch(() => []);
   if(!all || all.length === 0){ setStatus("目前沒有已存語音可匯出。"); return; }
   const textById = {};
-  items.forEach(item => { textById[item.id] = { text:item.text, role:"語音產生器" }; });
+  items.forEach(item => { textById[item.id] = { text:item.text, role:"語音產生器", voiceName:item.voiceName || "" }; });
   const entries = [];
   all
     .filter(item => item.blob)
@@ -1620,7 +1628,7 @@ $("exportAudioBtn").addEventListener("click", async () => {
       entries.push({ name: audioName, blob: item.blob });
       entries.push({
         name: audioName.replace(/\.(mp3|wav)$/, ".txt"),
-        blob: new Blob([messageTextFile(roleName, item.provider, text)], { type:"text/plain;charset=utf-8" })
+        blob: new Blob([messageTextFile(roleName, item.provider, text, item.voiceName || known.voiceName || "")], { type:"text/plain;charset=utf-8" })
       });
     });
   const zip = await makeZipBlob(entries);
@@ -1658,10 +1666,10 @@ function applySettingsPayload(payload){
 let pendingBackup = null;
 function collectBackupAudio(all){
   const known = {};
-  items.forEach(item => { known[item.id] = { text: item.text || "", role: "語音產生器" }; });
+  items.forEach(item => { known[item.id] = { text: item.text || "", role: "語音產生器", voiceName: item.voiceName || "" }; });
   return (all || []).filter(item => item.blob).map(item => {
     const k = known[item.id] || {};
-    return { ...item, text: item.text || k.text || "", role: item.role || k.role || "" };
+    return { ...item, text: item.text || k.text || "", role: item.role || k.role || "", voiceName: item.voiceName || k.voiceName || "" };
   });
 }
 $("exportBackupBtn").addEventListener("click", async () => {
@@ -1734,7 +1742,7 @@ $("backupImportConfirm").addEventListener("click", async () => {
         if(existingIds.has(item.id)){ skipped++; continue; }
         await idbTx("readwrite", store => store.put({
           id: item.id, blob: item.blob, ts: item.ts || Date.now(),
-          role: item.role || "", text: item.text || "", provider: item.provider || ""
+          role: item.role || "", text: item.text || "", provider: item.provider || "", voiceName: item.voiceName || ""
         }));
         existingIds.add(item.id);
         added++;
