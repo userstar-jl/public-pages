@@ -719,7 +719,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.18.1"; // 2026-12-31：句子庫抽句次數 lineUsage 跟著備份匯出／匯入
+const APP_VERSION = "v0.18.2"; // 2026-12-31：句子庫漸進強度加權（越聊越強烈）
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -3295,9 +3295,18 @@ function drawMaleLine(){
   }
   if(!pool.length) pool = eligible;
   const usage = store.get("lineUsage", {});
+  // 漸進強度加權：目標強度隨階段與對話長度上升，越接近目標的句子權重越高，
+  // 低強度句隨進度逐漸退場（事後段目標壓回低強度，不跟著爬）。
+  const phaseBase = { opening:1.5, flirt:2.2, foreplay:3.2, sex:4.0, climax:5.0, risk:3.0, aftercare:1.5 };
+  const progress = Math.min(1, ((conv.messages || []).length) / 40);
+  const targetIntensity = phase === "aftercare"
+    ? phaseBase.aftercare
+    : Math.min(5, (phaseBase[phase] || 2.2) + progress);
   const weighted = [];
   for(const s of pool){
-    const w = Math.max(1, 6 - Math.min(5, usage[s.id] || 0));
+    const usageW = Math.max(1, 6 - Math.min(5, usage[s.id] || 0));
+    const intensityW = Math.max(1, Math.round(12 - 4 * Math.abs((s.intensity || 1) - targetIntensity)));
+    const w = usageW * intensityW;
     for(let i = 0; i < w; i++) weighted.push(s);
   }
   const pick = weighted[Math.floor(Math.random() * weighted.length)];

@@ -1,8 +1,8 @@
 # roleplayer-next 功能規格書（AI-ready）
 
-> 基準版本：**v0.18.1**（`APP_VERSION = "v0.18.1"`，2026-12-31 男主角句子庫上站升版 v0.18.0，lineUsage 進備份 v0.18.1）
+> 基準版本：**v0.18.2**（`APP_VERSION = "v0.18.2"`，2026-12-31 男主角句子庫上站升版 v0.18.0，lineUsage 進備份 v0.18.1，漸進強度加權 v0.18.2）
 > 基準檔案：`topics/roleplayer-next/index.html`（單檔，約 3,900 行）＋ `topics/roleplayer-next/data/scripts.json` ＋ `topics/roleplayer-next/data/characters.json` ＋ `topics/roleplayer-next/data/lines.json`（句子庫，2026-12-31 新增，commit `754ac940`）
-> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證，版本由 v0.17.2 升至 v0.18.0（lineUsage 進備份再升 v0.18.1）；其餘章節原基準為 v0.12.6，v0.12.6→v0.17.2 之間的功能變化尚未全面校對，待另行處理。
+> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證，版本由 v0.17.2 升至 v0.18.0（lineUsage 進備份 v0.18.1、漸進強度加權 v0.18.2）；其餘章節原基準為 v0.12.6，v0.12.6→v0.17.2 之間的功能變化尚未全面校對，待另行處理。
 > 用途：未來 AI 只讀本文件，即可還原全部功能、UI/UX、RWD、資料格式與外部 API 串接。文案若標「原文」必須逐字照用；prompt 句標「原文」者不得改寫。
 > 線上路徑：`https://userstar-jl.github.io/public-pages/topics/roleplayer-next/`
 
@@ -544,7 +544,7 @@ ZIP 引擎：手寫 store 格式不壓縮（local header＋central directory＋E
   1. 變數組裝：`name`／`稱呼` 取目前角色名（最後一則 model 訊息含「主人」時稱呼改「主人」）；`角色稱呼` 取 `script.lineVars` 或依劇本標題關鍵字推導（主管／老師／女將／老闆娘…），推導不到用角色名；`場景`／`道具`／`第三方` 取 `script.lineVars`；`衣物`／`觀察`／`身體反應` 有預設值。
   2. 篩選：`requires` 全部命中劇本 tags、`excludes` 全部未命中、`intensity ≤ script.intensityCap`（預設 5）、模板變數全可填（缺值跳過該句）。
   3. 階段推測 `inferLinePhase(conv)`：關鍵字比對最後一則 model 訊息（門鈴／鑰匙／敲門→risk；高潮→climax；進入／喘息→sex；吻／耳邊→foreplay…），無命中依訊息數（≤2 opening、≤8 flirt、其餘 foreplay）。池子由該 phase 起依序併入 flirt／foreplay／opening／sex／aftercare／risk／climax，累積 ≥10 句為止；同 `repeatGroup` 不連抽。
-  4. 加權隨機：權重依 `rn:lineUsage` 抽過次數遞減（最少 1），抽中後次數 +1 存回。
+  4. 加權隨機（漸進強度，v0.18.2）：目標強度＝階段基準（opening 1.5／flirt 2.2／foreplay 3.2／sex 4.0／climax 5.0／risk 3.0）＋進度加成 `min(1, 訊息數/40)`，上限 5；aftercare 目標固定 1.5 不跟著爬。每句權重＝使用次數權重（依 `rn:lineUsage` 遞減、最少 1）× 強度權重 `max(1, round(12 − 4×|intensity − 目標|))`，越接近目標越容易抽中、低強度句隨進度退場。抽中後次數 +1 存回。模擬驗證（櫻子劇本各抽 400 次平均強度）：開場 1.61 → 調情 2.00 → 聊 20 則 2.59 → 進行中 3.63 → 高潮 4.51 → 事後 1.74。
   5. 組裝：填變數與 `{a|b}` 同義變體；25% 機率在句尾附加一個合格 hook（句尾已是問號則不加）。
 - 驗證（2026-12-31 上站，commit `754ac940`）：49 部 NSFW 劇本每部可抽 38–49 句；partner_present 兩部抽不到 third_party 句；線上以「隔壁人妻的味噌湯」連抽 5 次皆為新版句子、變數正確填入角色名、無錯誤訊息。注意 GitHub Pages 快取：剛推送後線上可能仍是舊版 index.html，加 `?v=<commit>` 參數可強制更新驗證。
 
