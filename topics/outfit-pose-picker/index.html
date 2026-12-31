@@ -72,7 +72,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 120px;color:var(--muted);fo
     <div class="chosen"><label>服裝</label><div id="chosen-outfit">尚未選擇</div></div>
     <div class="chosen"><label>姿勢</label><div id="chosen-pose">尚未選擇</div></div>
     <div class="field"><label for="identity">身份代號</label><select id="identity">
-      <option>長黑直髮身份圖</option><option>目前替身</option><option>影片第 2 張幀</option><option>我會另外上傳身份圖</option>
+      <option>長黑直髮身份圖</option><option value="這張圖">這張圖（回覆／上傳）</option><option>目前替身</option><option>影片第 2 張幀</option><option>我會另外上傳身份圖</option>
     </select></div>
     <div class="field"><label for="scene">場景</label><select id="scene">
       <option>由 Muse 依服裝搭配</option><option>老街茶館門口・傍晚</option><option>老屋咖啡館庭院・午後</option><option>現代辦公室窗邊・白天</option><option>晚宴會場入口・夜晚</option><option>城市街道・傍晚</option><option>海邊度假場景・午後</option>
@@ -194,7 +194,8 @@ function preview(x){
 }
 function command(){
  const o=state.selected.outfit,p=state.selected.pose;
- return `用「${$('identity').value}」作身份錨點，只鎖臉和髮型，不取原服裝、原姿勢與背景。\n服裝選 ${o.id}「${o.title}」：${o.summary}\n姿勢選 ${p.id}「${p.title}」：${p.summary}\n場景：${$('scene').value}。真人感強度 ${$('realism').value}，直式 9:16 全身圖。\n服裝參考只取款式、顏色、材質與配件；姿勢參考只取姿勢、重心與鏡頭角度。請下載原圖後出圖並檢查臉、手指與雙腳。`;
+ const identity=$('identity').value==='這張圖'?'用我回覆或隨這則訊息上傳的這張圖作身份錨點':`用「${$('identity').value}」作身份錨點`;
+ return `${identity}，只鎖臉和髮型，不取原服裝、原姿勢與背景。\n服裝選 ${o.id}「${o.title}」：${o.summary}\n姿勢選 ${p.id}「${p.title}」：${p.summary}\n場景：${$('scene').value}。真人感強度 ${$('realism').value}，直式 9:16 全身圖。\n服裝參考只取款式、顏色、材質與配件；姿勢參考只取姿勢、重心與鏡頭角度。請下載原圖後出圖並檢查臉、手指與雙腳。`;
 }
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch{
