@@ -113,7 +113,6 @@
   .info-card b{color:var(--text)}
   .info-models{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--muted);line-height:1.8;font-size:.9rem;word-break:break-all}
   .btn.danger{background:#451a2b;border-color:#7f1d3d;color:#fecdd3}
-  #audioListOverlay{z-index:30}
   #editAudioOverlay{z-index:40}
   .audio-list-item{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
   .audio-list-meta{font-size:.8rem;color:var(--muted);margin-bottom:5px;line-height:1.6}
@@ -138,7 +137,8 @@
     border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}
   .page-back:hover{background:var(--panel2)}
   .page-view .card{width:100%;max-width:820px;margin:0 auto;max-height:none;overflow:visible}
-  #settingsOverlay .card-body{overflow:visible}
+  #settingsOverlay .card-body,#infoOverlay .card-body,#audioListOverlay .card-body{overflow:visible}
+  .page-inner.narrow{max-width:852px}
   .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}
   .cat-card{background:rgba(36,23,51,.85);border:1px solid var(--line);border-radius:18px;padding:16px}
   .cat-card h3{margin:0 0 12px;font-size:1.05rem}
@@ -152,7 +152,7 @@
     .cat-grid{grid-template-columns:1fr}
     .page-inner{padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
     .page-view .card{padding:16px}
-    #settingsOverlay .card{padding:0}
+    #settingsOverlay .card,#infoOverlay .card,#audioListOverlay .card{padding:0}
   }
   .card{
     width:min(560px,100%);max-height:88vh;max-height:88dvh;overflow-y:auto;background:var(--panel);
@@ -202,7 +202,6 @@
   .attr-row input[type=range]{flex:1;width:auto;accent-color:var(--accent2)}
   .attr-row .attr-val{flex:0 0 2.2em;text-align:right;font-weight:700}
   .ce-preview{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;line-height:1.7;font-size:.9rem;color:var(--muted);max-height:220px;overflow-y:auto}
-  #charEditorOverlay{z-index:25}
   @media (max-width:560px){
     .logo{font-size:.98rem}
     .logo small{display:none}
@@ -307,14 +306,17 @@
   <div class="btns"><button class="btn" id="libraryBack" style="display:none">← 回劇本列表</button></div>
 </div></div>
 
-<div class="overlay" id="convOverlay"><div class="card">
-  <h2>💬 對話列表</h2>
+<div class="page-view" id="convOverlay"><div class="page-inner narrow">
+  <div class="page-head"><button class="page-back" data-close="convOverlay">← 返回</button><h2>💬 對話列表</h2></div>
+  <div class="card">
   <div class="card-body"><div id="convList"></div></div>
   <div class="btns"><button class="btn primary" id="newConvBtn">＋ 開新對話（選劇本）</button><button class="btn" data-close="convOverlay">關閉</button></div>
+  </div>
 </div></div>
 
-<div class="overlay" id="charLibOverlay"><div class="card">
-  <h2>👥 角色庫</h2>
+<div class="page-view" id="charLibOverlay"><div class="page-inner narrow">
+  <div class="page-head"><button class="page-back" data-close="charLibOverlay">← 返回</button><h2>👥 角色庫</h2></div>
+  <div class="card">
   <div class="card-body">
     <p class="hint" style="text-align:left;padding:0 0 10px">內建角色編輯時會另存為自訂副本，不會動到內建資料。自訂角色存在這台瀏覽器，跟著設定備份／完整備份一起匯出。</p>
     <input type="text" id="charSearch" placeholder="搜尋角色名稱／分類／MBTI…">
@@ -322,10 +324,12 @@
     <div id="charLibList"></div>
   </div>
   <div class="btns"><button class="btn primary" id="newCharBtn">＋ 新增角色</button><button class="btn" data-close="charLibOverlay">關閉</button></div>
+  </div>
 </div></div>
 
-<div class="overlay" id="charEditorOverlay"><div class="card">
-  <h2 id="ceTitle">✏️ 編輯角色</h2>
+<div class="page-view" id="charEditorOverlay"><div class="page-inner narrow">
+  <div class="page-head"><button class="page-back" data-close="charEditorOverlay">← 返回</button><h2 id="ceTitle">✏️ 編輯角色</h2></div>
+  <div class="card">
   <div class="card-body">
     <p class="hint" id="ceNote" style="text-align:left;padding:0"></p>
     <label for="ceName">名稱（必填）</label>
@@ -363,11 +367,13 @@
     <div class="ce-preview" id="cePreview"></div>
   </div>
   <div class="btns"><button class="btn primary" id="ceSaveBtn">💾 儲存角色</button><button class="btn" data-close="charEditorOverlay">取消</button></div>
+  </div>
 </div></div>
 
 
-<div class="overlay" id="voiceGenOverlay"><div class="card">
-  <h2>🎙️ 語音產生</h2>
+<div class="page-view" id="voiceGenOverlay"><div class="page-inner narrow">
+  <div class="page-head"><button class="page-back" data-close="voiceGenOverlay">← 返回</button><h2>🎙️ 語音產生</h2></div>
+  <div class="card">
   <div class="card-body">
     <p class="hint" style="text-align:left;padding:0 0 10px">打字直接產生語音，不進聊天對話。供應商與括號處理沿用 ⚙️ 設定；產生的語音會存進產生紀錄與已存語音清單。</p>
     <label for="vgText">要唸的文字</label>
@@ -390,6 +396,7 @@
     <div id="vgList"></div>
   </div>
   <div class="btns"><button class="btn" data-close="voiceGenOverlay">關閉</button></div>
+  </div>
 </div></div>
 
 <div class="page-view" id="settingsOverlay"><div class="page-inner">
@@ -516,9 +523,9 @@
 </div></div>
 
 <!-- 技術說明 -->
-<div class="overlay" id="infoOverlay">
+<div class="page-view" id="infoOverlay"><div class="page-inner narrow">
+  <div class="page-head"><button class="page-back" data-close="infoOverlay">← 返回</button><h2>ℹ️ 技術說明</h2></div>
   <div class="card settings-card info-card">
-    <div class="card-head"><h2>ℹ️ 技術說明</h2></div>
     <div class="card-body">
       <h3>角色設定什麼時候送</h3>
       <ul>
@@ -584,7 +591,7 @@
       <button class="btn primary" data-close="infoOverlay">關閉</button>
     </div></div>
   </div>
-</div>
+</div></div>
 
 <!-- 完整備份匯入確認 -->
 <div class="overlay" id="backupImportOverlay">
@@ -615,15 +622,15 @@
 </div>
 
 <!-- 已存語音清單 -->
-<div class="overlay" id="audioListOverlay">
+<div class="page-view" id="audioListOverlay"><div class="page-inner narrow">
+  <div class="page-head"><button class="page-back" data-close="audioListOverlay">← 返回</button><h2>🎧 已存語音清單</h2></div>
   <div class="card settings-card">
-    <div class="card-head"><h2>🎧 已存語音清單</h2><p id="audioListInfo" style="margin:6px 0 0">讀取中…</p></div>
-    <div class="card-body"><div id="audioListItems"></div></div>
+    <div class="card-body"><p id="audioListInfo" style="margin:6px 0 10px">讀取中…</p><div id="audioListItems"></div></div>
     <div class="card-foot"><div class="btns">
       <button class="btn" data-close="audioListOverlay">關閉</button>
     </div></div>
   </div>
-</div>
+</div></div>
 
 <!-- 修改對話 -->
 <div class="overlay" id="editAudioOverlay">
@@ -642,7 +649,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.13.0"; // 2026-12-31：劇本庫與設定改全屏頁面
+const APP_VERSION = "v0.14.0"; // 2026-12-31：對話列表/角色庫/編輯器/語音產生/已存語音/技術說明改全屏頁
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1330,21 +1337,33 @@ async function wrongImportGuidance(buffer, expected){
 }
 
 /* ===== 畫面 ===== */
-const PAGE_VIEWS = ["libraryOverlay", "settingsOverlay"];
+const PAGE_VIEWS = ["libraryOverlay", "settingsOverlay", "convOverlay", "charLibOverlay",
+  "charEditorOverlay", "voiceGenOverlay", "audioListOverlay", "infoOverlay"];
+const pageStack = [];
+function showTopPage(scrollTop){
+  const top = pageStack[pageStack.length - 1];
+  PAGE_VIEWS.forEach(pid => $(pid).classList.toggle("open", pid === top));
+  document.body.classList.toggle("page-open", !!top);
+  if(top && scrollTop) $(top).scrollTop = 0;
+}
 function openOverlay(id){
   if(PAGE_VIEWS.includes(id)){
-    PAGE_VIEWS.forEach(pid => { if(pid !== id) $(pid).classList.remove("open"); });
-    $(id).classList.add("open");
-    document.body.classList.add("page-open");
-    $(id).scrollTop = 0;
+    const at = pageStack.indexOf(id);
+    if(at >= 0) pageStack.length = at + 1; // 已在堆疊中：退回該頁
+    else pageStack.push(id);
+    showTopPage(at < 0);
     return;
   }
   $(id).classList.add("open");
 }
 function closeOverlay(id){
+  if(PAGE_VIEWS.includes(id)){
+    const at = pageStack.indexOf(id);
+    if(at >= 0) pageStack.splice(at, 1);
+    showTopPage(false); // 回上一頁（或主頁面）
+    return;
+  }
   $(id).classList.remove("open");
-  if(PAGE_VIEWS.includes(id) && !PAGE_VIEWS.some(pid => $(pid).classList.contains("open")))
-    document.body.classList.remove("page-open");
 }
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeOverlay(b.dataset.close)));
 
@@ -3909,14 +3928,13 @@ window.addEventListener("popstate", () => {
     try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
     return;
   }
-  const openPage = PAGE_VIEWS.find(pid => $(pid).classList.contains("open"));
-  if(openOverlays.length === 0 && openPage){
-    closeOverlay(openPage);
+  if(openOverlays.length > 0){
+    openOverlays[openOverlays.length - 1].classList.remove("open");
     try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
     return;
   }
-  if(openOverlays.length > 0){
-    openOverlays[openOverlays.length - 1].classList.remove("open");
+  if(pageStack.length > 0){
+    closeOverlay(pageStack[pageStack.length - 1]);
     try{ window.history.pushState({ roleplayerNext: true }, ""); }catch(e){}
     return;
   }
