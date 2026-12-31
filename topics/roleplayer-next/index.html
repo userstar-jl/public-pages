@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>劇本角色聊天（新版骨架）</title>
+<title>角色扮演聊天室</title>
 <style>
   :root{
     --bg:#17101f; --panel:#241733; --panel2:#2e1d42; --line:#45305f;
@@ -239,7 +239,7 @@
 </head>
 <body>
 <header>
-  <div class="logo">🎭 劇本角色聊天<small>劇本＋角色庫 · <span id="ver"></span></small></div>
+  <div class="logo">🎭 角色扮演聊天室<small>劇本＋角色庫 · <span id="ver"></span></small></div>
   <span style="flex:1"></span>
   <button class="icon-btn" id="libraryBtn" title="劇本庫：選劇本再選角色">📚</button>
   <button class="icon-btn" id="convBtn" title="對話列表">💬</button>
@@ -662,7 +662,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.15.0"; // 2026-12-31：📂 可轉換開啟舊版 roleplayer 存檔
+const APP_VERSION = "v0.15.1"; // 2026-12-31：標題改角色扮演聊天室、對話列表顯示容量
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1824,9 +1824,17 @@ function renderConvList(){
     const row = document.createElement("div");
     row.className = "conv-row";
     const grow = document.createElement("div"); grow.className = "grow";
+    const textBytes = new Blob([JSON.stringify(conv.messages)]).size;
     grow.innerHTML = '<div class="title">' + escapeHtml(conv.title) + '</div><div class="sub">'
       + escapeHtml(script ? script.title : "") + " · " + escapeHtml(chNames) + " · " + conv.messages.length + " 則 · "
-      + new Date(conv.updatedAt).toLocaleString("zh-TW", { hour12:false }) + "</div>";
+      + new Date(conv.updatedAt).toLocaleString("zh-TW", { hour12:false })
+      + ' · <span class="conv-size">' + formatAudioSize(textBytes) + "</span></div>";
+    // 語音容量非同步補上：加總該對話訊息的已存語音 blob size
+    Promise.all(conv.messages.map(m => idbGetAudio(m.id).catch(() => null))).then(recs => {
+      const audioBytes = recs.reduce((sum, r) => sum + (r && r.blob ? r.blob.size : 0), 0);
+      const el = grow.querySelector(".conv-size");
+      if(el && audioBytes > 0) el.textContent = formatAudioSize(textBytes + audioBytes) + "（語音 " + formatAudioSize(audioBytes) + "）";
+    }).catch(() => {});
     grow.addEventListener("click", () => {
       stopPlayAll();
       if(typeof call !== "undefined" && call) endCall();
