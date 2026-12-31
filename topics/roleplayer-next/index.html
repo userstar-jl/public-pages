@@ -246,7 +246,7 @@
   <button class="icon-btn" id="charLibBtn" title="角色庫">👥</button>
   <button class="icon-btn" id="voiceGenBtn" title="語音產生">🎙️</button>
   <button class="icon-btn" id="settingsBtn" title="設定">⚙️</button>
-  <button class="icon-btn" id="saveArchiveBtn" aria-label="存檔" title="存檔：把目前對話與語音存成一個存檔包下載">💾</button>
+  <button class="icon-btn" id="saveArchiveBtn" aria-label="存檔" title="存檔：把目前對話存成存檔包下載（可選僅對話或對話＋語音）">💾</button>
   <button class="icon-btn" id="openArchiveBtn" aria-label="開啟存檔" title="開啟：選之前存的存檔包，載入為一串新對話">📂</button>
   <input type="file" id="openArchiveFile" accept="application/zip,.zip" style="display:none">
   <button class="icon-btn" id="clearBtn" title="清除目前對話">🗑️</button>
@@ -546,7 +546,7 @@
       <ul>
         <li><b>完整備份</b>（⚙️ 設定 → 進階設定）：設定＋自訂角色＋全部對話＋全部語音，一個 ZIP。換裝置帶這個就夠，匯入也從同一個地方。</li>
         <li><b>設定備份 JSON</b>（⚙️ 設定 → 進階設定）：只有設定與自訂角色，沒有對話、沒有語音。</li>
-        <li><b>💾 對話存檔</b>（頂欄）：目前這一串對話＋對應語音，用頂欄 📂 開啟，會載入為一串新對話，不覆蓋現有對話。</li>
+        <li><b>💾 對話存檔</b>（頂欄）：目前這一串對話，可選「僅對話」（檔案小、不含語音，載入後按「🔊 合成」重產）或「對話＋語音」；用頂欄 📂 開啟，會載入為一串新對話，不覆蓋現有對話。</li>
         <li><b>語音 ZIP</b>（匯出全部已存語音／單段匯出）：只能拿出來聽，不能匯回這頁；要還原語音請用完整備份。</li>
         <li>選錯檔案時頁面會提示正確的匯入入口，不會動到資料。</li>
       </ul>
@@ -609,6 +609,19 @@
   </div>
 </div>
 
+<!-- 存檔選項 -->
+<div class="overlay" id="saveArchiveOverlay">
+  <div class="card">
+    <h2>💾 對話存檔</h2>
+    <p id="saveArchiveInfo">讀取中…</p>
+    <div class="btns">
+      <button class="btn" id="saveArchiveCancel">取消</button>
+      <button class="btn" id="saveArchiveChatOnly">僅對話</button>
+      <button class="btn primary" id="saveArchiveWithAudio">對話＋語音</button>
+    </div>
+  </div>
+</div>
+
 <!-- 開啟存檔確認 -->
 <div class="overlay" id="archiveOpenOverlay">
   <div class="card">
@@ -649,7 +662,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.14.0"; // 2026-12-31：對話列表/角色庫/編輯器/語音產生/已存語音/技術說明改全屏頁
+const APP_VERSION = "v0.14.1"; // 2026-12-31：💾 存檔可選僅對話或對話＋語音
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1243,10 +1256,11 @@ async function parseBackupZip(buffer){
   });
   return { manifest, settingsPayload, conversations: convs, audio };
 }
-async function buildChatArchiveZipBlob(conv, character, script, audioItems){
+async function buildChatArchiveZipBlob(conv, character, script, audioItems, includeAudio){
+  const withAudio = includeAudio !== false;
   const cleanMessages = sanitizeMessages(conv.messages || []);
   const messageIds = new Set(cleanMessages.map(m => m.id).filter(Boolean));
-  const items = (audioItems || []).filter(item => item && item.blob && messageIds.has(item.id));
+  const items = withAudio ? (audioItems || []).filter(item => item && item.blob && messageIds.has(item.id)) : [];
   const { audioMeta, entries } = audioEntriesForZip(items, knownMessagesById());
   const manifest = {
     app: "roleplayer-next-chat-archive", source: "roleplayer-next", version: 1,
@@ -1260,7 +1274,7 @@ async function buildChatArchiveZipBlob(conv, character, script, audioItems){
       memory: typeof conv.memory === "string" ? conv.memory : "",
       memoryAtCount: typeof conv.memoryAtCount === "number" ? conv.memoryAtCount : 0
     },
-    messageCount: cleanMessages.length, audioCount: audioMeta.length, audio: audioMeta
+    messageCount: cleanMessages.length, includesAudio: withAudio, audioCount: audioMeta.length, audio: audioMeta
   };
   const chatPayload = { app: "roleplayer-next-chat-archive", version: 1, conversation: manifest.conversation, messages: cleanMessages };
   const allEntries = [
@@ -2841,22 +2855,39 @@ $("clearBtn").addEventListener("click", async () => {
 });
 
 /* ===== 💾/📂 對話存檔（開啟載入為新對話，不覆蓋現有對話） ===== */
-$("saveArchiveBtn").addEventListener("click", async () => {
+$("saveArchiveBtn").addEventListener("click", () => {
   const conv = currentConv();
   if(!conv){ setStatus("還沒有對話可以存檔。先選劇本和角色開始對話。"); return; }
   if(conv.messages.length === 0){ setStatus("目前這串對話還沒有訊息，沒有東西可存檔。"); return; }
+  $("saveArchiveInfo").textContent =
+    "存檔「" + conv.title + "」（" + conv.messages.length + " 則訊息）。「僅對話」檔案小、不含語音，載入後可按泡泡的「🔊 合成」重產；「對話＋語音」連已存語音一起打包。";
+  openOverlay("saveArchiveOverlay");
+});
+$("saveArchiveCancel").addEventListener("click", () => {
+  closeOverlay("saveArchiveOverlay");
+  setStatus("已取消存檔。");
+});
+$("saveArchiveChatOnly").addEventListener("click", () => doSaveArchive(false));
+$("saveArchiveWithAudio").addEventListener("click", () => doSaveArchive(true));
+async function doSaveArchive(includeAudio){
+  closeOverlay("saveArchiveOverlay");
+  const conv = currentConv();
+  if(!conv || conv.messages.length === 0){ setStatus("還沒有對話可以存檔。"); return; }
   const ch = characterForConv(conv), script = scriptForConv(conv);
   try{
-    const all = await idbGetAllAudio();
-    const { zip, manifest } = await buildChatArchiveZipBlob(conv, ch, script, all);
+    const all = includeAudio ? await idbGetAllAudio() : [];
+    const { zip, manifest } = await buildChatArchiveZipBlob(conv, ch, script, all, includeAudio);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
     const safeName = (ch.name || "role").replace(/[\\/:*?"<>|\s]+/g, "");
-    downloadBlob(zip, "roleplayer-next-存檔-" + safeName + "-" + manifest.messageCount + "則訊息-" + manifest.audioCount + "段語音-" + stamp + ".zip");
-    setStatus("已存檔「" + conv.title + "」（" + manifest.messageCount + " 則訊息、" + manifest.audioCount + " 段語音）。之後按 📂 開啟就能載入為新對話。");
+    downloadBlob(zip, "roleplayer-next-存檔-" + safeName + "-" + manifest.messageCount + "則訊息-" +
+      (includeAudio ? manifest.audioCount + "段語音-" : "chat-only-") + stamp + ".zip");
+    setStatus(includeAudio
+      ? "已存檔「" + conv.title + "」（" + manifest.messageCount + " 則訊息、" + manifest.audioCount + " 段語音）。之後按 📂 開啟就能載入為新對話。"
+      : "已存檔「" + conv.title + "」（僅對話，" + manifest.messageCount + " 則訊息、不含語音）。之後按 📂 開啟載入，語音可按「🔊 合成」重產。");
   }catch(err){
     setStatus("存檔失敗：" + err.message);
   }
-});
+}
 let pendingArchive = null;
 $("openArchiveBtn").addEventListener("click", () => $("openArchiveFile").click());
 $("openArchiveFile").addEventListener("change", async e => {
@@ -2872,8 +2903,10 @@ $("openArchiveFile").addEventListener("change", async e => {
       ? new Date(pendingArchive.manifest.exportedAt).toLocaleString("zh-TW", { hour12:false }) : "未知時間";
     $("archiveOpenInfo").textContent =
       "這個存檔是「" + (info.title || roleName) + "」在 " + savedAt + " 存的對話，共 " + pendingArchive.messages.length +
-      " 則訊息、" + pendingArchive.audio.length + " 段語音。確定開啟後，會載入為一串新對話並切換過去，不會覆蓋現有對話；" +
-      "語音會寫回已存音訊，同 id 已存在的會以存檔版本覆蓋。";
+      " 則訊息、" + pendingArchive.audio.length + " 段語音" +
+      (pendingArchive.manifest.includesAudio === false ? "（僅對話存檔，不含語音，載入後可按「🔊 合成」重產）" : "") +
+      "。確定開啟後，會載入為一串新對話並切換過去，不會覆蓋現有對話" +
+      (pendingArchive.audio.length ? "；語音會寫回已存音訊，同 id 已存在的會以存檔版本覆蓋。" : "。");
     openOverlay("archiveOpenOverlay");
   }catch(err){
     pendingArchive = null;
@@ -2932,8 +2965,10 @@ $("archiveOpenConfirm").addEventListener("click", async () => {
     audioCache = new WeakMap();
     renderChat();
     refreshAudioStorageInfo();
-    setStatus("已開啟存檔：「" + conv.title + "」" + archive.messages.length + " 則訊息已載入為新對話，語音新增 " +
-      added + " 段、覆蓋 " + overwritten + " 段，重聽與連續播放可直接播。");
+    setStatus(archive.manifest.includesAudio === false
+      ? "已開啟存檔：「" + conv.title + "」" + archive.messages.length + " 則訊息已載入為新對話（僅對話存檔，語音可按泡泡的「🔊 合成」重產）。"
+      : "已開啟存檔：「" + conv.title + "」" + archive.messages.length + " 則訊息已載入為新對話，語音新增 " +
+        added + " 段、覆蓋 " + overwritten + " 段，重聽與連續播放可直接播。");
   }catch(err){
     setStatus("開啟存檔失敗：" + err.message);
   }
