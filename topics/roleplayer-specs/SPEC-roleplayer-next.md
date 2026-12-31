@@ -1,8 +1,8 @@
 # roleplayer-next 功能規格書（AI-ready）
 
-> 基準版本：**v0.18.0**（`APP_VERSION = "v0.18.0"`，2026-12-31 男主角句子庫上站升版）
+> 基準版本：**v0.18.1**（`APP_VERSION = "v0.18.1"`，2026-12-31 男主角句子庫上站升版 v0.18.0，lineUsage 進備份 v0.18.1）
 > 基準檔案：`topics/roleplayer-next/index.html`（單檔，約 3,900 行）＋ `topics/roleplayer-next/data/scripts.json` ＋ `topics/roleplayer-next/data/characters.json` ＋ `topics/roleplayer-next/data/lines.json`（句子庫，2026-12-31 新增，commit `754ac940`）
-> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證，版本由 v0.17.2 升至 v0.18.0；其餘章節原基準為 v0.12.6，v0.12.6→v0.17.2 之間的功能變化尚未全面校對，待另行處理。
+> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證，版本由 v0.17.2 升至 v0.18.0（lineUsage 進備份再升 v0.18.1）；其餘章節原基準為 v0.12.6，v0.12.6→v0.17.2 之間的功能變化尚未全面校對，待另行處理。
 > 用途：未來 AI 只讀本文件，即可還原全部功能、UI/UX、RWD、資料格式與外部 API 串接。文案若標「原文」必須逐字照用；prompt 句標「原文」者不得改寫。
 > 線上路徑：`https://userstar-jl.github.io/public-pages/topics/roleplayer-next/`
 
@@ -147,7 +147,7 @@
 | `rn:textProviders` | `{id,name,type:"openai",baseUrl,apiKey,model}[]` | `[]` | 自訂文字模型供應商 |
 | `rn:voiceItems` | `{id,text,voiceName,provider,ts}[]` | `[]` | 語音產生紀錄（新到舊） |
 | `rn:usage` | 見 §5.10 | 全 0 | 用量統計 |
-| `rn:lineUsage` | `{[sentenceId]: 次數}` | `{}` | 🎲 句子庫抽句次數（加權降頻用，見 §5.16） |
+| `rn:lineUsage` | `{[sentenceId]: 次數}` | `{}` | 🎲 句子庫抽句次數（加權降頻用，見 §5.16）；跟著設定 payload 進完整備份匯出／匯入 |
 | `rn:bracketDefaultOn` | `"1"` | 不存在 | 一次性遷移旗標：首次載入把 `bracketProcessing` 強制設 true 並寫旗標，之後使用者自行開關不再強制 |
 | `rn:ageOk`（sessionStorage） | `"1"` | 不存在 | 成年確認，關分頁失效 |
 
@@ -655,7 +655,7 @@ ZIP 引擎：手寫 store 格式不壓縮（local header＋central directory＋E
 - 顯示分行括號上限 60 字，超過的長括號不分行（合成處理上限 200 字）。
 - 用量為本機字元估算，非供應商計費；清除網站資料即歸零（備份可帶回）。
 - 頂欄十按鈕在小手機吃緊（≤380px 隱藏 logo 因應）。
-- 句子庫目前只有男主角包（female 包為空陣列預留）；階段推測是關鍵字比對，推測不準時池子會併入相鄰階段，不會抽不到句。句子庫不跟備份走（內建靜態檔），`rn:lineUsage` 抽句次數亦不在備份範圍，換裝置歸零無妨。
+- 句子庫目前只有男主角包（female 包為空陣列預留）；階段推測是關鍵字比對，推測不準時池子會併入相鄰階段，不會抽不到句。句子庫本身不跟備份走（內建靜態檔，換裝置開站就有）；`rn:lineUsage` 抽句次數自 v0.18.1 起跟著備份匯出／匯入（舊備份無此欄位，匯入不動現有次數）。
 
 ### 8.2 資料驗證工具
 

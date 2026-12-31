@@ -719,7 +719,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.18.0"; // 2026-12-31：NSFW 男主角句子庫（骰子依劇本標籤抽句，data/lines.json）
+const APP_VERSION = "v0.18.1"; // 2026-12-31：句子庫抽句次數 lineUsage 跟著備份匯出／匯入
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -4311,7 +4311,7 @@ function buildSettingsPayload(includeKeys){
   return {
     app: "roleplayer-next-settings", source: "roleplayer-next", version: 1,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
-    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage, avatarLibrary, textProviders: exportTextProviders(includeKeys)
+    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage, avatarLibrary, lineUsage: store.get("lineUsage", {}), textProviders: exportTextProviders(includeKeys)
   };
 }
 function applySettingsPayload(payload){
@@ -4331,6 +4331,13 @@ function applySettingsPayload(payload){
   if(payload.usage && typeof payload.usage === "object"){
     usage = sanitizeUsage(payload.usage);
     store.set("usage", usage);
+  }
+  if(payload.lineUsage && typeof payload.lineUsage === "object" && !Array.isArray(payload.lineUsage)){
+    const cleanLineUsage = {};
+    for(const [id, n] of Object.entries(payload.lineUsage)){
+      if(typeof n === "number" && Number.isFinite(n) && n > 0) cleanLineUsage[id] = Math.floor(n);
+    }
+    store.set("lineUsage", cleanLineUsage);
   }
   applyImportedTextProviders(payload.textProviders);
   mergeAvatarLibrary(payload.avatarLibrary);
