@@ -61,8 +61,16 @@
   .avatar-clickable{cursor:pointer}
   .scene-avatar-wrap{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;font-size:.75rem;background:linear-gradient(135deg,var(--accent),var(--accent2))}
   .scene-avatar-wrap img{width:100%;height:100%;object-fit:cover;display:block}
-  .qa-presets{display:flex;gap:10px;justify-content:center;margin:8px 0}
+  .qa-presets{display:flex;gap:10px;justify-content:center;margin:8px 0;flex-wrap:wrap}
   .qa-presets .ce-avatar-preset{width:64px;height:64px}
+  .ce-avatar-presets{flex-wrap:wrap}
+  .avatar-lib-item{position:relative;flex:0 0 auto}
+  .avatar-lib-del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:.7rem;line-height:1;cursor:pointer;padding:0;z-index:1}
+  .qa-current{width:128px;height:128px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:4rem;overflow:hidden;cursor:zoom-in;border:2px solid var(--line)}
+  .qa-current img{width:100%;height:100%;object-fit:cover;display:block}
+  #avatarZoomOverlay{z-index:40;cursor:zoom-out}
+  .avatar-zoom-box{display:grid;place-items:center;font-size:10rem}
+  .avatar-zoom-box img{max-width:min(92vw,560px);max-height:88dvh;border-radius:16px;display:block}
   #status{
     max-width:820px;width:calc(100% - 28px);margin:0 auto 8px;padding:8px 14px;
     border-radius:999px;background:rgba(36,23,51,.85);border:1px solid var(--line);
@@ -358,10 +366,11 @@
       <div class="btns" style="margin:0">
         <button class="btn" id="ceAvatarUploadBtn" type="button">📷 上傳自己的圖</button>
         <button class="btn" id="ceAvatarClearBtn" type="button">清除（回 emoji）</button>
+        <button class="btn" id="ceAvatarDeleteUploadBtn" type="button" style="display:none">🗑️ 刪除上傳圖</button>
       </div>
       <input type="file" id="ceAvatarFile" accept="image/*" style="display:none">
     </div>
-    <p class="hint" style="text-align:left;padding:0">預設頭貼只存路徑；上傳圖會裁方形縮到 256 存進瀏覽器，備份／存檔會一起帶（檔案變大）。</p>
+    <p class="hint" style="text-align:left;padding:0">上傳圖會裁方形縮到 256 並收進頭貼圖庫，可套用到多個角色；圖庫會跟著備份／存檔一起匯出（檔案變大）。</p>
     <label for="ceGender">性別</label>
     <select id="ceGender"><option value="女">女</option><option value="男">男</option></select>
     <label for="ceCategory">分類</label>
@@ -553,16 +562,20 @@
 <div class="overlay" id="quickAvatarOverlay"><div class="card">
   <h2 id="qaTitle">🖼️ 換頭貼</h2>
   <div class="card-body">
-    <p class="hint">選一張立刻套用。內建角色會自動另存為自訂副本並同步目前對話。</p>
+    <p class="hint">目前頭貼（點擊放大）。選一張立刻套用，內建角色會自動另存為自訂副本並同步目前對話。</p>
+    <div class="qa-current" id="qaCurrent" title="點擊放大">👩</div>
     <div class="qa-presets" id="qaPresets"></div>
     <div class="btns">
       <button class="btn" id="qaUploadBtn" type="button">📷 上傳自己的圖</button>
       <button class="btn" id="qaClearBtn" type="button">清除（回 emoji）</button>
+      <button class="btn" id="qaDeleteUploadBtn" type="button" style="display:none">🗑️ 刪除上傳圖</button>
     </div>
     <input type="file" id="qaFile" accept="image/*" style="display:none">
   </div>
   <div class="btns"><button class="btn" data-close="quickAvatarOverlay">取消</button></div>
 </div></div>
+
+<div class="overlay" id="avatarZoomOverlay"><div class="avatar-zoom-box" id="avatarZoomBox">👩</div></div>
 
 <!-- 技術說明 -->
 <div class="page-view" id="infoOverlay"><div class="page-inner narrow">
@@ -591,7 +604,7 @@
         <li><b>💾 對話存檔</b>（頂欄）：目前這一串對話，可選「僅對話」（檔案小、不含語音，載入後按「🔊 合成」重產）或「對話＋語音」；用頂欄 📂 開啟，會載入為一串新對話，不覆蓋現有對話；舊版 roleplayer 的 💾 存檔也可由 📂 轉換開啟。</li>
         <li><b>語音 ZIP</b>（匯出全部已存語音／單段匯出）：只能拿出來聽，不能匯回這頁；要還原語音請用完整備份。</li>
         <li>選錯檔案時頁面會提示正確的匯入入口，不會動到資料。</li>
-        <li><b>角色頭貼</b>：👥 角色庫編輯時可選預設頭貼（只存路徑）或上傳自己的圖（裁方形縮到 256，以 dataURL 存進角色資料）；上傳圖會跟著設定備份／完整備份／💾 存檔快照一起匯出，檔案會變大。</li>
+        <li><b>角色頭貼</b>：👥 角色庫編輯時可選預設頭貼（只存路徑）或上傳自己的圖（裁方形縮到 256，以 dataURL 存進角色資料）；上傳圖會收進頭貼圖庫（可套用到多個角色、可刪除圖庫圖），圖庫會跟著設定備份／完整備份／資料備份／💾 存檔一起匯出、匯入時合併還原，檔案會變大。</li>
       </ul>
       <h3>第一句話（招呼語）</h3>
       <ul>
@@ -705,7 +718,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.16.1"; // 2026-12-31：點頭像直接換頭貼
+const APP_VERSION = "v0.17.0"; // 2026-12-31：頭貼圖庫＋原圖放大
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -894,6 +907,65 @@ function sanitizeAvatar(v){
   if(PRESET_AVATARS.includes(v)) return v;
   if(v.length < 2000000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) return v;
   return "";
+}
+/* 頭貼圖庫：上傳圖 dataURL 陣列（去重、上限 50），可套用到多個角色 */
+function sanitizeAvatarLibrary(list){
+  if(!Array.isArray(list)) return [];
+  const seen = new Set(), out = [];
+  for(const v of list){
+    const a = sanitizeAvatar(v);
+    if(!a || PRESET_AVATARS.includes(a) || seen.has(a)) continue;
+    seen.add(a); out.push(a);
+    if(out.length >= 50) break;
+  }
+  return out;
+}
+let avatarLibrary = sanitizeAvatarLibrary(store.get("avatarLibrary", []));
+function saveAvatarLibrary(){ store.set("avatarLibrary", avatarLibrary); }
+function addToAvatarLibrary(src){
+  const a = sanitizeAvatar(src);
+  if(!a || PRESET_AVATARS.includes(a)) return;
+  avatarLibrary = sanitizeAvatarLibrary([a, ...avatarLibrary]);
+  saveAvatarLibrary();
+}
+function mergeAvatarLibrary(list){
+  if(!Array.isArray(list)) return;
+  avatarLibrary = sanitizeAvatarLibrary([...avatarLibrary, ...list]);
+  saveAvatarLibrary();
+}
+function removeFromAvatarLibrary(src){
+  avatarLibrary = avatarLibrary.filter(a => a !== src);
+  saveAvatarLibrary();
+}
+const isUploadedAvatar = v => { const a = sanitizeAvatar(v); return !!a && !PRESET_AVATARS.includes(a); };
+/* 預設三張＋圖庫圖格狀挑選；圖庫圖右上角 × 刪除（已套用角色不受影響） */
+function buildAvatarChoices(box, current, onPick, onRefresh){
+  box.innerHTML = "";
+  const mk = (src, title) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ce-avatar-preset" + (current === src ? " selected" : "");
+    b.dataset.avatar = src; b.title = title;
+    b.innerHTML = '<img src="' + escapeHtml(src) + '" alt="">';
+    b.addEventListener("click", () => onPick(src));
+    return b;
+  };
+  PRESET_AVATARS.forEach(src => box.appendChild(mk(src, "選這張預設頭貼")));
+  avatarLibrary.forEach(src => {
+    const wrap = document.createElement("span");
+    wrap.className = "avatar-lib-item";
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "avatar-lib-del"; del.textContent = "✕";
+    del.title = "刪除這張圖庫圖（已套用的角色不受影響）";
+    del.addEventListener("click", e => {
+      e.stopPropagation();
+      if(!confirm("刪除這張圖庫圖？已套用這張圖的角色不受影響。")) return;
+      removeFromAvatarLibrary(src);
+      if(onRefresh) onRefresh();
+    });
+    wrap.append(mk(src, "選這張圖庫頭貼"), del);
+    box.appendChild(wrap);
+  });
 }
 function sanitizeCharacter(c){
   if(!c || typeof c !== "object") return null;
@@ -1340,9 +1412,9 @@ async function buildChatArchiveZipBlob(conv, character, script, audioItems, incl
       memory: typeof conv.memory === "string" ? conv.memory : "",
       memoryAtCount: typeof conv.memoryAtCount === "number" ? conv.memoryAtCount : 0
     },
-    messageCount: cleanMessages.length, includesAudio: withAudio, audioCount: audioMeta.length, audio: audioMeta
+    messageCount: cleanMessages.length, includesAudio: withAudio, audioCount: audioMeta.length, audio: audioMeta, avatarLibrary
   };
-  const chatPayload = { app: "roleplayer-next-chat-archive", version: 1, conversation: manifest.conversation, messages: cleanMessages };
+  const chatPayload = { app: "roleplayer-next-chat-archive", version: 1, conversation: manifest.conversation, messages: cleanMessages, avatarLibrary };
   const allEntries = [
     { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
     { name: "chat.json", blob: new Blob([JSON.stringify(chatPayload, null, 2)], { type:"application/json" }) },
@@ -1439,7 +1511,9 @@ async function parseChatArchiveZip(buffer){
     return { manifest: converted.manifest, messages: converted.messages, audio };
   }
   const messages = sanitizeMessages(chatPayload.messages);
-  return { manifest, messages, audio };
+  const lib = Array.isArray(manifest.avatarLibrary) ? manifest.avatarLibrary
+    : (Array.isArray(chatPayload.avatarLibrary) ? chatPayload.avatarLibrary : null);
+  return { manifest, messages, audio, avatarLibrary: lib };
 }
 /* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉）。
    expected：settings／backup／archive；種類相符但損壞時回 null，沿用原錯誤訊息。 */
@@ -1952,18 +2026,12 @@ function ceRenderAvatar(){
   else prev.textContent = $("ceGender").value === "男" ? "🧑" : "👩";
   $("ceAvatarPresets").querySelectorAll(".ce-avatar-preset").forEach(b =>
     b.classList.toggle("selected", b.dataset.avatar === ceAvatar));
+  $("ceAvatarDeleteUploadBtn").style.display = isUploadedAvatar(ceAvatar) ? "" : "none";
 }
 function ceInitAvatarPresets(){
-  const box = $("ceAvatarPresets");
-  if(box.children.length) return;
-  PRESET_AVATARS.forEach(src => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "ce-avatar-preset"; b.dataset.avatar = src;
-    b.title = "選這張預設頭貼";
-    b.innerHTML = '<img src="' + src + '" alt="">';
-    b.addEventListener("click", () => { ceAvatar = src; ceRenderAvatar(); });
-    box.appendChild(b);
-  });
+  buildAvatarChoices($("ceAvatarPresets"), ceAvatar,
+    src => { ceAvatar = src; ceRenderAvatar(); },
+    () => { ceInitAvatarPresets(); ceRenderAvatar(); });
 }
 function setRowBtn(btn, icon, label){
   btn.classList.add("row-btn");
@@ -2146,6 +2214,14 @@ $("ceGenGreetingBtn").addEventListener("click", async () => {
   }
 });
 $("ceAvatarClearBtn").addEventListener("click", () => { ceAvatar = ""; ceRenderAvatar(); });
+$("ceAvatarDeleteUploadBtn").addEventListener("click", () => {
+  if(!isUploadedAvatar(ceAvatar)) return;
+  if(!confirm("刪除這張上傳圖？會從圖庫移除，這個角色的頭貼回到 emoji（已套用的其他角色不受影響）。")) return;
+  removeFromAvatarLibrary(ceAvatar);
+  ceAvatar = "";
+  ceInitAvatarPresets();
+  ceRenderAvatar();
+});
 $("ceAvatarUploadBtn").addEventListener("click", () => $("ceAvatarFile").click());
 $("ceAvatarFile").addEventListener("change", e => {
   const file = e.target.files[0];
@@ -2161,6 +2237,8 @@ $("ceAvatarFile").addEventListener("change", e => {
       canvas.getContext("2d").drawImage(img,
         (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
       ceAvatar = canvas.toDataURL("image/jpeg", 0.85);
+      addToAvatarLibrary(ceAvatar);
+      ceInitAvatarPresets();
       ceRenderAvatar();
     }catch(err){ alert("📷 頭貼處理失敗：" + ((err && err.message) || err)); }
     URL.revokeObjectURL(url);
@@ -2214,16 +2292,11 @@ function openQuickAvatar(ch, convId){
   if(!ch) return;
   qaTarget = { charId: ch.id, convId: convId || null, snapshot: ch };
   $("qaTitle").textContent = "🖼️ 換頭貼：" + (ch.name || "角色");
-  const box = $("qaPresets");
-  box.innerHTML = "";
-  PRESET_AVATARS.forEach(src => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "ce-avatar-preset" + (sanitizeAvatar(ch.avatar) === src ? " selected" : "");
-    b.title = "選這張預設頭貼";
-    b.innerHTML = '<img src="' + src + '" alt="">';
-    b.addEventListener("click", () => applyQuickAvatar(src));
-    box.appendChild(b);
-  });
+  fillAvatarEl($("qaCurrent"), ch);
+  $("qaDeleteUploadBtn").style.display = isUploadedAvatar(ch.avatar) ? "" : "none";
+  buildAvatarChoices($("qaPresets"), sanitizeAvatar(ch.avatar),
+    src => applyQuickAvatar(src),
+    () => openQuickAvatar(qaTarget.snapshot, qaTarget.convId));
   openOverlay("quickAvatarOverlay");
 }
 function applyQuickAvatar(value){
@@ -2270,6 +2343,18 @@ function applyQuickAvatar(value){
   setStatus("已換頭貼：" + (updated.name || "角色"));
 }
 $("qaClearBtn").addEventListener("click", () => applyQuickAvatar(""));
+$("qaDeleteUploadBtn").addEventListener("click", () => {
+  if(!qaTarget || !isUploadedAvatar(qaTarget.snapshot.avatar)) return;
+  if(!confirm("刪除這張上傳圖？會從圖庫移除，這個角色的頭貼回到 emoji（已套用的其他角色不受影響）。")) return;
+  removeFromAvatarLibrary(sanitizeAvatar(qaTarget.snapshot.avatar));
+  applyQuickAvatar("");
+});
+$("qaCurrent").addEventListener("click", () => {
+  if(!qaTarget) return;
+  fillAvatarEl($("avatarZoomBox"), qaTarget.snapshot);
+  openOverlay("avatarZoomOverlay");
+});
+$("avatarZoomOverlay").addEventListener("click", () => closeOverlay("avatarZoomOverlay"));
 $("qaUploadBtn").addEventListener("click", () => $("qaFile").click());
 $("qaFile").addEventListener("change", e => {
   const file = e.target.files[0];
@@ -2284,7 +2369,9 @@ $("qaFile").addEventListener("change", e => {
       canvas.width = 256; canvas.height = 256;
       canvas.getContext("2d").drawImage(img,
         (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
-      applyQuickAvatar(canvas.toDataURL("image/jpeg", 0.85));
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      addToAvatarLibrary(dataUrl);
+      applyQuickAvatar(dataUrl);
     }catch(err){ alert("📷 頭貼處理失敗：" + ((err && err.message) || err)); }
     URL.revokeObjectURL(url);
   };
@@ -3240,6 +3327,7 @@ $("archiveOpenConfirm").addEventListener("click", async () => {
       if(c && c.id && !allCharacters().some(x => x.id === c.id)) customCharacters.push(c);
     });
     if(archiveChars.length) store.set("characters", customCharacters);
+    mergeAvatarLibrary(archive.avatarLibrary);
     const conv = {
       id: newId(),
       scriptId: info.scriptId || "", characterId: info.characterId || (info.character && info.character.id) || "",
@@ -3780,7 +3868,7 @@ $("exportDataBtn").addEventListener("click", () => {
   const payload = {
     app:"roleplayer-next-settings", source:"roleplayer-next", kind:"data-backup", version:1, exportedAt:new Date().toISOString(),
     settings: includeKeys ? settings : { ...settings, key:"", fishKey:"" },
-    characters: customCharacters, conversations, fishVoices, voiceItems, usage, textProviders: exportTextProviders(includeKeys)
+    characters: customCharacters, conversations, fishVoices, voiceItems, usage, avatarLibrary, textProviders: exportTextProviders(includeKeys)
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
@@ -3810,6 +3898,7 @@ $("importDataFile").addEventListener("change", async e => {
       store.set("usage", usage);
     }
     applyImportedTextProviders(data.textProviders);
+    mergeAvatarLibrary(data.avatarLibrary);
     if(Array.isArray(data.conversations)){
       conversations = sanitizeConversations(data.conversations);
       currentConvId = conversations[0]?.id || "";
@@ -4112,7 +4201,7 @@ function buildSettingsPayload(includeKeys){
   return {
     app: "roleplayer-next-settings", source: "roleplayer-next", version: 1,
     exportedAt: new Date().toISOString(), includesKeys: includeKeys,
-    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage, textProviders: exportTextProviders(includeKeys)
+    settings: exportedSettings, characters: customCharacters, fishVoices, voiceItems, usage, avatarLibrary, textProviders: exportTextProviders(includeKeys)
   };
 }
 function applySettingsPayload(payload){
@@ -4134,6 +4223,7 @@ function applySettingsPayload(payload){
     store.set("usage", usage);
   }
   applyImportedTextProviders(payload.textProviders);
+  mergeAvatarLibrary(payload.avatarLibrary);
   saveSettings();
   updateVoiceBtn();
   renderChat();
