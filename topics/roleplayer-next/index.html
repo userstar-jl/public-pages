@@ -718,7 +718,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.17.1"; // 2026-12-31：換頭貼預覽確認流程
+const APP_VERSION = "v0.17.2"; // 2026-12-31：換頭貼預覽確認流程
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1414,7 +1414,7 @@ async function buildChatArchiveZipBlob(conv, character, script, audioItems, incl
     },
     messageCount: cleanMessages.length, includesAudio: withAudio, audioCount: audioMeta.length, audio: audioMeta, avatarLibrary
   };
-  const chatPayload = { app: "roleplayer-next-chat-archive", version: 1, conversation: manifest.conversation, messages: cleanMessages, avatarLibrary };
+  const chatPayload = { app: "roleplayer-next-chat-archive", version: 1, messages: cleanMessages };
   const allEntries = [
     { name: "manifest.json", blob: new Blob([JSON.stringify(manifest, null, 2)], { type:"application/json" }) },
     { name: "chat.json", blob: new Blob([JSON.stringify(chatPayload, null, 2)], { type:"application/json" }) },
