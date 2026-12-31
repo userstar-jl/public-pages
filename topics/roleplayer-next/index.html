@@ -562,7 +562,7 @@
 <div class="overlay" id="quickAvatarOverlay"><div class="card">
   <h2 id="qaTitle">🖼️ 換頭貼</h2>
   <div class="card-body">
-    <p class="hint">目前頭貼（點擊放大）。選一張立刻套用，內建角色會自動另存為自訂副本並同步目前對話。</p>
+    <p class="hint">上半部是預覽（點擊放大）。點下方頭貼先預覽，按「確定」才套用；內建角色會自動另存為自訂副本並同步目前對話。</p>
     <div class="qa-current" id="qaCurrent" title="點擊放大">👩</div>
     <div class="qa-presets" id="qaPresets"></div>
     <div class="btns">
@@ -572,7 +572,7 @@
     </div>
     <input type="file" id="qaFile" accept="image/*" style="display:none">
   </div>
-  <div class="btns"><button class="btn" data-close="quickAvatarOverlay">取消</button></div>
+  <div class="btns"><button class="btn" data-close="quickAvatarOverlay">取消</button><button class="btn primary" id="qaConfirmBtn" type="button">確定</button></div>
 </div></div>
 
 <div class="overlay" id="avatarZoomOverlay"><div class="avatar-zoom-box" id="avatarZoomBox">👩</div></div>
@@ -718,7 +718,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.17.0"; // 2026-12-31：頭貼圖庫＋原圖放大
+const APP_VERSION = "v0.17.1"; // 2026-12-31：換頭貼預覽確認流程
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -2287,16 +2287,22 @@ $("ceSaveBtn").addEventListener("click", () => {
 });
 
 /* ===== 點頭像直接換頭貼 ===== */
-let qaTarget = null; // {charId, convId}
+let qaTarget = null; // {charId, convId, snapshot}
+let qaPending = null; // {value, deleteUpload, isNewUpload} 預覽中、尚未套用
+function renderQaPreview(){
+  if(!qaTarget || !qaPending) return;
+  fillAvatarEl($("qaCurrent"), { ...qaTarget.snapshot, avatar: qaPending.value });
+  buildAvatarChoices($("qaPresets"), qaPending.value,
+    src => { qaPending = { value: src, deleteUpload: false, isNewUpload: false }; renderQaPreview(); },
+    () => renderQaPreview());
+}
 function openQuickAvatar(ch, convId){
   if(!ch) return;
   qaTarget = { charId: ch.id, convId: convId || null, snapshot: ch };
+  qaPending = { value: sanitizeAvatar(ch.avatar), deleteUpload: false, isNewUpload: false };
   $("qaTitle").textContent = "🖼️ 換頭貼：" + (ch.name || "角色");
-  fillAvatarEl($("qaCurrent"), ch);
   $("qaDeleteUploadBtn").style.display = isUploadedAvatar(ch.avatar) ? "" : "none";
-  buildAvatarChoices($("qaPresets"), sanitizeAvatar(ch.avatar),
-    src => applyQuickAvatar(src),
-    () => openQuickAvatar(qaTarget.snapshot, qaTarget.convId));
+  renderQaPreview();
   openOverlay("quickAvatarOverlay");
 }
 function applyQuickAvatar(value){
@@ -2342,16 +2348,26 @@ function applyQuickAvatar(value){
   renderChat();
   setStatus("已換頭貼：" + (updated.name || "角色"));
 }
-$("qaClearBtn").addEventListener("click", () => applyQuickAvatar(""));
+$("qaClearBtn").addEventListener("click", () => {
+  qaPending = { value: "", deleteUpload: false, isNewUpload: false };
+  renderQaPreview();
+});
 $("qaDeleteUploadBtn").addEventListener("click", () => {
   if(!qaTarget || !isUploadedAvatar(qaTarget.snapshot.avatar)) return;
-  if(!confirm("刪除這張上傳圖？會從圖庫移除，這個角色的頭貼回到 emoji（已套用的其他角色不受影響）。")) return;
-  removeFromAvatarLibrary(sanitizeAvatar(qaTarget.snapshot.avatar));
-  applyQuickAvatar("");
+  qaPending = { value: "", deleteUpload: true, isNewUpload: false };
+  renderQaPreview();
+});
+$("qaConfirmBtn").addEventListener("click", () => {
+  if(!qaTarget || !qaPending) return;
+  if(qaPending.deleteUpload) removeFromAvatarLibrary(sanitizeAvatar(qaTarget.snapshot.avatar));
+  if(qaPending.isNewUpload) addToAvatarLibrary(qaPending.value);
+  const value = qaPending.value;
+  qaPending = null;
+  applyQuickAvatar(value);
 });
 $("qaCurrent").addEventListener("click", () => {
   if(!qaTarget) return;
-  fillAvatarEl($("avatarZoomBox"), qaTarget.snapshot);
+  fillAvatarEl($("avatarZoomBox"), { ...qaTarget.snapshot, avatar: qaPending ? qaPending.value : qaTarget.snapshot.avatar });
   openOverlay("avatarZoomOverlay");
 });
 $("avatarZoomOverlay").addEventListener("click", () => closeOverlay("avatarZoomOverlay"));
@@ -2370,8 +2386,8 @@ $("qaFile").addEventListener("change", e => {
       canvas.getContext("2d").drawImage(img,
         (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      addToAvatarLibrary(dataUrl);
-      applyQuickAvatar(dataUrl);
+      qaPending = { value: dataUrl, deleteUpload: false, isNewUpload: true };
+      renderQaPreview();
     }catch(err){ alert("📷 頭貼處理失敗：" + ((err && err.message) || err)); }
     URL.revokeObjectURL(url);
   };
