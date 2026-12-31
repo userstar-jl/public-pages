@@ -1,8 +1,8 @@
 # roleplayer-next 功能規格書（AI-ready）
 
-> 基準版本：**v0.12.6**（`APP_VERSION = "v0.12.6"`）
+> 基準版本：**v0.18.0**（`APP_VERSION = "v0.18.0"`，2026-12-31 男主角句子庫上站升版）
 > 基準檔案：`topics/roleplayer-next/index.html`（單檔，約 3,900 行）＋ `topics/roleplayer-next/data/scripts.json` ＋ `topics/roleplayer-next/data/characters.json` ＋ `topics/roleplayer-next/data/lines.json`（句子庫，2026-12-31 新增，commit `754ac940`）
-> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證（線上版本 v0.17.2）；其餘章節基準仍為 v0.12.6，全面校對至現行版本待另行處理。
+> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證，版本由 v0.17.2 升至 v0.18.0；其餘章節原基準為 v0.12.6，v0.12.6→v0.17.2 之間的功能變化尚未全面校對，待另行處理。
 > 用途：未來 AI 只讀本文件，即可還原全部功能、UI/UX、RWD、資料格式與外部 API 串接。文案若標「原文」必須逐字照用；prompt 句標「原文」者不得改寫。
 > 線上路徑：`https://userstar-jl.github.io/public-pages/topics/roleplayer-next/`
 
@@ -43,7 +43,7 @@
 
 ## 2. 資料模型
 
-### 2.1 內建資料統計（v0.12.6 當下）
+### 2.1 內建資料統計（v0.12.6 當下，句子庫欄位為 v0.18.0 增補）
 
 `data/scripts.json`：`{ categories: string[10], scripts: Script[139] }`
 
