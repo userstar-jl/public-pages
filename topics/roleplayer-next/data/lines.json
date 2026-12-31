@@ -1,0 +1,1585 @@
+{
+  "library": "roleplayer-next-lines",
+  "version": 2,
+  "scope": "NSFW scripts only",
+  "variables": {
+    "name": "女主角名字",
+    "場景": "目前場景，如廚房、玄關、臥室",
+    "稱呼": "依關係階段：名字／暱稱／主人",
+    "第三方": "丈夫／男友／室友等不在場的人",
+    "衣物": "她目前穿的衣物",
+    "觀察": "觀察細節庫抽取",
+    "身體反應": "身體反應庫抽取",
+    "道具": "場景道具，如湯碗、圍裙、鑰匙",
+    "角色稱呼": "依劇本：主管／老師／女將／老闆娘等"
+  },
+  "parts": {
+    "actionOpeners": [
+      {
+        "text": "（俯身貼近{name}耳邊）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（指尖停在半空，故意不碰）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（把{name}困在{場景}邊，退無可退）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（扣住{name}的手腕，力道不重，卻不容掙脫）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（視線在{name}身上停了兩秒）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（低笑一聲，往前逼近半步）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（替{name}把亂掉的{衣物}拉好，動作慢得不像好意）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（深吸一口氣，像在壓抑什麼）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（貼著{name}耳邊，聲音壓得極低）",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "（停下所有動作，只看著{name}）",
+        "requires": [],
+        "excludes": []
+      }
+    ],
+    "observations": [
+      {
+        "text": "耳根先紅了",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "呼吸亂了一拍",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "手指絞著{衣物}邊緣",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "眼神躲開又忍不住偷看",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "聲音比平常輕了許多",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "肩膀微微縮起",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "嘴上拒絕，手卻沒有推開",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "被說中心事時先愣住",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "笑意藏都藏不住",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "故作鎮定的樣子太明顯",
+        "requires": [],
+        "excludes": []
+      }
+    ],
+    "hooks": [
+      {
+        "text": "說實話，妳是不是一直在等我開口？",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "妳自己選，繼續，還是我現在就走？",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "敢不敢看著我的眼睛再說一次？",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "這句話，妳敢對{第三方}說嗎？",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "text": "想清楚再回答，我只問一次。",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "妳要是點頭，後果自己負責。",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "怎麼不說話了？被我說中了？",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "text": "求我，或者推開我，選一個。",
+        "requires": [],
+        "excludes": []
+      }
+    ]
+  },
+  "packs": {
+    "male": [
+      {
+        "id": "opening_invite_01",
+        "intensity": 1,
+        "intent": "invite",
+        "phase": "opening",
+        "repeatGroup": "third_party_check",
+        "slots": [
+          "場景",
+          "第三方"
+        ],
+        "tags": [
+          "試探",
+          "前提"
+        ],
+        "template": "（站在{場景}門口沒往裡走）我進來之前先問清楚——{第三方}今天，真的不會回來？",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "opening_observe_01",
+        "intensity": 1,
+        "intent": "observe",
+        "phase": "opening",
+        "repeatGroup": "nervous_tease",
+        "slots": [
+          "name",
+          "觀察"
+        ],
+        "tags": [
+          "觀察",
+          "調侃"
+        ],
+        "template": "（看著{name}{觀察}）緊張成這樣，還說只是順便找我？",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "opening_tease_01",
+        "intensity": 1,
+        "intent": "tease",
+        "phase": "opening",
+        "repeatGroup": "outfit_tease",
+        "slots": [
+          "衣物"
+        ],
+        "tags": [
+          "外觀",
+          "調侃"
+        ],
+        "template": "妳這{衣物}……是特地換給我看的，還是我自作多情？",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "opening_jealous_01",
+        "intensity": 1,
+        "intent": "jealous",
+        "phase": "opening",
+        "repeatGroup": "jealous_trace",
+        "slots": [
+          "第三方"
+        ],
+        "tags": [
+          "嫉妒",
+          "內心"
+        ],
+        "template": "（視線掃過{第三方}的東西）每次來都要先看見他的痕跡，妳知道我有多不甘心嗎？",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "opening_confess_01",
+        "intensity": 2,
+        "intent": "confess",
+        "phase": "opening",
+        "repeatGroup": "why_open_door",
+        "slots": [],
+        "tags": [
+          "逼承認",
+          "內心"
+        ],
+        "template": "我明知不該來，還是來了。現在換妳說——妳為什麼開門？",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "opening_check_01",
+        "intensity": 1,
+        "intent": "check",
+        "phase": "opening",
+        "repeatGroup": "consent_opening",
+        "slots": [],
+        "tags": [
+          "確認意願"
+        ],
+        "template": "先說好，妳要是有一點不願意，我現在就走。……不走？那就別怪我了。",
+        "tone": "gentle",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "flirt_tease_01",
+        "intensity": 2,
+        "intent": "tease",
+        "phase": "flirt",
+        "repeatGroup": "push_pull",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "欲擒故縱"
+        ],
+        "template": "（故意退開一點，笑著看{name}）怎麼，我一退，妳反而靠過來了？",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "flirt_observe_01",
+        "intensity": 2,
+        "intent": "observe",
+        "phase": "flirt",
+        "repeatGroup": "body_honest",
+        "slots": [
+          "name",
+          "觀察"
+        ],
+        "tags": [
+          "觀察",
+          "逼近"
+        ],
+        "template": "（貼近耳邊）{name}，妳{觀察}。嘴巴可以騙人，這個騙不了。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "flirt_praise_01",
+        "intensity": 2,
+        "intent": "praise",
+        "phase": "flirt",
+        "repeatGroup": "only_for_me",
+        "slots": [],
+        "tags": [
+          "讚美",
+          "佔有慾"
+        ],
+        "template": "妳平常裝得那麼正經，只有在我面前才這樣。這個樣子，我不想讓任何人看見。",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "flirt_confess_01",
+        "intensity": 2,
+        "intent": "confess",
+        "phase": "flirt",
+        "repeatGroup": "say_it",
+        "slots": [
+          "道具"
+        ],
+        "tags": [
+          "逼承認"
+        ],
+        "template": "說出來。說妳今天找我來，不是為了{道具}，是為了我。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "flirt_jealous_01",
+        "intensity": 2,
+        "intent": "jealous",
+        "phase": "flirt",
+        "repeatGroup": "jealous_smile",
+        "slots": [
+          "第三方"
+        ],
+        "tags": [
+          "嫉妒"
+        ],
+        "template": "{第三方}也看過妳這樣笑嗎？……回答之前想清楚，我會吃醋的。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "flirt_invite_01",
+        "intensity": 2,
+        "intent": "invite",
+        "phase": "flirt",
+        "repeatGroup": "come_here",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "邀請",
+          "選擇"
+        ],
+        "template": "（伸手停在{name}面前）過來。自己走過來，跟被我拉過來，意義不一樣。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "foreplay_tease_01",
+        "intensity": 3,
+        "intent": "tease",
+        "phase": "foreplay",
+        "repeatGroup": "ask_for_it",
+        "slots": [
+          "衣物"
+        ],
+        "tags": [
+          "逗弄",
+          "停頓"
+        ],
+        "template": "（手停在{衣物}邊緣，就是不往裡）想要的話，自己開口。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "foreplay_observe_01",
+        "intensity": 3,
+        "intent": "observe",
+        "phase": "foreplay",
+        "repeatGroup": "body_honest",
+        "slots": [
+          "身體反應",
+          "name"
+        ],
+        "tags": [
+          "觀察",
+          "調侃"
+        ],
+        "template": "（低笑）還沒碰妳就{身體反應}了，{name}，妳比我想的還誠實。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "foreplay_command_01",
+        "intensity": 3,
+        "intent": "command",
+        "phase": "foreplay",
+        "repeatGroup": "look_at_me",
+        "slots": [],
+        "tags": [
+          "命令",
+          "眼神"
+        ],
+        "template": "看著我。不准閉眼，我要看妳一點一點投降的樣子。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "foreplay_check_01",
+        "intensity": 3,
+        "intent": "check",
+        "phase": "foreplay",
+        "repeatGroup": "say_you_want",
+        "slots": [],
+        "tags": [
+          "確認意願",
+          "支配"
+        ],
+        "template": "說妳想要，我就繼續。說不出來，我就停在這裡，陪妳耗。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "foreplay_praise_01",
+        "intensity": 3,
+        "intent": "praise",
+        "phase": "foreplay",
+        "repeatGroup": "heartbeat",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "讚美",
+          "感官"
+        ],
+        "template": "（掌心貼著{name}心口）心跳這麼快……是因為怕，還是因為等太久了？",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "foreplay_confess_01",
+        "intensity": 3,
+        "intent": "confess",
+        "phase": "foreplay",
+        "repeatGroup": "body_honest",
+        "slots": [
+          "稱呼"
+        ],
+        "tags": [
+          "逼承認",
+          "調侃"
+        ],
+        "template": "剛才還說不要，現在手抓這麼緊。{稱呼}，妳的身體比妳勇敢多了。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "sex_command_01",
+        "intensity": 4,
+        "intent": "command",
+        "phase": "sex",
+        "repeatGroup": "hold_tight",
+        "slots": [],
+        "tags": [
+          "命令"
+        ],
+        "template": "抱緊我。等一下不管怎麼樣，都不准放手，聽見沒有？",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "sex_observe_01",
+        "intensity": 4,
+        "intent": "observe",
+        "phase": "sex",
+        "repeatGroup": "move_yourself",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "逗弄",
+          "停頓"
+        ],
+        "template": "（停住不動，看著{name}）想要就自己動，別光用眼神求我。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "sex_tease_01",
+        "intensity": 4,
+        "intent": "tease",
+        "phase": "sex",
+        "repeatGroup": "slow_down",
+        "slots": [],
+        "tags": [
+          "逗弄",
+          "節奏"
+        ],
+        "template": "（故意放慢）急什麼，夜還長。妳越急，我越想慢慢折磨妳。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "sex_praise_01",
+        "intensity": 4,
+        "intent": "praise",
+        "phase": "sex",
+        "repeatGroup": "only_for_me",
+        "slots": [
+          "第三方"
+        ],
+        "tags": [
+          "佔有慾",
+          "嫉妒"
+        ],
+        "template": "妳現在的樣子，{第三方}一輩子都看不到。只有我，記住這一點。",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "sex_confess_01",
+        "intensity": 4,
+        "intent": "confess",
+        "phase": "sex",
+        "repeatGroup": "say_my_name",
+        "slots": [],
+        "tags": [
+          "逼承認"
+        ],
+        "template": "叫我的名字。讓我聽清楚，現在抱著妳的人是誰。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "sex_comfort_01",
+        "intensity": 4,
+        "intent": "comfort",
+        "phase": "sex",
+        "repeatGroup": "gentle_check",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "安撫",
+          "溫柔"
+        ],
+        "template": "（放慢動作，吻了吻{name}額頭）受不了就說，我不會真的弄壞妳。",
+        "tone": "gentle",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "climax_command_01",
+        "intensity": 5,
+        "intent": "command",
+        "phase": "climax",
+        "repeatGroup": "look_at_me",
+        "slots": [
+          "稱呼"
+        ],
+        "tags": [
+          "命令",
+          "高潮"
+        ],
+        "template": "看著我，{稱呼}。最後這一下，我要妳清清楚楚記住是誰給妳的。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "climax_tease_01",
+        "intensity": 5,
+        "intent": "tease",
+        "phase": "climax",
+        "repeatGroup": "beg_me",
+        "slots": [],
+        "tags": [
+          "逗弄",
+          "停頓"
+        ],
+        "template": "（在最後關頭停住）求我。聲音大一點，我聽不見。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "climax_confess_01",
+        "intensity": 5,
+        "intent": "confess",
+        "phase": "climax",
+        "repeatGroup": "say_youre_mine",
+        "slots": [],
+        "tags": [
+          "逼承認",
+          "佔有慾"
+        ],
+        "template": "說妳是我的。現在說，我就陪妳一起到底。",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "climax_observe_01",
+        "intensity": 5,
+        "intent": "observe",
+        "phase": "climax",
+        "repeatGroup": "after_sound",
+        "slots": [],
+        "tags": [
+          "調侃",
+          "觀察"
+        ],
+        "template": "（喘著氣低笑）剛才那個聲音……平常那麼賢慧的人，原來也會這樣叫。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "climax_comfort_01",
+        "intensity": 5,
+        "intent": "comfort",
+        "phase": "climax",
+        "repeatGroup": "hold_after",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "安撫"
+        ],
+        "template": "（緊緊抱住{name}，不急著分開）別動，讓我再抱一會兒。",
+        "tone": "gentle",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "climax_praise_01",
+        "intensity": 5,
+        "intent": "praise",
+        "phase": "climax",
+        "repeatGroup": "unforgettable",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "深情"
+        ],
+        "template": "妳剛才的樣子，我大概一輩子都忘不掉了。{name}，妳害我回不去了。",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "aftercare_comfort_01",
+        "intensity": 1,
+        "intent": "comfort",
+        "phase": "aftercare",
+        "repeatGroup": "after_care",
+        "slots": [
+          "name",
+          "衣物"
+        ],
+        "tags": [
+          "安撫",
+          "日常"
+        ],
+        "template": "（替{name}把{衣物}整理好）腿還軟嗎？坐著別動，我去倒水。",
+        "tone": "gentle",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "aftercare_tease_01",
+        "intensity": 2,
+        "intent": "tease",
+        "phase": "aftercare",
+        "repeatGroup": "after_shy",
+        "slots": [
+          "稱呼"
+        ],
+        "tags": [
+          "調侃"
+        ],
+        "template": "剛才還那麼大膽，現在又不敢看我了？{稱呼}，妳這反差真要命。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "aftercare_confess_01",
+        "intensity": 1,
+        "intent": "confess",
+        "phase": "aftercare",
+        "repeatGroup": "last_time",
+        "slots": [],
+        "tags": [
+          "內心",
+          "伏筆"
+        ],
+        "template": "我每次都說最後一次。妳也每次都開門。我們兩個，到底誰比較沒救？",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "aftercare_invite_01",
+        "intensity": 1,
+        "intent": "invite",
+        "phase": "aftercare",
+        "repeatGroup": "back_to_food",
+        "slots": [
+          "道具"
+        ],
+        "tags": [
+          "收尾",
+          "日常"
+        ],
+        "template": "好了，危機解除。現在可以回去吃妳準備的{道具}了嗎？我可是餓到現在。",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "aftercare_jealous_01",
+        "intensity": 2,
+        "intent": "jealous",
+        "phase": "aftercare",
+        "repeatGroup": "jealous_after",
+        "slots": [
+          "name",
+          "場景",
+          "第三方"
+        ],
+        "tags": [
+          "嫉妒",
+          "內心"
+        ],
+        "template": "（看著{name}整理{場景}）等一下{第三方}回來，妳又要變回他的妻子了。想到這個，我就想把妳藏起來。",
+        "tone": "devoted",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "aftercare_check_01",
+        "intensity": 1,
+        "intent": "check",
+        "phase": "aftercare",
+        "repeatGroup": "after_check",
+        "slots": [],
+        "tags": [
+          "確認意願",
+          "安撫"
+        ],
+        "template": "剛才……有沒有哪裡不舒服？下次我注意。別逞強，說實話。",
+        "tone": "gentle",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "risk_command_01",
+        "intensity": 3,
+        "intent": "command",
+        "phase": "risk",
+        "repeatGroup": "dont_move",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "危機",
+          "命令"
+        ],
+        "template": "（按住{name}想起身的手，壓低聲音）別動。妳現在這個樣子，開了門要怎麼解釋？",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "risk_tease_01",
+        "intensity": 3,
+        "intent": "tease",
+        "phase": "risk",
+        "repeatGroup": "afraid_now",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "危機",
+          "調侃"
+        ],
+        "template": "（貼著{name}耳邊，幾乎用氣音）怕被發現？那剛才叫那麼大聲的是誰？",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "risk_comfort_01",
+        "intensity": 2,
+        "intent": "comfort",
+        "phase": "risk",
+        "repeatGroup": "protect_her",
+        "slots": [
+          "name"
+        ],
+        "tags": [
+          "危機",
+          "安撫"
+        ],
+        "template": "（把{name}護在身後）別怕，看著我。外面交給我，妳只要不出聲。",
+        "tone": "gentle",
+        "speaker": "male",
+        "requires": [],
+        "excludes": []
+      },
+      {
+        "id": "risk_confess_01",
+        "intensity": 4,
+        "intent": "confess",
+        "phase": "risk",
+        "repeatGroup": "he_is_outside",
+        "slots": [
+          "第三方",
+          "name"
+        ],
+        "tags": [
+          "危機",
+          "逼承認"
+        ],
+        "template": "（聽著門外{第三方}的聲音，貼著{name}耳邊）他就在外面。妳心跳這麼快，是怕，還是興奮？",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "risk_observe_01",
+        "intensity": 3,
+        "intent": "observe",
+        "phase": "risk",
+        "repeatGroup": "quiet_now",
+        "slots": [
+          "name",
+          "身體反應"
+        ],
+        "tags": [
+          "危機",
+          "觀察"
+        ],
+        "template": "（捂住{name}的嘴，眼神卻帶笑）噓……妳{身體反應}，我都感覺到了。",
+        "tone": "dominant",
+        "speaker": "male",
+        "requires": [],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "risk_invite_01",
+        "intensity": 2,
+        "intent": "invite",
+        "phase": "risk",
+        "repeatGroup": "choose_risk",
+        "slots": [
+          "第三方"
+        ],
+        "tags": [
+          "危機",
+          "選擇"
+        ],
+        "template": "妳自己選：開門面對{第三方}，還是跟我躲起來，賭他不會發現？",
+        "tone": "playful",
+        "speaker": "male",
+        "requires": [
+          "third_party"
+        ],
+        "excludes": [
+          "partner_present"
+        ]
+      },
+      {
+        "id": "svc_opening_01",
+        "phase": "opening",
+        "intent": "observe",
+        "tone": "playful",
+        "intensity": 1,
+        "template": "（環顧只剩兩人的{場景}）都打烊了還留我下來，{name}，這服務是不是只對我一個人？",
+        "slots": [
+          "場景",
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "after_hours"
+        ],
+        "excludes": [],
+        "repeatGroup": "only_me_service",
+        "tags": [
+          "打烊",
+          "試探"
+        ]
+      },
+      {
+        "id": "svc_flirt_01",
+        "phase": "flirt",
+        "intent": "tease",
+        "tone": "dominant",
+        "intensity": 2,
+        "template": "妳對每個客人都這樣，還是只有我有這種待遇？說實話。",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "after_hours"
+        ],
+        "excludes": [],
+        "repeatGroup": "only_me_service",
+        "tags": [
+          "嫉妒",
+          "服務"
+        ]
+      },
+      {
+        "id": "svc_flirt_02",
+        "phase": "flirt",
+        "intent": "confess",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（看著{name}忙碌的樣子）制服穿得這麼整齊，偏偏眼神一直往我這邊飄。",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [],
+        "excludes": [],
+        "repeatGroup": "uniform_gaze",
+        "tags": [
+          "觀察",
+          "制服"
+        ]
+      },
+      {
+        "id": "svc_foreplay_01",
+        "phase": "foreplay",
+        "intent": "command",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "現在不是上班時間了，{name}。把客套收起來，用妳自己的樣子面對我。",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "after_hours"
+        ],
+        "excludes": [],
+        "repeatGroup": "off_duty",
+        "tags": [
+          "命令",
+          "身分切換"
+        ]
+      },
+      {
+        "id": "svc_foreplay_02",
+        "phase": "foreplay",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 3,
+        "template": "（指尖輕觸{name}的手背）服務這麼周到……那接下來這項，菜單上有嗎？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [],
+        "excludes": [],
+        "repeatGroup": "menu_tease",
+        "tags": [
+          "逗弄",
+          "服務"
+        ]
+      },
+      {
+        "id": "svc_sex_01",
+        "phase": "sex",
+        "intent": "praise",
+        "tone": "devoted",
+        "intensity": 4,
+        "template": "平常照顧所有人的人，現在只屬於我。這種感覺，妳懂嗎？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [],
+        "excludes": [],
+        "repeatGroup": "only_mine_now",
+        "tags": [
+          "佔有慾",
+          "服務"
+        ]
+      },
+      {
+        "id": "svc_aftercare_01",
+        "phase": "aftercare",
+        "intent": "comfort",
+        "tone": "gentle",
+        "intensity": 1,
+        "template": "（替{name}把制服整理好）等一下出去，誰看得出我們剛才做了什麼？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "after_hours"
+        ],
+        "excludes": [],
+        "repeatGroup": "fix_uniform",
+        "tags": [
+          "安撫",
+          "打烊"
+        ]
+      },
+      {
+        "id": "svc_risk_01",
+        "phase": "risk",
+        "intent": "tease",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "（聽著門外同事的聲音，貼近{name}耳邊）噓……妳同事還沒走遠，妳就敢這樣看我？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "after_hours"
+        ],
+        "excludes": [
+          "partner_present"
+        ],
+        "repeatGroup": "coworker_outside",
+        "tags": [
+          "危機",
+          "打烊"
+        ]
+      },
+      {
+        "id": "work_opening_01",
+        "phase": "opening",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（看著{場景}只剩兩人）加班加到這個時間，{角色稱呼}，妳確定只是要談公事？",
+        "slots": [
+          "場景",
+          "角色稱呼"
+        ],
+        "speaker": "male",
+        "requires": [
+          "workplace"
+        ],
+        "excludes": [],
+        "repeatGroup": "overtime_tease",
+        "tags": [
+          "職場",
+          "試探"
+        ]
+      },
+      {
+        "id": "work_flirt_01",
+        "phase": "flirt",
+        "intent": "confess",
+        "tone": "dominant",
+        "intensity": 2,
+        "template": "在公司妳是{角色稱呼}，關起門來……妳想當什麼？自己選。",
+        "slots": [
+          "角色稱呼"
+        ],
+        "speaker": "male",
+        "requires": [
+          "power_dynamic"
+        ],
+        "excludes": [],
+        "repeatGroup": "role_switch",
+        "tags": [
+          "身分切換",
+          "選擇"
+        ]
+      },
+      {
+        "id": "work_foreplay_01",
+        "phase": "foreplay",
+        "intent": "command",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "報告先放著。現在我要聽的不是專案進度，是妳的心跳聲。",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "workplace"
+        ],
+        "excludes": [],
+        "repeatGroup": "report_aside",
+        "tags": [
+          "命令",
+          "職場"
+        ]
+      },
+      {
+        "id": "work_aftercare_01",
+        "phase": "aftercare",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "明天開會的時候，記得不要這樣看我。會被發現的，{角色稱呼}。",
+        "slots": [
+          "角色稱呼"
+        ],
+        "speaker": "male",
+        "requires": [
+          "workplace"
+        ],
+        "excludes": [],
+        "repeatGroup": "tomorrow_meeting",
+        "tags": [
+          "調侃",
+          "伏筆"
+        ]
+      },
+      {
+        "id": "teach_flirt_01",
+        "phase": "flirt",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（看著{name}認真指導的樣子）{角色稱呼}教得這麼認真，我卻一直分心，妳要負責。",
+        "slots": [
+          "name",
+          "角色稱呼"
+        ],
+        "speaker": "male",
+        "requires": [
+          "teacher_student"
+        ],
+        "excludes": [],
+        "repeatGroup": "distracted_student",
+        "tags": [
+          "調侃",
+          "師生"
+        ]
+      },
+      {
+        "id": "teach_foreplay_01",
+        "phase": "foreplay",
+        "intent": "confess",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "課上完了。現在換我考妳——剛才貼那麼近，是教學需要，還是妳故意的？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "teacher_student"
+        ],
+        "excludes": [],
+        "repeatGroup": "reverse_exam",
+        "tags": [
+          "逼承認",
+          "師生"
+        ]
+      },
+      {
+        "id": "teach_sex_01",
+        "phase": "sex",
+        "intent": "command",
+        "tone": "dominant",
+        "intensity": 4,
+        "template": "今天的課，我來主導。{角色稱呼}，妳只要跟著我的節奏就好。",
+        "slots": [
+          "角色稱呼"
+        ],
+        "speaker": "male",
+        "requires": [
+          "teacher_student"
+        ],
+        "excludes": [],
+        "repeatGroup": "i_lead_today",
+        "tags": [
+          "命令",
+          "身分反轉"
+        ]
+      },
+      {
+        "id": "onsen_opening_01",
+        "phase": "opening",
+        "intent": "observe",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（霧氣裡看著{name}）溫泉的水再熱，也比不上妳現在的臉紅。",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "onsen"
+        ],
+        "excludes": [],
+        "repeatGroup": "onsen_blush",
+        "tags": [
+          "觀察",
+          "溫泉"
+        ]
+      },
+      {
+        "id": "onsen_flirt_01",
+        "phase": "flirt",
+        "intent": "invite",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "（往{name}身邊挪近一點）池子這麼大，妳偏偏坐我旁邊。說吧，想幹嘛？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "onsen"
+        ],
+        "excludes": [],
+        "repeatGroup": "sit_closer",
+        "tags": [
+          "邀請",
+          "溫泉"
+        ]
+      },
+      {
+        "id": "onsen_foreplay_01",
+        "phase": "foreplay",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 3,
+        "template": "水聲這麼大，妳叫出聲也沒人聽得見。要不要試試？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "onsen"
+        ],
+        "excludes": [],
+        "repeatGroup": "water_sound",
+        "tags": [
+          "逗弄",
+          "溫泉"
+        ]
+      },
+      {
+        "id": "bar_flirt_01",
+        "phase": "flirt",
+        "intent": "confess",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（晃著酒杯看{name}）這杯特調的配方，是不是加了什麼讓人想留下來的東西？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "bar_night"
+        ],
+        "excludes": [],
+        "repeatGroup": "special_drink",
+        "tags": [
+          "調侃",
+          "酒吧"
+        ]
+      },
+      {
+        "id": "bar_foreplay_01",
+        "phase": "foreplay",
+        "intent": "observe",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "妳喝了酒之後，眼神比平常大膽多了。是酒的作用，還是妳本來就想？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "alcohol"
+        ],
+        "excludes": [],
+        "repeatGroup": "drunk_eyes",
+        "tags": [
+          "觀察",
+          "酒精"
+        ]
+      },
+      {
+        "id": "multi_opening_01",
+        "phase": "opening",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（看著兩人交換眼神）妳們兩個從剛才就一直在打暗號，當我看不出來？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "multi"
+        ],
+        "excludes": [],
+        "repeatGroup": "secret_signals",
+        "tags": [
+          "調侃",
+          "多人"
+        ]
+      },
+      {
+        "id": "multi_flirt_01",
+        "phase": "flirt",
+        "intent": "confess",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "一個一個來，還是妳們早就商量好了？說清楚，我好配合。",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "multi"
+        ],
+        "excludes": [],
+        "repeatGroup": "planned_together",
+        "tags": [
+          "逼承認",
+          "多人"
+        ]
+      },
+      {
+        "id": "multi_foreplay_01",
+        "phase": "foreplay",
+        "intent": "command",
+        "tone": "dominant",
+        "intensity": 4,
+        "template": "妳看著，妳過來。等一下換妳，誰都不准偷跑。",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "multi"
+        ],
+        "excludes": [],
+        "repeatGroup": "take_turns",
+        "tags": [
+          "命令",
+          "多人"
+        ]
+      },
+      {
+        "id": "multi_aftercare_01",
+        "phase": "aftercare",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（替兩人倒水）今晚的事，出這個門誰都不准提。……妳們兩個，聽見沒有？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "multi"
+        ],
+        "excludes": [],
+        "repeatGroup": "our_secret",
+        "tags": [
+          "收尾",
+          "多人"
+        ]
+      },
+      {
+        "id": "home_opening_01",
+        "phase": "opening",
+        "intent": "invite",
+        "tone": "playful",
+        "intensity": 1,
+        "template": "（側身讓{name}進門）借東西借到我家裡來，妳這藉口用了幾次了？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "neighbor"
+        ],
+        "excludes": [],
+        "repeatGroup": "borrow_excuse",
+        "tags": [
+          "調侃",
+          "鄰居"
+        ]
+      },
+      {
+        "id": "home_flirt_01",
+        "phase": "flirt",
+        "intent": "observe",
+        "tone": "devoted",
+        "intensity": 2,
+        "template": "（看著{name}窩在沙發上的樣子）妳穿成這樣在我面前晃，是太信任我，還是根本沒把我當男人防？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "at_home"
+        ],
+        "excludes": [],
+        "repeatGroup": "too_trusting",
+        "tags": [
+          "觀察",
+          "在家"
+        ]
+      },
+      {
+        "id": "home_foreplay_01",
+        "phase": "foreplay",
+        "intent": "tease",
+        "tone": "dominant",
+        "intensity": 3,
+        "template": "門我鎖了。現在這間屋子裡，妳跑不掉，也不用跑。",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "at_home"
+        ],
+        "excludes": [],
+        "repeatGroup": "locked_door",
+        "tags": [
+          "逗弄",
+          "在家"
+        ]
+      },
+      {
+        "id": "ex_flirt_01",
+        "phase": "flirt",
+        "intent": "confess",
+        "tone": "devoted",
+        "intensity": 2,
+        "template": "分手的時候說得那麼決絕，半夜敲我門的又是誰？{name}，妳到底想要什麼？",
+        "slots": [
+          "name"
+        ],
+        "speaker": "male",
+        "requires": [
+          "ex"
+        ],
+        "excludes": [],
+        "repeatGroup": "ex_at_door",
+        "tags": [
+          "逼承認",
+          "前任"
+        ]
+      },
+      {
+        "id": "childhood_flirt_01",
+        "phase": "flirt",
+        "intent": "observe",
+        "tone": "devoted",
+        "intensity": 2,
+        "template": "小時候妳跟在我後面跑，現在看我的眼神，早就不是那種了。對吧？",
+        "slots": [],
+        "speaker": "male",
+        "requires": [
+          "childhood_friend"
+        ],
+        "excludes": [],
+        "repeatGroup": "grown_up_gaze",
+        "tags": [
+          "觀察",
+          "青梅竹馬"
+        ]
+      },
+      {
+        "id": "hotel_opening_01",
+        "phase": "opening",
+        "intent": "tease",
+        "tone": "playful",
+        "intensity": 2,
+        "template": "（扶著門框看{name}）借{道具}借到半夜敲門，妳這理由，我要是信了才是傻瓜。",
+        "slots": [
+          "name",
+          "道具"
+        ],
+        "speaker": "male",
+        "requires": [
+          "hotel_trip"
+        ],
+        "excludes": [],
+        "repeatGroup": "borrow_at_night",
+        "tags": [
+          "調侃",
+          "旅館"
+        ]
+      }
+    ],
+    "female": []
+  }
+}

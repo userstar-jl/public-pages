@@ -283,7 +283,7 @@
 <main id="chat"></main>
 <div id="providerBadge" style="text-align:center;font-size:.8rem;color:var(--muted);padding:4px 10px 0"></div>
 <footer>
-  <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（可修改再送出）">🎲</button>
+  <button class="round-btn" id="diceBtn" title="隨機生成一句話填進輸入框（NSFW 劇本抽男主角句子庫，可修改再送出）">🎲</button>
   <div class="input-wrap">
     <textarea id="textInput" rows="1" placeholder="打字聊天，或按 📞 講電話…" autocomplete="off"></textarea>
     <button class="stt-btn" id="micBtn" aria-label="語音輸入" title="語音輸入：用講的轉成文字，填進輸入框">🎙️</button>
@@ -591,6 +591,7 @@
       <h3>資料存哪裡</h3>
       <ul>
         <li>內建劇本與角色：放在本站的 <b>data/scripts.json</b> 與 <b>data/characters.json</b>，開啟頁面時載入，所有人看到同一份。</li>
+<li>🎲 骰子句子庫：放在本站的 <b>data/lines.json</b>（目前男主角包，僅 NSFW 劇本啟用）。抽句依劇本標籤與劇情階段在瀏覽器本地完成，不呼叫模型、不耗額度；非 NSFW 劇本維持原本的隨機話題。</li>
         <li>👥 <b>角色庫</b>（頂欄）：新增／編輯／複製／刪除自訂角色，屬性滑桿＋MBTI 即時編譯成角色設定；編輯內建角色會另存為自訂副本。</li>
         <li>🎙️ <b>語音產生</b>（頂欄）：打字直接產生語音（voice-studio 功能併入），產生紀錄與音訊存在這台瀏覽器，跟著設定備份／完整備份一起匯出，與舊 voice-studio 頁面資料互不相通。</li>
         <li>API key、設定、自訂角色、對話列表：存在<b>這台瀏覽器</b>的 localStorage。已存語音：存在這台瀏覽器的 IndexedDB，重聽不重新合成、不扣額度。</li>
@@ -732,6 +733,7 @@ function setStatus(t, calling){ const el = $("status"); el.textContent = t || ""
 let CATEGORIES = [];
 let CHARACTERS = [];
 let SCRIPTS = [];
+let LINES = null;
 let MBTI_DESC = {};
 async function loadLibraryData(){
   const [scriptsRes, charsRes] = await Promise.all([
@@ -743,6 +745,10 @@ async function loadLibraryData(){
   const charsData = await charsRes.json();
   CATEGORIES = scriptsData.categories || [];
   SCRIPTS = scriptsData.scripts || [];
+  try{
+    const linesRes = await fetch("data/lines.json", { cache:"no-cache" });
+    if(linesRes.ok) LINES = await linesRes.json();
+  }catch(e){ LINES = null; }
   CHARACTERS = charsData.characters || [];
   MBTI_DESC = charsData.mbtiDesc || {};
 }
@@ -3225,9 +3231,97 @@ const RANDOM_LINES = [
   "別發呆了，看著我，陪我說說話。"
 ];
 let lastRandomLine = "";
+let lastLineGroup = "";
+function lineRoleTitle(script, fallback){
+  const t = (script && script.title) || "";
+  const map = [["主管","主管"],["上司","主管"],["秘書","曉彤"],["老師","老師"],["教練","教練"],["女將","女將"],["老闆娘","老闆娘"],["護理師","護理師"],["空服員","空服員"],["女警","警官"],["律師","律師"],["牙醫","醫師"],["主播","主播"],["攝影師","攝影師"],["女僕","女僕"]];
+  for(const [kw, title] of map) if(t.includes(kw)) return title;
+  return fallback;
+}
+function fillLineTemplate(tpl, vars){
+  let ok = true;
+  const out = tpl.replace(/\{([^{}]+)\}/g, (m, key) => {
+    if(key.includes("|")){
+      const opts = key.split("|");
+      return opts[Math.floor(Math.random() * opts.length)];
+    }
+    if(vars[key] === undefined || vars[key] === ""){ ok = false; return m; }
+    return vars[key];
+  });
+  return ok ? out : null;
+}
+function inferLinePhase(conv){
+  const msgs = (conv && conv.messages) || [];
+  const lastModel = [...msgs].reverse().find(m => m.role === "model");
+  const text = lastModel ? lastModel.text : "";
+  if(/門鈴|鑰匙|敲門|外面有人|同事還沒|腳步聲/.test(text)) return "risk";
+  if(/一起到|高潮|到了|抱緊我不要放/.test(text)) return "climax";
+  if(/休息|喝水|謝謝你|今晚.*開心|腿軟/.test(text) && msgs.length > 14) return "aftercare";
+  if(/進入|抽動|腰肢|濕透|喘息|呻吟/.test(text)) return "sex";
+  if(/吻|耳邊|胸口|指尖|撫摸|貼近/.test(text)) return "foreplay";
+  if(msgs.length <= 2) return "opening";
+  if(msgs.length <= 8) return "flirt";
+  return "foreplay";
+}
+function drawMaleLine(){
+  const conv = currentConv();
+  const script = scriptForConv(conv);
+  if(!script || script.category !== "NSFW" || !LINES || !LINES.packs || !Array.isArray(LINES.packs.male)) return null;
+  const ch = characterForConv(conv);
+  const tags = new Set(script.tags || []);
+  const lastModel = [...(conv.messages || [])].reverse().find(m => m.role === "model");
+  const vars = Object.assign({}, script.lineVars || {}, {
+    name: ch.name || "",
+    "稱呼": (lastModel && lastModel.text.includes("主人")) ? "主人" : (ch.name || ""),
+    "角色稱呼": (script.lineVars && script.lineVars["角色稱呼"]) || lineRoleTitle(script, ch.name || ""),
+    "衣物": "衣服",
+    "觀察": "耳根先紅了",
+    "身體反應": "呼吸都亂了"
+  });
+  const cap = script.intensityCap || 5;
+  const eligible = LINES.packs.male.filter(s =>
+    (s.requires || []).every(r => tags.has(r)) &&
+    !(s.excludes || []).some(x => tags.has(x)) &&
+    (s.intensity || 1) <= cap &&
+    fillLineTemplate(s.template, vars) !== null
+  );
+  if(!eligible.length) return null;
+  const phase = inferLinePhase(conv);
+  const phaseOrder = [phase, "flirt", "foreplay", "opening", "sex", "aftercare", "risk", "climax"];
+  let pool = [];
+  for(const ph of phaseOrder){
+    pool = pool.concat(eligible.filter(s => s.phase === ph && s.repeatGroup !== lastLineGroup));
+    if(pool.length >= 10) break;
+  }
+  if(!pool.length) pool = eligible;
+  const usage = store.get("lineUsage", {});
+  const weighted = [];
+  for(const s of pool){
+    const w = Math.max(1, 6 - Math.min(5, usage[s.id] || 0));
+    for(let i = 0; i < w; i++) weighted.push(s);
+  }
+  const pick = weighted[Math.floor(Math.random() * weighted.length)];
+  let line = fillLineTemplate(pick.template, vars);
+  if(line && LINES.parts && Array.isArray(LINES.parts.hooks) && Math.random() < 0.25 && !/[？?]$/.test(line)){
+    const hooks = LINES.parts.hooks.filter(hk =>
+      (hk.requires || []).every(r => tags.has(r)) && !(hk.excludes || []).some(x => tags.has(x)));
+    if(hooks.length){
+      const hk = fillLineTemplate(hooks[Math.floor(Math.random() * hooks.length)].text, vars);
+      if(hk) line += hk;
+    }
+  }
+  usage[pick.id] = (usage[pick.id] || 0) + 1;
+  store.set("lineUsage", usage);
+  lastLineGroup = pick.repeatGroup || "";
+  return line;
+}
 $("diceBtn").addEventListener("click", () => {
-  let line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
-  while(line === lastRandomLine) line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+  let line = null;
+  try{ line = drawMaleLine(); }catch(e){ line = null; }
+  if(!line){
+    line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+    while(line === lastRandomLine) line = RANDOM_LINES[Math.floor(Math.random() * RANDOM_LINES.length)];
+  }
   lastRandomLine = line;
   $("textInput").value = line;
   $("textInput").focus();

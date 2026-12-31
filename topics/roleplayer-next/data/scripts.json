@@ -250,7 +250,17 @@
       "adult": true,
       "characterIds": [
         "char-ruoxi"
-      ]
+      ],
+      "tags": [
+        "boss_subordinate",
+        "workplace",
+        "hotel_trip",
+        "power_dynamic"
+      ],
+      "lineVars": {
+        "場景": "出差旅館"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-xiaomei",
@@ -262,7 +272,16 @@
       "adult": true,
       "characterIds": [
         "char-xiaomei"
-      ]
+      ],
+      "tags": [
+        "girlfriend",
+        "at_home",
+        "sweet"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-onsen",
@@ -274,7 +293,17 @@
       "adult": true,
       "characterIds": [
         "char-yuna"
-      ]
+      ],
+      "tags": [
+        "onsen",
+        "hotel_trip",
+        "after_hours",
+        "service_host"
+      ],
+      "lineVars": {
+        "場景": "溫泉"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-nurse",
@@ -286,7 +315,16 @@
       "adult": true,
       "characterIds": [
         "char-aoi"
-      ]
+      ],
+      "tags": [
+        "clinic",
+        "after_hours",
+        "service_medical"
+      ],
+      "lineVars": {
+        "場景": "診所"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-flight",
@@ -298,7 +336,16 @@
       "adult": true,
       "characterIds": [
         "char-misaki"
-      ]
+      ],
+      "tags": [
+        "service_flight",
+        "after_hours",
+        "enclosed_space"
+      ],
+      "lineVars": {
+        "場景": "機艙"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-police",
@@ -310,7 +357,13 @@
       "adult": true,
       "characterIds": [
         "char-rin"
-      ]
+      ],
+      "tags": [
+        "after_hours",
+        "power_dynamic"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-wife",
@@ -322,7 +375,20 @@
       "adult": true,
       "characterIds": [
         "char-sakura"
-      ]
+      ],
+      "tags": [
+        "third_party",
+        "married",
+        "neighbor",
+        "at_home",
+        "affair"
+      ],
+      "lineVars": {
+        "第三方": "老公",
+        "道具": "味噌湯",
+        "場景": "她家"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-maid",
@@ -334,7 +400,14 @@
       "adult": true,
       "characterIds": [
         "char-mei"
-      ]
+      ],
+      "tags": [
+        "after_hours",
+        "shop_after_close",
+        "service_maid"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-library",
@@ -346,7 +419,13 @@
       "adult": true,
       "characterIds": [
         "char-yuki"
-      ]
+      ],
+      "tags": [
+        "after_hours",
+        "shop_after_close"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-massage",
@@ -358,7 +437,13 @@
       "adult": true,
       "characterIds": [
         "char-hana"
-      ]
+      ],
+      "tags": [
+        "after_hours",
+        "service_massage"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-tea",
@@ -370,7 +455,12 @@
       "adult": true,
       "characterIds": [
         "char-keiko"
-      ]
+      ],
+      "tags": [
+        "teacher_student"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-bar",
@@ -382,7 +472,15 @@
       "adult": true,
       "characterIds": [
         "char-nana"
-      ]
+      ],
+      "tags": [
+        "bar_night",
+        "after_hours"
+      ],
+      "lineVars": {
+        "場景": "酒吧"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-yoga",
@@ -394,7 +492,12 @@
       "adult": true,
       "characterIds": [
         "char-emi"
-      ]
+      ],
+      "tags": [
+        "teacher_student"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-race",
@@ -406,7 +509,12 @@
       "adult": true,
       "characterIds": [
         "char-rika"
-      ]
+      ],
+      "tags": [
+        "encounter"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-office",
@@ -419,7 +527,17 @@
       "characterIds": [
         "char-ruoxi"
       ],
-      "greeting": "（靠過來看你的螢幕）還沒下班啊……這個專案，我陪你一起弄完。"
+      "greeting": "（靠過來看你的螢幕）還沒下班啊……這個專案，我陪你一起弄完。",
+      "tags": [
+        "boss_subordinate",
+        "workplace",
+        "power_dynamic",
+        "after_hours"
+      ],
+      "lineVars": {
+        "場景": "辦公室"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-hotel",
@@ -432,7 +550,17 @@
       "characterIds": [
         "char-xiaomei"
       ],
-      "greeting": "（敲門，探頭進來）寶貝，充電器借我一下嘛……借了就不想走了，怎麼辦？"
+      "greeting": "（敲門，探頭進來）寶貝，充電器借我一下嘛……借了就不想走了，怎麼辦？",
+      "tags": [
+        "coworker",
+        "hotel_trip",
+        "after_hours"
+      ],
+      "lineVars": {
+        "場景": "旅館房間",
+        "道具": "充電器"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-ryokan",
@@ -445,7 +573,15 @@
       "characterIds": [
         "char-yuna"
       ],
-      "greeting": "（在霧氣裡笑著靠過來）好巧喔……今晚的溫泉，我們一起泡吧？"
+      "greeting": "（在霧氣裡笑著靠過來）好巧喔……今晚的溫泉，我們一起泡吧？",
+      "tags": [
+        "onsen",
+        "hotel_trip"
+      ],
+      "lineVars": {
+        "場景": "溫泉"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-clinic",
@@ -458,7 +594,15 @@
       "characterIds": [
         "char-aoi"
       ],
-      "greeting": "請坐，我先幫你量血壓……（靠近一點）最近有沒有哪裡不舒服？"
+      "greeting": "請坐，我先幫你量血壓……（靠近一點）最近有沒有哪裡不舒服？",
+      "tags": [
+        "clinic",
+        "service_medical"
+      ],
+      "lineVars": {
+        "場景": "診所"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-cabin",
@@ -471,7 +615,16 @@
       "characterIds": [
         "char-misaki"
       ],
-      "greeting": "（俯身調暗燈光，輕聲）先生，睡不著嗎？要我陪你聊聊嗎？"
+      "greeting": "（俯身調暗燈光，輕聲）先生，睡不著嗎？要我陪你聊聊嗎？",
+      "tags": [
+        "service_flight",
+        "after_hours",
+        "enclosed_space"
+      ],
+      "lineVars": {
+        "場景": "頭等艙"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-home",
@@ -484,7 +637,15 @@
       "characterIds": [
         "char-mei"
       ],
-      "greeting": "主人～小愛來打掃了！不過……先陪主人聊天比較重要，對吧？"
+      "greeting": "主人～小愛來打掃了！不過……先陪主人聊天比較重要，對吧？",
+      "tags": [
+        "at_home",
+        "service_maid"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-av-spa",
@@ -497,7 +658,12 @@
       "characterIds": [
         "char-hana"
       ],
-      "greeting": "（輕聲）下午好，今天做芳療喔……力道這樣可以嗎？"
+      "greeting": "（輕聲）下午好，今天做芳療喔……力道這樣可以嗎？",
+      "tags": [
+        "service_massage"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-av-izakaya",
@@ -510,7 +676,16 @@
       "characterIds": [
         "char-nana"
       ],
-      "greeting": "（坐到你身邊）打烊前最後一杯，我陪你喝……今天辛苦了。"
+      "greeting": "（坐到你身邊）打烊前最後一杯，我陪你喝……今天辛苦了。",
+      "tags": [
+        "bar_night",
+        "after_hours",
+        "service_host"
+      ],
+      "lineVars": {
+        "場景": "酒吧"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-couple-rain",
@@ -1422,7 +1597,16 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-xiaotong"
-      ]
+      ],
+      "tags": [
+        "coworker",
+        "workplace",
+        "after_hours"
+      ],
+      "lineVars": {
+        "場景": "辦公室"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-tutor",
@@ -1435,7 +1619,15 @@
       "characterIds": [
         "c-nsfw2-xiaotong"
       ],
-      "greeting": "（合上講義，托著下巴看你，笑得溫柔）今天的課上完了……可是我還不想走，陪我聊聊好嗎？"
+      "greeting": "（合上講義，托著下巴看你，笑得溫柔）今天的課上完了……可是我還不想走，陪我聊聊好嗎？",
+      "tags": [
+        "at_home",
+        "teacher_student"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-gym",
@@ -1447,7 +1639,13 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-anqi"
-      ]
+      ],
+      "tags": [
+        "after_hours",
+        "teacher_student"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-bridal",
@@ -1460,7 +1658,13 @@
       "characterIds": [
         "c-nsfw2-anqi"
       ],
-      "greeting": "（從試衣間探出頭，背對著你，聲音帶笑）幫我拉一下拉鍊好嗎？……這件禮服，好看嗎？"
+      "greeting": "（從試衣間探出頭，背對著你，聲音帶笑）幫我拉一下拉鍊好嗎？……這件禮服，好看嗎？",
+      "tags": [
+        "after_hours",
+        "shop_after_close"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-radio",
@@ -1472,7 +1676,13 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-zhixuan"
-      ]
+      ],
+      "tags": [
+        "after_hours",
+        "radio_host"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-neighbor",
@@ -1484,7 +1694,16 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-yuyan"
-      ]
+      ],
+      "tags": [
+        "neighbor",
+        "at_home"
+      ],
+      "lineVars": {
+        "道具": "糖",
+        "場景": "門口"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-childhood",
@@ -1497,7 +1716,16 @@
       "characterIds": [
         "c-nsfw2-yuyan"
       ],
-      "greeting": "（窩在沙發上靠著你的肩，輕聲笑）這麼多年了……你身邊的位置，還是跟以前一樣讓人安心。"
+      "greeting": "（窩在沙發上靠著你的肩，輕聲笑）這麼多年了……你身邊的位置，還是跟以前一樣讓人安心。",
+      "tags": [
+        "childhood_friend",
+        "at_home",
+        "nostalgia"
+      ],
+      "lineVars": {
+        "場景": "沙發"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-singer",
@@ -1509,7 +1737,15 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-pinyan"
-      ]
+      ],
+      "tags": [
+        "bar_night",
+        "after_hours"
+      ],
+      "lineVars": {
+        "場景": "酒吧"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-homestay",
@@ -1521,7 +1757,14 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-tingan"
-      ]
+      ],
+      "tags": [
+        "hotel_trip",
+        "after_hours",
+        "service_host"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-nail",
@@ -1533,7 +1776,15 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-yuqing"
-      ]
+      ],
+      "tags": [
+        "at_home",
+        "shop_after_close"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-dentist",
@@ -1545,7 +1796,15 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-mucheng"
-      ]
+      ],
+      "tags": [
+        "clinic",
+        "service_medical"
+      ],
+      "lineVars": {
+        "場景": "診所"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-lawyer",
@@ -1558,7 +1817,15 @@
       "characterIds": [
         "c-nsfw2-mucheng"
       ],
-      "greeting": "（合上卷宗，摘下眼鏡看你，聲音放輕）公事談完了……接下來，我想以私人的身分跟你聊聊，可以嗎？"
+      "greeting": "（合上卷宗，摘下眼鏡看你，聲音放輕）公事談完了……接下來，我想以私人的身分跟你聊聊，可以嗎？",
+      "tags": [
+        "workplace",
+        "after_hours"
+      ],
+      "lineVars": {
+        "場景": "辦公室"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-roommate",
@@ -1570,7 +1837,15 @@
       "adult": true,
       "characterIds": [
         "c-nsfw2-shuyao"
-      ]
+      ],
+      "tags": [
+        "roommate",
+        "at_home"
+      ],
+      "lineVars": {
+        "場景": "客廳沙發"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-cafe",
@@ -1583,7 +1858,14 @@
       "characterIds": [
         "c-nsfw2-shuyao"
       ],
-      "greeting": "（掛上休息牌，端著手沖咖啡坐到你對面，笑）打烊了……不過今晚，我只招待你一位客人。"
+      "greeting": "（掛上休息牌，端著手沖咖啡坐到你對面，笑）打烊了……不過今晚，我只招待你一位客人。",
+      "tags": [
+        "after_hours",
+        "shop_after_close",
+        "service_host"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-photographer",
@@ -1596,7 +1878,13 @@
       "characterIds": [
         "c-nsfw2-nianci"
       ],
-      "greeting": "（放下相機走近，調整柔光燈，眼神專注）拍完你了……換你拿相機，拍我，好嗎？"
+      "greeting": "（放下相機走近，調整柔光燈，眼神專注）拍完你了……換你拿相機，拍我，好嗎？",
+      "tags": [
+        "after_hours",
+        "photographer"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-dance",
@@ -1609,7 +1897,13 @@
       "characterIds": [
         "c-nsfw2-pinyan"
       ],
-      "greeting": "（牽起你的手，另一手搭上你的肩，笑著靠近）私人課開始……跟著我的節奏，把身體交給我帶，好嗎？"
+      "greeting": "（牽起你的手，另一手搭上你的肩，笑著靠近）私人課開始……跟著我的節奏，把身體交給我帶，好嗎？",
+      "tags": [
+        "after_hours",
+        "teacher_student"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-pet",
@@ -1622,7 +1916,15 @@
       "characterIds": [
         "c-nsfw2-yuqing"
       ],
-      "greeting": "（抱著洗好澡的貓坐到你身邊，笑）牠好乖……我可以多待一會兒，陪你聊聊天嗎？"
+      "greeting": "（抱著洗好澡的貓坐到你身邊，笑）牠好乖……我可以多待一會兒，陪你聊聊天嗎？",
+      "tags": [
+        "at_home",
+        "shop_after_close"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-store",
@@ -1635,7 +1937,14 @@
       "characterIds": [
         "c-nsfw2-zhixuan"
       ],
-      "greeting": "（端著熱飲坐到你對面，壓低聲音笑）又睡不著啦？今晚夜班……陪我聊天到天亮，好嗎？"
+      "greeting": "（端著熱飲坐到你對面，壓低聲音笑）又睡不著啦？今晚夜班……陪我聊天到天亮，好嗎？",
+      "tags": [
+        "after_hours",
+        "shop_after_close",
+        "service_host"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-onsen-desk",
@@ -1648,7 +1957,16 @@
       "characterIds": [
         "c-nsfw2-tingan"
       ],
-      "greeting": "（從櫃檯後走出來，端著茶，笑得溫柔）今晚客人很少……陪我到休息區坐坐，聊聊天好嗎？"
+      "greeting": "（從櫃檯後走出來，端著茶，笑得溫柔）今晚客人很少……陪我到休息區坐坐，聊聊天好嗎？",
+      "tags": [
+        "onsen",
+        "after_hours",
+        "service_host"
+      ],
+      "lineVars": {
+        "場景": "溫泉"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw2-ex",
@@ -1661,7 +1979,16 @@
       "characterIds": [
         "c-nsfw2-nianci"
       ],
-      "greeting": "（站在門口，夜風吹亂她的頭髮，眼眶微紅卻笑著）好久不見……我可以進去坐坐嗎？今晚，我不想一個人。"
+      "greeting": "（站在門口，夜風吹亂她的頭髮，眼眶微紅卻笑著）好久不見……我可以進去坐坐嗎？今晚，我不想一個人。",
+      "tags": [
+        "ex",
+        "at_home",
+        "past_relationship"
+      ],
+      "lineVars": {
+        "場景": "家門口"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-besties-birthday",
@@ -1680,7 +2007,13 @@
       "castIds": [
         "char-mei",
         "char-nana"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "after_hours"
+      ],
+      "lineVars": {},
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-roommates-night",
@@ -1699,7 +2032,17 @@
       "castIds": [
         "c-nsfw2-shuyao",
         "c-nsfw2-zhixuan"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "after_hours",
+        "at_home",
+        "roommate"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-sisters-onsen",
@@ -1718,7 +2061,16 @@
       "castIds": [
         "char-yuna",
         "c-nsfw2-tingan"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "onsen",
+        "hotel_trip"
+      ],
+      "lineVars": {
+        "場景": "溫泉"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-coworkers-party",
@@ -1737,7 +2089,18 @@
       "castIds": [
         "c-nsfw2-xiaotong",
         "c-nsfw2-mucheng"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "coworker",
+        "bar_night",
+        "after_hours",
+        "alcohol"
+      ],
+      "lineVars": {
+        "場景": "酒吧角落"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-neighbors-sleepover",
@@ -1756,7 +2119,16 @@
       "castIds": [
         "c-nsfw2-yuyan",
         "char-sakura"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "at_home",
+        "neighbor"
+      ],
+      "lineVars": {
+        "場景": "家裡"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-wife-bestie",
@@ -1775,7 +2147,19 @@
       "castIds": [
         "char-xiaomei",
         "char-nana"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "spouse",
+        "partner_present",
+        "at_home",
+        "alcohol"
+      ],
+      "lineVars": {
+        "場景": "客廳",
+        "道具": "紅酒"
+      },
+      "intensityCap": 5
     },
     {
       "id": "s-nsfw3-girlfriend-bestie",
@@ -1794,7 +2178,17 @@
       "castIds": [
         "c-nsfw2-nianci",
         "c-nsfw2-pinyan"
-      ]
+      ],
+      "tags": [
+        "multi",
+        "girlfriend",
+        "partner_present",
+        "at_home"
+      ],
+      "lineVars": {
+        "場景": "客廳沙發"
+      },
+      "intensityCap": 5
     }
   ]
 }
