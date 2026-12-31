@@ -195,7 +195,7 @@ function preview(x){
 function command(){
  const o=state.selected.outfit,p=state.selected.pose;
  const identity=$('identity').value==='這張圖'?'用我回覆或隨這則訊息上傳的這張圖作身份錨點':`用「${$('identity').value}」作身份錨點`;
- return `${identity}，只鎖臉和髮型，不取原服裝、原姿勢與背景。\n服裝選 ${o.id}「${o.title}」：${o.summary}\n姿勢選 ${p.id}「${p.title}」：${p.summary}\n場景：${$('scene').value}。真人感強度 ${$('realism').value}，直式 9:16 全身圖。\n服裝參考只取款式、顏色、材質與配件；姿勢參考只取姿勢、重心與鏡頭角度。請下載原圖後出圖並檢查臉、手指與雙腳。`;
+ return `${identity}，只鎖臉和髮型，不取原服裝、原姿勢與背景。\n服裝選 ${o.id}「${o.title}」：${o.summary}\n姿勢選 ${p.id}「${p.title}」：${p.summary}\n場景：${$('scene').value}。真人感強度 ${$('realism').value}，直式 9:16 全身圖。\n服裝參考只取款式、顏色、材質與配件，不取圖中人物臉和髮型；姿勢參考只取姿勢、重心與鏡頭角度。\n參考資料來源：公開 repo https://github.com/anhao/ai-pose-gallery-zh 。不要完整 clone（repo 約 1.51 GB），也不要執行 repo 內的安裝或啟動腳本。只讀取 data/character-zh.json，依 id 找到服裝 ${o.id}；再讀取 data/pose-zh.json，依 id 找到姿勢 ${p.id}。依索引中的圖片路徑，從 https://ai-pose-gallery.anhao.app/ 下載這兩張原圖後出圖，並檢查臉、手指與雙腳。`;
 }
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch{
