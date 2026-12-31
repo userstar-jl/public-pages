@@ -1,7 +1,8 @@
 # roleplayer-next 功能規格書（AI-ready）
 
 > 基準版本：**v0.12.6**（`APP_VERSION = "v0.12.6"`）
-> 基準檔案：`topics/roleplayer-next/index.html`（單檔，約 3,900 行）＋ `topics/roleplayer-next/data/scripts.json` ＋ `topics/roleplayer-next/data/characters.json`
+> 基準檔案：`topics/roleplayer-next/index.html`（單檔，約 3,900 行）＋ `topics/roleplayer-next/data/scripts.json` ＋ `topics/roleplayer-next/data/characters.json` ＋ `topics/roleplayer-next/data/lines.json`（句子庫，2026-12-31 新增，commit `754ac940`）
+> 增補說明：句子庫相關章節（§1.2、§2.1、§2.2、§2.5、§2.7、§3.5、§5.16、§7、§8.1）於 2026-12-31 依線上實作增補並驗證（線上版本 v0.17.2）；其餘章節基準仍為 v0.12.6，全面校對至現行版本待另行處理。
 > 用途：未來 AI 只讀本文件，即可還原全部功能、UI/UX、RWD、資料格式與外部 API 串接。文案若標「原文」必須逐字照用；prompt 句標「原文」者不得改寫。
 > 線上路徑：`https://userstar-jl.github.io/public-pages/topics/roleplayer-next/`
 
@@ -20,8 +21,8 @@
 | 項目 | 規格 |
 |---|---|
 | 形態 | 純靜態頁面，無後端、無框架、無 build step；原生 HTML/CSS/JS，`<script>"use strict"; …</script>` 單檔 |
-| 檔案 | `index.html` ＋ `data/scripts.json` ＋ `data/characters.json`（相對路徑） |
-| 內建資料載入 | 頁面開啟時 `Promise.all([fetch("data/scripts.json",{cache:"no-cache"}), fetch("data/characters.json",{cache:"no-cache"})])`；任一 `!res.ok` 丟錯「劇本庫資料載入失敗（HTTP {a}／{b}）」，init 捕捉後 alert「📚 劇本庫載入失敗\n\n{msg}\n\n請確認網路後重新整理。」 |
+| 檔案 | `index.html` ＋ `data/scripts.json` ＋ `data/characters.json` ＋ `data/lines.json`（相對路徑） |
+| 內建資料載入 | 頁面開啟時 `Promise.all([fetch("data/scripts.json",{cache:"no-cache"}), fetch("data/characters.json",{cache:"no-cache"})])`；任一 `!res.ok` 丟錯「劇本庫資料載入失敗（HTTP {a}／{b}）」，init 捕捉後 alert「📚 劇本庫載入失敗\n\n{msg}\n\n請確認網路後重新整理。」句子庫 `data/lines.json` 在劇本/角色載入後另外 fetch，**失敗不擋站**：`LINES=null`，🎲 骰子自動退回原本 30 句隨機話題（見 §5.16） |
 | 使用者資料 | 只存本機瀏覽器：localStorage（`rn:` 前綴）＋ IndexedDB（已存語音）＋ sessionStorage（成年確認） |
 | API key | 使用者自備（Gemini、Fish、各 OpenAI 相容供應商），只存 localStorage，瀏覽器直連供應商，不經本站伺服器 |
 | 與舊兩頁隔離 | 舊 `roleplayer`（`rp:` 前綴）、`voice-studio`（`vs:` 前綴）資料與備份互不相容；本頁匯入舊頁備份會被擋下並提示（見 §5.14） |
@@ -50,6 +51,7 @@
 - 劇本數：九個非 NSFW 分類各 10 部，NSFW 49 部，合計 **139**。
 - `adult:true` 共 51 部（NSFW 49 ＋ 男女類 2 部）。
 - 有 `greeting` 覆寫 68 部；有 `castIds` 7 部（全部是三人劇本）。
+- NSFW 49 部另有句子庫欄位 `tags`／`lineVars`／`intensityCap`（見 §2.2、§2.7）；非 NSFW 劇本無此三欄。
 
 `data/characters.json`：`{ characters: Character[75], mbtiDesc: {16 型: 一句描述} }`
 
@@ -69,7 +71,10 @@
   "adult": true,                // boolean；NSFW 分類必須 true
   "characterIds": ["char-wife","char-husband"],  // 候選角色（更換角色清單來源），至少 1 位
   "castIds": ["c-nsfw2-nianci","c-nsfw2-pinyan"], // 選填：寫死出演組合（1–3 位）；無此欄位出演＝characterIds[0]
-  "greeting": "（靠過來）寶貝…"   // 選填：劇本招呼語覆寫，優先於角色 greeting
+  "greeting": "（靠過來）寶貝…",  // 選填：劇本招呼語覆寫，優先於角色 greeting
+  "tags": ["third_party","married","neighbor","at_home","affair"], // 選填，僅 NSFW：句子庫前提標籤（見 §2.7）
+  "lineVars": { "第三方": "老公", "道具": "味噌湯", "場景": "她家" }, // 選填，僅 NSFW：句子模板變數值
+  "intensityCap": 5             // 選填，僅 NSFW：句子庫強度上限 1–5，目前 49 部皆 5
 }
 ```
 
@@ -142,6 +147,7 @@
 | `rn:textProviders` | `{id,name,type:"openai",baseUrl,apiKey,model}[]` | `[]` | 自訂文字模型供應商 |
 | `rn:voiceItems` | `{id,text,voiceName,provider,ts}[]` | `[]` | 語音產生紀錄（新到舊） |
 | `rn:usage` | 見 §5.10 | 全 0 | 用量統計 |
+| `rn:lineUsage` | `{[sentenceId]: 次數}` | `{}` | 🎲 句子庫抽句次數（加權降頻用，見 §5.16） |
 | `rn:bracketDefaultOn` | `"1"` | 不存在 | 一次性遷移旗標：首次載入把 `bracketProcessing` 強制設 true 並寫旗標，之後使用者自行開關不再強制 |
 | `rn:ageOk`（sessionStorage） | `"1"` | 不存在 | 成年確認，關分頁失效 |
 
@@ -177,6 +183,48 @@ IndexedDB：資料庫名 **`roleplayer-next-audio`**，version 1，object store 
 - 三人劇本 7 部（`s-nsfw3-*`，含「老婆與閨蜜的深夜小酌」「女友與閨蜜的週末夜」）：2 女 1 男，opening 開頭明寫「這是三人情節：使用者是男性，…兩位女性角色與他同場。」並寫明兩人個性、互相逗弄吃醋、輪流親近輪流接話、不搶話、被點名優先回應、另一人可短句插話；`castIds` 寫死兩位出演，`characterIds` 含第三位備選，`greeting` 覆寫以第一位說話者口吻帶三人場景。
 - 政治類只做里長／幕僚／記者／協會等角色扮演情境。
 - 角色 personality 尾常帶：「繁體中文口語短句，帶括號動作描寫；雙方都是成年人、同意的親密關係，對方說停就停。」（NSFW 角色）。
+
+### 2.7 句子庫（data/lines.json，僅 NSFW 劇本）
+
+```jsonc
+{
+  "library": "roleplayer-next-lines",
+  "version": 2,
+  "scope": "NSFW scripts only",
+  "variables": { "name": "女主角名字", "稱呼": "…", "場景": "…", "衣物": "…", "道具": "…",
+                 "第三方": "丈夫／男友／室友等不在場的人", "觀察": "…", "身體反應": "…", "角色稱呼": "主管／老師／女將…" },
+  "parts": {                       // 組合零件，每件 {text, requires[], excludes[]}
+    "actionOpeners": [ /* 10 件 */ ],
+    "observations": [ /* 10 件 */ ],
+    "hooks": [ /* 8 件，結尾鉤子 */ ]
+  },
+  "packs": {
+    "male": [ /* 男主角句 72 句 */ ],
+    "female": []                   // 女版預留，尚未實作；格式與 male 相同
+  }
+}
+// packs.male[] 每句：
+{
+  "id": "flirt_jealous_01",
+  "phase": "flirt",        // opening|flirt|foreplay|sex|climax|aftercare|risk
+  "intent": "jealous",     // observe|tease|command|comfort|confess|jealous|praise|invite|check
+  "tone": "dominant",      // gentle|dominant|playful|devoted
+  "intensity": 2,          // 1–5，抽句不得超過劇本 intensityCap
+  "template": "{第三方}也看過妳這樣笑嗎？",  // {變數} 填值；{a|b|c} 同義變體本地隨機選一
+  "slots": ["第三方"],      // 模板用到的變數，缺值整句跳過
+  "speaker": "male",
+  "requires": ["third_party"],   // 劇本 tags 必須全部命中才可抽
+  "excludes": ["partner_present"], // 劇本 tags 命中任一即排除
+  "repeatGroup": "jealous_smile",  // 同組不連抽
+  "tags": ["嫉妒"]
+}
+```
+
+- 規模（2026-12-31）：male 包 72 句（opening 12／flirt 16／foreplay 14／sex 8／climax 6／aftercare 9／risk 7）；條件句（requires 非空）34 句，其中 third_party 7 句。
+- 劇本標籤分布（NSFW 49 部）：after_hours 27、at_home 14、shop_after_close 7、multi 7、hotel_trip 6、service_host 6、teacher_student 5、workplace／onsen／bar_night 各 4、third_party 僅 1（隔壁人妻的味噌湯）。
+- `partner_present`（伴侶在場的多人局）與 `third_party`（伴侶不在場的偷情）必須互斥：第三方句一律 `excludes:["partner_present"]`。
+- 句子庫**永遠不送給模型**：只有使用者選定送出的那一句進對話。抽句全在瀏覽器本地完成，零 token、零 API 呼叫。
+- 新增 NSFW 劇本：不掛 tags 也能用（只抽通用核心句）；掛 tags＋lineVars 才啟用條件句。新增句子：照上格式加進 packs.male，requires 標籤必須是既有劇本標籤詞彙。
 
 ---
 
@@ -237,7 +285,7 @@ IndexedDB：資料庫名 **`roleplayer-next-audio`**，version 1，object store 
 
 ### 3.5 Footer
 
-由左到右：🎲 隨機話題（30 句通用版填輸入框、不重複上一句、可修改再送）；膠囊輸入框 `#textInput`（textarea rows=1、placeholder「打字聊天，或按 📞 講電話…」、Enter 送出、Shift+Enter 換行）內含 🎙️ 語音輸入鈕；連續播放列（⏩ 播放/停止切換、⏸️ 暫停/▶️ 繼續、⏹️ 停止、進度「第 N / M 段」）；🔇/🔊 語音回覆開關（開時漸層底）；➤ 送出（紫粉漸層）；📞 通話（綠底，通話中變紅 📵＋pulse 動畫）。
+由左到右：🎲 骰子（填輸入框、可修改再送；目前劇本為 NSFW 且句子庫載入成功時抽男主角句子庫，見 §5.16，否則抽 30 句通用隨機話題、不重複上一句）；膠囊輸入框 `#textInput`（textarea rows=1、placeholder「打字聊天，或按 📞 講電話…」、Enter 送出、Shift+Enter 換行）內含 🎙️ 語音輸入鈕；連續播放列（⏩ 播放/停止切換、⏸️ 暫停/▶️ 繼續、⏹️ 停止、進度「第 N / M 段」）；🔇/🔊 語音回覆開關（開時漸層底）；➤ 送出（紫粉漸層）；📞 通話（綠底，通話中變紅 📵＋pulse 動畫）。
 下方 hint 行：「自備 Gemini／Fish API key，key 只存在你的瀏覽器，聊天與語音由瀏覽器直接連 Google／Fish Audio。免費層的對話內容可能被 Google 用於改進產品。」
 
 ### 3.6 各 overlay
@@ -488,6 +536,18 @@ ZIP 引擎：手寫 store 格式不壓縮（local header＋central directory＋E
 - 用量計數、自動摘要、IndexedDB 寫入失敗不擋主流程。
 - 劇本庫載入失敗 alert 引導重新整理。
 
+### 5.16 🎲 骰子與男主角句子庫（僅 NSFW 劇本）
+
+- 入口：footer 🎲 `#diceBtn`，title 原文「隨機生成一句話填進輸入框（NSFW 劇本抽男主角句子庫，可修改再送出）」。點按只填 `#textInput` 並 focus，**不自動送出**，使用者可改再送。
+- 啟用條件：目前對話劇本 `category==="NSFW"` 且 `LINES.packs.male` 已載入；否則（非 NSFW、無劇本、lines.json 載入失敗）退回原本 30 句 `RANDOM_LINES` 通用話題，不重複上一句。
+- 抽句流程（`drawMaleLine()`，全本地、零 token）：
+  1. 變數組裝：`name`／`稱呼` 取目前角色名（最後一則 model 訊息含「主人」時稱呼改「主人」）；`角色稱呼` 取 `script.lineVars` 或依劇本標題關鍵字推導（主管／老師／女將／老闆娘…），推導不到用角色名；`場景`／`道具`／`第三方` 取 `script.lineVars`；`衣物`／`觀察`／`身體反應` 有預設值。
+  2. 篩選：`requires` 全部命中劇本 tags、`excludes` 全部未命中、`intensity ≤ script.intensityCap`（預設 5）、模板變數全可填（缺值跳過該句）。
+  3. 階段推測 `inferLinePhase(conv)`：關鍵字比對最後一則 model 訊息（門鈴／鑰匙／敲門→risk；高潮→climax；進入／喘息→sex；吻／耳邊→foreplay…），無命中依訊息數（≤2 opening、≤8 flirt、其餘 foreplay）。池子由該 phase 起依序併入 flirt／foreplay／opening／sex／aftercare／risk／climax，累積 ≥10 句為止；同 `repeatGroup` 不連抽。
+  4. 加權隨機：權重依 `rn:lineUsage` 抽過次數遞減（最少 1），抽中後次數 +1 存回。
+  5. 組裝：填變數與 `{a|b}` 同義變體；25% 機率在句尾附加一個合格 hook（句尾已是問號則不加）。
+- 驗證（2026-12-31 上站，commit `754ac940`）：49 部 NSFW 劇本每部可抽 38–49 句；partner_present 兩部抽不到 third_party 句；線上以「隔壁人妻的味噌湯」連抽 5 次皆為新版句子、變數正確填入角色名、無錯誤訊息。注意 GitHub Pages 快取：剛推送後線上可能仍是舊版 index.html，加 `?v=<commit>` 參數可強制更新驗證。
+
 ---
 
 ## 6. 外部 API
@@ -552,7 +612,7 @@ ZIP 引擎：手寫 store 格式不壓縮（local header＋central directory＋E
 
 ## 7. 還原驗收 checklist
 
-- [ ] 單檔 index.html＋data 兩 JSON，開啟 fetch 載入（no-cache），失敗 alert；版本顯示 v0.12.6
+- [ ] 單檔 index.html＋data 三 JSON（scripts／characters／lines），開啟 fetch 載入（no-cache）；scripts／characters 失敗 alert，lines 失敗靜默退回隨機話題；版本顯示 APP_VERSION
 - [ ] 成年確認（sessionStorage）、離開回上層；點外面/返回鍵關不掉
 - [ ] 頂欄十按鈕順序與行為；場景列角色膠囊點開編輯、儲存即時套用目前對話
 - [ ] 劇本庫：搜尋＋十類 pill＋卡片；點劇本顯示出演（castIds 優先）直接開始；更換角色勾 1–3 位（自訂角色可選）
@@ -572,7 +632,7 @@ ZIP 引擎：手寫 store 格式不壓縮（local header＋central directory＋E
 - [ ] 備份：設定 JSON（含 fishVoices 與對話、含 key 選項）、完整 ZIP（manifest/settings/conversations/audio、四模式、同 id 語音跳過）、💾 存檔（新對話不覆蓋、角色補庫、memory 還原）、語音 ZIP 只出不進
 - [ ] 選錯檔案三入口提示正確入口、不跳轉、不動資料；舊頁備份被擋
 - [ ] 已存語音清單：播放/匯出/修改/刪語音/刪對話、儲存空間、匯出全部、清除全部
-- [ ] ℹ️ 八節＋動態模型；狀態列/providerBadge 文案；🎲 30 句不重複
+- [ ] ℹ️ 八節＋動態模型；狀態列/providerBadge 文案；🎲 非 NSFW 抽 30 句話題不重複，NSFW 抽句子庫（標籤篩選、階段推測、變數填值、partner_present 不抽第三方句）
 - [ ] RWD：560/380 斷點、列內按鈕手機只顯示圖示、safe-area、16px 防放大、100dvh
 - [ ] Android 返回鍵：關彈窗→掛通話→連按兩次離開
 - [ ] 資料隔離：rn: 前綴、IndexedDB roleplayer-next-audio、與 rp:/vs: 不互通
@@ -595,6 +655,7 @@ ZIP 引擎：手寫 store 格式不壓縮（local header＋central directory＋E
 - 顯示分行括號上限 60 字，超過的長括號不分行（合成處理上限 200 字）。
 - 用量為本機字元估算，非供應商計費；清除網站資料即歸零（備份可帶回）。
 - 頂欄十按鈕在小手機吃緊（≤380px 隱藏 logo 因應）。
+- 句子庫目前只有男主角包（female 包為空陣列預留）；階段推測是關鍵字比對，推測不準時池子會併入相鄰階段，不會抽不到句。句子庫不跟備份走（內建靜態檔），`rn:lineUsage` 抽句次數亦不在備份範圍，換裝置歸零無妨。
 
 ### 8.2 資料驗證工具
 
