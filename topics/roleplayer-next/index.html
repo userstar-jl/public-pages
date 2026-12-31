@@ -546,7 +546,7 @@
       <ul>
         <li><b>完整備份</b>（⚙️ 設定 → 進階設定）：設定＋自訂角色＋全部對話＋全部語音，一個 ZIP。換裝置帶這個就夠，匯入也從同一個地方。</li>
         <li><b>設定備份 JSON</b>（⚙️ 設定 → 進階設定）：只有設定與自訂角色，沒有對話、沒有語音。</li>
-        <li><b>💾 對話存檔</b>（頂欄）：目前這一串對話，可選「僅對話」（檔案小、不含語音，載入後按「🔊 合成」重產）或「對話＋語音」；用頂欄 📂 開啟，會載入為一串新對話，不覆蓋現有對話。</li>
+        <li><b>💾 對話存檔</b>（頂欄）：目前這一串對話，可選「僅對話」（檔案小、不含語音，載入後按「🔊 合成」重產）或「對話＋語音」；用頂欄 📂 開啟，會載入為一串新對話，不覆蓋現有對話；舊版 roleplayer 的 💾 存檔也可由 📂 轉換開啟。</li>
         <li><b>語音 ZIP</b>（匯出全部已存語音／單段匯出）：只能拿出來聽，不能匯回這頁；要還原語音請用完整備份。</li>
         <li>選錯檔案時頁面會提示正確的匯入入口，不會動到資料。</li>
       </ul>
@@ -662,7 +662,7 @@
 
 <script>
 "use strict";
-const APP_VERSION = "v0.14.1"; // 2026-12-31：💾 存檔可選僅對話或對話＋語音
+const APP_VERSION = "v0.15.0"; // 2026-12-31：📂 可轉換開啟舊版 roleplayer 存檔
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("rn:" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -1284,6 +1284,61 @@ async function buildChatArchiveZipBlob(conv, character, script, audioItems, incl
   ];
   return { zip: await makeZipBlob(allEntries), manifest };
 }
+/* 舊版 roleplayer 💾 存檔轉換：role.custom 欄位為 name/prompt/fishVoiceId/fishVoiceName/greeting。
+   custom 為 null 時是舊版預設角色，存檔未帶 prompt，依舊 role id 補回預設設定。 */
+const LEGACY_ROLE_DEFAULTS = {
+  wife: { gender:"女", greeting:"老公，你回來啦…人家等你好久了，今晚想怎麼玩？",
+    prompt:"你叫小柔，是對方的老婆，溫柔黏人、愛撒嬌，稱呼對方「老公」。你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。" },
+  husband: { gender:"男", greeting:"老婆，過來…今天累不累？靠著我休息一下。",
+    prompt:"你是對方的老公，沉穩寵溺、帶點霸道，稱呼對方「老婆」。你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。" },
+  girlfriend: { gender:"女", greeting:"寶貝…你今天有想我嗎？",
+    prompt:"你是對方的女友，活潑甜美、有點小任性，稱呼對方「寶貝」。你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。" },
+  boyfriend: { gender:"男", greeting:"寶貝，過來抱一下…今天想我了嗎？",
+    prompt:"你是對方的男友，陽光體貼、愛逗對方，稱呼對方「寶貝」。你是成年虛構人物，對方也是成年人。你們是彼此同意的親密伴侶關係，可以撒嬌、調情、聊親密話題，語氣自然口語，不要像客服或 AI 助理，不要提自己是語言模型，除非對方直接問。絕對不涉及未成年、非自願或違法內容。用繁體中文回覆。文字聊天時回覆簡短有溫度，一到三句為主；語音通話時更口語、短句，像真的在講電話。" }
+};
+function convertLegacyChatArchive(manifest, chatPayload){
+  const role = manifest.role || {};
+  const custom = (role.custom && typeof role.custom === "object") ? role.custom : {};
+  const defaults = LEGACY_ROLE_DEFAULTS[role.id] || {};
+  const character = {
+    id: newId(),
+    name: String(custom.name || role.name || "舊版角色"),
+    gender: defaults.gender || "女",
+    category: "男女",
+    attrs: { lively:50, gentle:50, humor:50, proactive:50 },
+    mbti: "",
+    personality: "",
+    greeting: String(custom.greeting || defaults.greeting || ""),
+    voice: {
+      geminiVoice: settings.voice || "Kore",
+      fishVoiceName: String(custom.fishVoiceName || ""),
+      fishVoiceId: String(custom.fishVoiceId || "")
+    },
+    advancedPrompt: String(custom.prompt || defaults.prompt || ""),
+    builtin: false
+  };
+  const messages = sanitizeMessages(chatPayload.messages).map(m =>
+    m.role === "model" ? { ...m, speakerId: character.id } : m);
+  return {
+    manifest: {
+      ...manifest,
+      legacy: true,
+      includesAudio: true,
+      conversation: {
+        title: "舊版存檔 · " + character.name,
+        scriptId: "",
+        characterId: character.id,
+        characterIds: [character.id],
+        script: null,
+        character,
+        characters: [character],
+        memory: "",
+        memoryAtCount: 0
+      }
+    },
+    messages
+  };
+}
 async function parseChatArchiveZip(buffer){
   const files = await readZipEntries(buffer);
   const manifestBytes = files.get("manifest.json");
@@ -1294,18 +1349,30 @@ async function parseChatArchiveZip(buffer){
     manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
     chatPayload = JSON.parse(new TextDecoder("utf-8").decode(chatBytes));
   }catch(e){ throw new Error("存檔包內的對話資料損壞，無法開啟"); }
-  if(manifest && manifest.source && manifest.source !== "roleplayer-next")
+  const isLegacy = manifest && manifest.app === "roleplayer-chat-archive";
+  if(manifest && manifest.source && manifest.source !== "roleplayer-next" && !isLegacy)
     throw new Error("這是" + (manifest.source === "roleplayer" ? "舊 roleplayer" : "其他頁面") + "的對話存檔包，與新版頁面獨立，不能在這裡開啟");
-  if(!manifest || manifest.app !== "roleplayer-next-chat-archive" || !manifest.conversation || !Array.isArray(manifest.audio))
-    throw new Error("這不是新版頁面的對話存檔包");
-  if(!chatPayload || chatPayload.app !== "roleplayer-next-chat-archive")
-    throw new Error("存檔包內的對話格式不對，無法開啟");
-  const messages = sanitizeMessages(chatPayload.messages);
+  if(isLegacy){
+    if(!manifest.role || !manifest.role.id || !Array.isArray(manifest.audio))
+      throw new Error("這不是舊版 roleplayer 對話存檔包");
+    if(!chatPayload || chatPayload.app !== "roleplayer-chat-archive")
+      throw new Error("存檔包內的對話格式不對，無法開啟");
+  }else{
+    if(!manifest || manifest.app !== "roleplayer-next-chat-archive" || !manifest.conversation || !Array.isArray(manifest.audio))
+      throw new Error("這不是新版頁面的對話存檔包");
+    if(!chatPayload || chatPayload.app !== "roleplayer-next-chat-archive")
+      throw new Error("存檔包內的對話格式不對，無法開啟");
+  }
   const audio = manifest.audio.map(meta => {
     const data = files.get(meta.file);
     if(!meta.id || !data) throw new Error("存檔包缺音訊檔（" + (meta.file || "?") + "），無法開啟");
     return { ...meta, blob: new Blob([data], { type: meta.type || "audio/wav" }) };
   });
+  if(isLegacy){
+    const converted = convertLegacyChatArchive(manifest, chatPayload);
+    return { manifest: converted.manifest, messages: converted.messages, audio };
+  }
+  const messages = sanitizeMessages(chatPayload.messages);
   return { manifest, messages, audio };
 }
 /* 匯入選錯檔案時：辨認檔案種類，提示正確的匯入入口（不自動跳轉）。
@@ -1318,7 +1385,10 @@ async function wrongImportGuidance(buffer, expected){
     if(manifestBytes){
       try{
         const manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBytes));
-        if(manifest && manifest.source && manifest.source !== "roleplayer-next"){
+        if(manifest && manifest.app === "roleplayer-chat-archive"){
+          kind = "archive";
+          guidance = "這是舊版 roleplayer 的 💾 對話存檔包，這個入口不能匯入。請改按頂欄的 📂，再選這個檔案轉換開啟。";
+        }else if(manifest && manifest.source && manifest.source !== "roleplayer-next"){
           kind = "other";
           guidance = "這是" + (manifest.source === "roleplayer" ? "舊 roleplayer" : "其他頁面") + "的備份包，與新版頁面獨立，不能匯入這裡。";
         }else if(manifest && manifest.app === "roleplayer-next-full-backup"){
@@ -2902,6 +2972,7 @@ $("openArchiveFile").addEventListener("change", async e => {
     const savedAt = pendingArchive.manifest.exportedAt
       ? new Date(pendingArchive.manifest.exportedAt).toLocaleString("zh-TW", { hour12:false }) : "未知時間";
     $("archiveOpenInfo").textContent =
+      (pendingArchive.manifest.legacy ? "這是舊版 roleplayer 存檔，將轉換開啟。" : "") +
       "這個存檔是「" + (info.title || roleName) + "」在 " + savedAt + " 存的對話，共 " + pendingArchive.messages.length +
       " 則訊息、" + pendingArchive.audio.length + " 段語音" +
       (pendingArchive.manifest.includesAudio === false ? "（僅對話存檔，不含語音，載入後可按「🔊 合成」重產）" : "") +
